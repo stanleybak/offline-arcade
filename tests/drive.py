@@ -23,6 +23,8 @@ try:
             if m.get("method") in ("Runtime.exceptionThrown", "Log.entryAdded") or (m.get("method") == "Runtime.consoleAPICalled" and m["params"]["type"] in ("error", "warning")): print("CONSOLE", json.dumps(m["params"])[:400], flush=True)
             if m.get("id") == n[0]: return m.get("result", {})
     call("Runtime.enable"); call("Log.enable")
+    _w, _h = [int(v) for v in WS.split(",")]
+    call("Emulation.setDeviceMetricsOverride", width=_w, height=_h, deviceScaleFactor=1, mobile=True)  # headless Chrome ignores window sizes under 500 px wide
     call("Page.navigate", url=(q if q.startswith("http") else "http://127.0.0.1:8769/index.html?" + q))
     time.sleep(1.5)
     if len(sys.argv) > 5: call("Runtime.evaluate", expression=sys.argv[5])

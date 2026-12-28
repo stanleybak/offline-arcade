@@ -1,17 +1,17 @@
 'use strict';
 // Everything the game sells, grows and builds. Times are in seconds.
 const GOODS={
- wheat:{e:'🌾',n:'Wheat',v:2},corn:{e:'🌽',n:'Corn',v:4},carrot:{e:'🥕',n:'Carrots',v:6},strawberry:{e:'🍓',n:'Strawberries',v:9},
- tomato:{e:'🍅',n:'Tomatoes',v:11},potato:{e:'🥔',n:'Potatoes',v:13},pumpkin:{e:'🎃',n:'Pumpkins',v:18},
- chickfeed:{e:'🥣',b:'🐔',n:'Chicken feed',v:4,feed:1},cowfeed:{e:'🥣',b:'🐄',n:'Cow feed',v:6,feed:1},sheepfeed:{e:'🥣',b:'🐑',n:'Sheep feed',v:8,feed:1},
- egg:{e:'🥚',n:'Eggs',v:14},milk:{e:'🥛',n:'Milk',v:24},wool:{e:'🧶',n:'Wool',v:34},honey:{e:'🍯',n:'Honey',v:36},
- bread:{e:'🍞',n:'Bread',v:12},cookie:{e:'🍪',n:'Cookies',v:34},cake:{e:'🍰',n:'Cake',v:110},pancakes:{e:'🥞',n:'Pancakes',v:120},pie:{e:'🥧',n:'Pumpkin pie',v:95},
- butter:{e:'🧈',n:'Butter',v:60},cheese:{e:'🧀',n:'Cheese',v:90},icecream:{e:'🍨',n:'Ice cream',v:55},
- popcorn:{e:'🍿',n:'Popcorn',v:18},salad:{e:'🥗',n:'Salad',v:48},fries:{e:'🍟',n:'Fries',v:52},burger:{e:'🍔',n:'Burger',v:150},pizza:{e:'🍕',n:'Pizza',v:150},
- socks:{e:'🧦',n:'Socks',v:50},scarf:{e:'🧣',n:'Scarf',v:90},gloves:{e:'🧤',n:'Gloves',v:135}
+ wheat:{e:'🌾',n:'Wheat',v:2},corn:{e:'🌽',n:'Corn',v:4},carrot:{e:'🥕',n:'Carrots',v:7},strawberry:{e:'🍓',n:'Strawberries',v:12},
+ tomato:{e:'🍅',n:'Tomatoes',v:15},potato:{e:'🥔',n:'Potatoes',v:18},pumpkin:{e:'🎃',n:'Pumpkins',v:28},
+ chickfeed:{e:'🥣',b:'🐔',n:'Chicken feed',v:3,feed:1},cowfeed:{e:'🥣',b:'🐄',n:'Cow feed',v:5,feed:1},sheepfeed:{e:'🥣',b:'🐑',n:'Sheep feed',v:5,feed:1},
+ egg:{e:'🥚',n:'Eggs',v:10},milk:{e:'🥛',n:'Milk',v:18},wool:{e:'🧶',n:'Wool',v:26},honey:{e:'🍯',n:'Honey',v:36},
+ bread:{e:'🍞',n:'Bread',v:12},cookie:{e:'🍪',n:'Cookies',v:28},cake:{e:'🍰',n:'Cake',v:110},pancakes:{e:'🥞',n:'Pancakes',v:105},pie:{e:'🥧',n:'Pumpkin pie',v:105},
+ butter:{e:'🧈',n:'Butter',v:55},cheese:{e:'🧀',n:'Cheese',v:80},icecream:{e:'🍨',n:'Ice cream',v:62},
+ popcorn:{e:'🍿',n:'Popcorn',v:20},salad:{e:'🥗',n:'Salad',v:62},fries:{e:'🍟',n:'Fries',v:75},burger:{e:'🍔',n:'Burger',v:160},pizza:{e:'🍕',n:'Pizza',v:165},
+ socks:{e:'🧦',n:'Socks',v:40},scarf:{e:'🧣',n:'Scarf',v:78},gloves:{e:'🧤',n:'Gloves',v:120}
 };
-const CROPS={wheat:{t:20,cost:1,xp:1,lvl:1},corn:{t:45,cost:2,xp:2,lvl:2},carrot:{t:90,cost:3,xp:3,lvl:3},strawberry:{t:180,cost:4,xp:4,lvl:4},
- tomato:{t:240,cost:5,xp:5,lvl:6},potato:{t:300,cost:6,xp:6,lvl:7},pumpkin:{t:480,cost:8,xp:8,lvl:9}};
+const CROPS={wheat:{t:20,cost:0,xp:1,lvl:1},corn:{t:45,cost:2,xp:2,lvl:2},carrot:{t:90,cost:3,xp:4,lvl:3},strawberry:{t:180,cost:4,xp:8,lvl:4},
+ tomato:{t:240,cost:5,xp:10,lvl:6},potato:{t:300,cost:6,xp:13,lvl:7},pumpkin:{t:480,cost:8,xp:20,lvl:9}};
 const B={
  hall:{n:'Town hall',w:3,h:3,kind:'hall'},
  barn:{n:'Barn',w:3,h:3,kind:'barn'},
@@ -29,13 +29,13 @@ const B={
  diner:{n:'Diner',w:3,h:2,kind:'shop',cat:'farm',cost:700,lvl:6,need:50,max:1,rec:[
   {g:'popcorn',in:{corn:3},t:30},{g:'salad',in:{carrot:2,tomato:2},t:60},{g:'fries',in:{potato:3},t:60,lvl:7},
   {g:'burger',in:{bread:1,cheese:1,tomato:1},t:120,lvl:7},{g:'pizza',in:{wheat:2,tomato:2,cheese:1},t:120,lvl:8}]},
- apiary:{n:'Bee yard',w:2,h:2,kind:'pen',cat:'farm',cost:600,lvl:7,need:45,max:2,animal:'🐝',feed:null,out:'honey',t:200,slots:3},
+ apiary:{n:'Bee yard',w:2,h:2,kind:'pen',cat:'farm',cost:600,lvl:7,need:45,max:2,animal:'🐝',feed:null,out:'honey',t:300,slots:3},
  fold:{n:'Sheep fold',w:3,h:3,kind:'pen',cat:'farm',cost:800,lvl:8,need:60,max:2,animal:'🐑',feed:'sheepfeed',out:'wool',t:150,slots:4},
  loom:{n:'Weaving shed',w:2,h:2,kind:'shop',cat:'farm',cost:900,lvl:8,need:70,max:1,rec:[
   {g:'socks',in:{wool:1},t:60},{g:'scarf',in:{wool:2},t:90},{g:'gloves',in:{wool:3},t:120,lvl:9}]},
  cottage:{n:'Cottage',w:2,h:2,kind:'house',cat:'town',cost:40,lvl:1,pop:5},
- townhouse:{n:'Townhouse',w:2,h:2,kind:'house',cat:'town',cost:220,lvl:4,pop:10},
- villa:{n:'Villa',w:3,h:2,kind:'house',cat:'town',cost:700,lvl:8,pop:18},
+ townhouse:{n:'Townhouse',w:2,h:2,kind:'house',cat:'town',cost:220,lvl:4,pop:12},
+ villa:{n:'Villa',w:3,h:2,kind:'house',cat:'town',cost:700,lvl:8,pop:24},
  park:{n:'Park',w:3,h:3,kind:'civic',cat:'town',cost:180,lvl:3,cap:15},
  school:{n:'School',w:3,h:2,kind:'civic',cat:'town',cost:450,lvl:5,cap:25,max:1},
  clinic:{n:'Clinic',w:3,h:2,kind:'civic',cat:'town',cost:800,lvl:7,cap:30,max:1},
@@ -70,7 +70,9 @@ const GOALS=[
  {t:'Build a Dairy',n:1,k:s=>s.built.dairy|0,r:150},
  {t:'Make 2 cheeses',n:2,k:s=>s.made.cheese|0,r:150},
  {t:'Grow the town to 60 people',n:60,k:(s,S,p)=>p,r:200},
- {t:'Build a Diner',n:1,k:s=>s.built.diner|0,r:250},
- {t:'Deliver 25 orders',n:25,k:s=>s.delivered,r:300},
- {t:'Reach level 10',n:10,k:(s,S)=>S.lvl,r:500}
+ {t:'Deliver 25 orders',n:25,k:s=>s.delivered,r:250},
+ {t:'Build a Diner',n:1,k:s=>s.built.diner|0,r:300},
+ {t:'Clear 3 plots of land',n:3,k:s=>s.land,r:300},
+ {t:'Knit 3 scarves',n:3,k:s=>s.made.scarf|0,r:500},
+ {t:'Grow the town to 150 people',n:150,k:(s,S,p)=>p,r:800}
 ];

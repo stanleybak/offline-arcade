@@ -22,25 +22,34 @@ function newGame(){S={v:1,coins:120,xp:0,lvl:1,inv:{wheat:4},barnLvl:0,nid:1,ent
   add('hall',22,17);add('barn',17,17);add('market',27,18);
   for(const[x,y]of[[18,23],[20,23],[18,25],[20,25]])add('field',x,y);
   for(const[x,y]of[[16,16],[30,16],[31,29],[16,30],[26,28],[29,24]])add('tree',x,y);
-  for(const e of S.ents)e.born=0;
+  for(const e of S.ents){e.born=0;e.free=1}
   for(let i=0;i<5;i++)S.orders.push({wait:now()+i*5000});
   reindex();save()}
 function reindex(){E.clear();occ.fill(0);for(const e of S.ents){E.set(e.id,e);const d=B[e.type];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)occ[(e.y+j)*MAP+e.x+i]=e.id}
   S.ents.sort((a,b)=>{const fa=B[a.type].flat?0:1,fb=B[b.type].flat?0:1;return fa-fb||(a.y+B[a.type].h)-(b.y+B[b.type].h)||a.x-b.x})}
 function save(){if(!S)return;try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=now()}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||s.v!==1)return false;S=s;S.mini=S.mini||{};reindex();return true}catch(e){return false}}
-const have=k=>S.inv[k]||0,invCount=()=>{let n=0;for(const k in S.inv)n+=S.inv[k];return n},cap=()=>50+25*S.barnLvl;
+// A save from an older or newer version is repaired, never thrown away: unknown things are dropped, missing ones get defaults,
+// and if it still cannot be read the raw text is kept under a backup key before a new town is made.
+function load(){let raw=null;try{raw=localStorage.getItem(KEY);const s=JSON.parse(raw);if(!s||s.v!==1||!Array.isArray(s.ents))throw 0;
+  const d={coins:0,xp:0,lvl:1,inv:{},barnLvl:0,nid:1,land:{'2,2':1,'3,2':1,'2,3':1,'3,3':1},orders:[],goal:0,mini:{},mute:false};for(const k in d)if(s[k]==null)s[k]=d[k];
+  s.stats=Object.assign({planted:0,harvested:0,delivered:0,land:0},s.stats||{});s.stats.built=s.stats.built||{};s.stats.made=s.stats.made||{};
+  s.ents=s.ents.filter(e=>e&&B[e.type]&&e.x>=0&&e.y>=0&&e.x+B[e.type].w<=MAP&&e.y+B[e.type].h<=MAP);
+  for(const e of s.ents){const b=B[e.type];if(b.kind==='shop'){e.q=(e.q||[]).filter(i=>b.rec[i]);e.rdy=(e.rdy||[]).filter(k=>GOODS[k]);e.t0=e.t0||0}if(b.kind==='pen'&&!Array.isArray(e.a))e.a=Array.from({length:b.slots},()=>({t0:0}));if(e.crop&&!CROPS[e.crop])e.crop=null}
+  for(const k in s.inv)if(!GOODS[k]||!(s.inv[k]>0))delete s.inv[k];
+  s.orders=s.orders.map(o=>o&&(o.wait||(o.items&&Object.keys(o.items).every(k=>GOODS[k])))?o:{wait:now()});while(s.orders.length<5)s.orders.push({wait:now()});
+  s.nid=Math.max(s.nid,1,...s.ents.map(e=>e.id+1));S=s;reindex();return true}catch(e){if(raw)try{localStorage.setItem(KEY+'.backup',raw)}catch(_){}return false}}
+const have=k=>S.inv[k]||0,invCount=()=>{let n=0;for(const k in S.inv)n+=S.inv[k];return n},cap=()=>75+50*S.barnLvl;
 const count=t=>{let n=0;for(const e of S.ents)if(e.type===t)n++;return n};
 const pop=()=>{let n=0;for(const e of S.ents)n+=B[e.type].kind==='house'?B[e.type].pop:0;return n};
-const popCap=()=>{let n=20;for(const e of S.ents)n+=B[e.type].cap||0;return n};
-const xpNeed=l=>10+8*l*l;
+const popCap=()=>{let n=25;for(const e of S.ents)n+=B[e.type].cap||0;return n};
+const xpNeed=l=>20+16*l*l;
 function cost(t){const d=B[t],c=count(t);return Math.round(d.cost*(1+(d.kind==='house'||t==='field'?.2*c:t==='park'?.5*c:0)))}
 function give(k,n){if(invCount()+n>cap())return false;S.inv[k]=have(k)+n;return true}
 function take(k,n){S.inv[k]=have(k)-n;if(S.inv[k]<=0)delete S.inv[k]}
 const canPay=inp=>Object.keys(inp).every(k=>have(k)>=inp[k]);
 const landOK=(tx,ty)=>tx>=0&&ty>=0&&tx<MAP&&ty<MAP&&!!S.land[(tx/CH|0)+','+(ty/CH|0)];
 function canPlace(t,x,y,ign){const d=B[t];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++){if(!landOK(x+i,y+j))return false;const o=occ[(y+j)*MAP+x+i];if(o&&o!==ign)return false}return true}
-const owned=()=>Object.keys(S.land).length,landCost=()=>Math.round(15*Math.pow(owned()-3,1.4))*10,landLvl=()=>owned()-1;
+const owned=()=>Object.keys(S.land).length,landCost=()=>Math.round(15*Math.pow(owned()-3,1.4))*10,landLvl=()=>1+Math.ceil(owned()/2);
 function buyable(cx,cy){if(cx<0||cy<0||cx>=MAP/CH||cy>=MAP/CH||S.land[cx+','+cy])return false;return!!(S.land[(cx-1)+','+cy]||S.land[(cx+1)+','+cy]||S.land[cx+','+(cy-1)]||S.land[cx+','+(cy+1)])}
 function lockReason(t){const d=B[t];if((d.lvl||1)>S.lvl)return'Level '+d.lvl;if(d.need&&pop()<d.need)return'Needs '+d.need+' people';if(d.max&&count(t)>=d.max)return'Already built';
   if(t==='field'&&count(t)>=6+2*S.lvl)return'More at next level';if(d.kind==='house'&&pop()+d.pop>popCap())return'Town is full';return''}
@@ -58,11 +67,12 @@ function burst(e,n,col){const d=B[e.type],x=(e.x+d.w/2)*TS,y=(e.y+d.h/2)*TS;for(
 function confetti(n){const w=innerWidth;for(let i=0;i<n;i++)conf.push({x:rnd(0,w),y:rnd(-60,-10),vx:rnd(-60,60),vy:rnd(40,160),rot:rnd(0,7),vr:rnd(-8,8),w:rnd(6,10),h:rnd(4,7),c:pick(['#ffd166','#ff5a76','#79e6d4','#b57aff','#fff','#7fcf62']),life:rnd(2.5,4)})}
 function bump(id){const el=$(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
 function earn(c,xp,e){if(c){S.coins+=c;bump('pc')}if(xp)addXp(xp);if(e&&c>0)float(e,'+'+c+' 🪙','#ffe07a')}
-function addXp(n){S.xp+=n;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;levelUp()}}
-function levelUp(){const l=S.lvl,rew=15*l,u=[];S.coins+=rew;
+function addXp(n){S.xp+=n;const ups=[];while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;ups.push(S.lvl)}if(ups.length)levelUp(ups)}
+function levelUp(ups){let rew=0;const u=[];for(const l of ups){rew+=15*l;
   for(const k in CROPS)if(CROPS[k].lvl===l)u.push(GOODS[k].e+' '+GOODS[k].n);
-  for(const t in B){const d=B[t];if(d.lvl===l&&d.cat)u.push('🔨 '+d.n);if(d.rec)for(const r of d.rec)if(r.lvl===l)u.push(GOODS[r.g].e+' '+GOODS[r.g].n)}
-  $('lut').textContent='Level '+l+'!';$('lur').innerHTML='Reward: 🪙 '+rew;$('luu').innerHTML=u.length?'<b>New:</b><br>'+u.join('<br>'):'';$('lvlup').classList.add('show');confetti(140);sFan()}
+  for(const t in B){const d=B[t];if(d.lvl===l&&d.cat)u.push('🔨 '+d.n);if(d.rec)for(const r of d.rec)if(r.lvl===l)u.push(GOODS[r.g].e+' '+GOODS[r.g].n)}}
+  S.coins+=rew;if($('tool').classList.contains('crops'))cropBar();
+  $('lut').textContent='Level '+S.lvl+'!';$('lur').innerHTML='Reward: 🪙 '+rew;$('luu').innerHTML=u.length?'<b>New:</b><br>'+u.join('<br>'):'';$('lvlup').classList.add('show');confetti(140);sFan()}
 $('luok').onclick=()=>$('lvlup').classList.remove('show');
 
 // ---------- farm actions ----------
@@ -71,7 +81,7 @@ function plant(e,c){if(e.crop)return false;const k=CROPS[c];if(S.coins<k.cost){t
 function harvest(e){if(!ripe(e))return false;const c=e.crop;if(!give(c,2)){toast('The barn is full: sell or upgrade it');sBad();return false}e.crop=null;S.stats.harvested++;addXp(CROPS[c].xp);float(e,'+2 '+GOODS[c].e);burst(e,6,'#c8f08a');sPop();return true}
 function updShop(e){const d=B[e.type];let ch=false;while(e.q.length){const r=d.rec[e.q[0]];if(now()>=e.t0+r.t*1000){for(let i=0;i<(r.out||1);i++)e.rdy.push(r.g);e.q.shift();e.t0+=r.t*1000;ch=true}else break}if(!e.q.length)e.t0=0;return ch}
 function collectShop(e){let got=0;while(e.rdy.length){const k=e.rdy[0];if(!give(k,1)){toast('The barn is full: sell or upgrade it');break}e.rdy.shift();S.stats.made[k]=(S.stats.made[k]|0)+1;addXp(Math.max(1,GOODS[k].v/8|0));float(e,'+1 '+GOODS[k].e);got++}if(got){sPop();burst(e,8)}return got}
-function make(e,i){const d=B[e.type],r=d.rec[i];if((r.lvl||1)>S.lvl)return;if(e.q.length+Math.ceil(e.rdy.length/(1))>=4&&e.q.length>=3){toast('The queue is full');return}if(e.q.length>=3){toast('The queue is full');return}
+function make(e,i){const d=B[e.type],r=d.rec[i];if((r.lvl||1)>S.lvl)return;if(e.q.length>=3){toast('The queue is full');return}if(e.rdy.length>=6){toast('Collect what is ready first');return}
   if(!canPay(r.in)){toast('Missing ingredients');sBad();return}for(const k in r.in)take(k,r.in[k]);if(!e.q.length)e.t0=now();e.q.push(i);sPop()}
 function penTap(e){const d=B[e.type],n=now();let got=0,fed=0,full=false,left=1e9;
   for(const a of e.a)if(a.t0&&n>=a.t0+d.t*1000){if(give(d.out,1)){a.t0=d.feed?0:n;got++;S.stats.made[d.out]=(S.stats.made[d.out]|0)+1;addXp(Math.max(1,GOODS[d.out].v/8|0))}else full=true}
@@ -83,11 +93,15 @@ function penTap(e){const d=B[e.type],n=now();let got=0,fed=0,full=false,left=1e9
   else if(fed&&!got)toast('Fed! '+GOODS[d.out].e+' in '+fmt(d.t))}
 
 // ---------- orders ----------
-function availGoods(){const a=[];for(const c in CROPS)if(CROPS[c].lvl<=S.lvl)a.push(c);
-  for(const e of S.ents){const d=B[e.type];if(d.kind==='shop')for(const r of d.rec)if((r.lvl||1)<=S.lvl&&!GOODS[r.g].feed&&!a.includes(r.g))a.push(r.g);if(d.kind==='pen'&&!a.includes(d.out))a.push(d.out)}return a}
+// goods the town can really make now: a product counts only if every ingredient does, and an animal's only if its feed does
+function availGoods(){const ok=new Set();for(const c in CROPS)if(CROPS[c].lvl<=S.lvl)ok.add(c);let ch=true;
+  while(ch){ch=false;for(const e of S.ents){const d=B[e.type];
+    if(d.kind==='shop')for(const r of d.rec)if(!ok.has(r.g)&&(r.lvl||1)<=S.lvl&&Object.keys(r.in).every(k=>ok.has(k))){ok.add(r.g);ch=true}
+    if(d.kind==='pen'&&!ok.has(d.out)&&(!d.feed||ok.has(d.feed))){ok.add(d.out);ch=true}}}
+  return[...ok].filter(k=>!GOODS[k].feed)}
 function genOrder(){const a=availGoods(),n=1+(a.length>1&&Math.random()<.6)+(a.length>2&&Math.random()<.25),items={};let sum=0;
   while(Object.keys(items).length<n){const k=pick(a);if(items[k])continue;const v=GOODS[k].v,q=v<8?2+(Math.random()*5|0):v<40?1+(Math.random()*3|0):1+(Math.random()*2|0);items[k]=q;sum+=v*q}
-  const f=pick(FOLK),coins=Math.ceil(sum*1.3)+5;return{items,coins,xp:Math.ceil(coins/5)+1,face:f[0],who:f[1]}}
+  const f=pick(FOLK),coins=Math.ceil(sum*1.3)+5;return{items,coins,xp:Math.min(40,Math.ceil(coins/5)+1),face:f[0],who:f[1]}}
 function deliver(i){const o=S.orders[i];if(!o||o.wait||!canPay(o.items))return;for(const k in o.items)take(k,o.items[k]);S.orders[i]={wait:now()+8000};S.stats.delivered++;
   const m=S.ents.find(e=>e.type==='market');earn(o.coins,o.xp,m);if(m)burst(m,22);sCoin();toast(o.face+' '+o.who+' says thanks! +'+o.coins+' 🪙')}
 
@@ -122,7 +136,7 @@ function shopHTML(e){const d=B[e.type];let h=`<h3>${d.n}</h3><div class="queue">
   for(let i=e.q.length;i<3;i++)h+='<span class="slot empty"></span>';h+='</div>';
   if(e.rdy.length)h+='<button class="go wide" data-a="collect">Collect</button>';
   d.rec.forEach((r,i)=>{if((r.lvl||1)>S.lvl){h+=`<div class="row" style="opacity:.5"><span class="big">${ico(r.g)}</span><div class="mid"><b>${GOODS[r.g].n}</b><small>Unlocks at level ${r.lvl}</small></div></div>`;return}
-    h+=`<div class="row"><span class="big">${ico(r.g)}</span><div class="mid"><b>${GOODS[r.g].n}${r.out?' ×'+r.out:''}</b> <small>⏱ ${fmt(r.t)}</small><div class="ing">`+Object.keys(r.in).map(k=>`<span class="${have(k)>=r.in[k]?'ok':'no'}">${ico(k)} ${have(k)}/${r.in[k]}</span>`).join('')+`</div></div><button class="go" data-a="make" data-v="${i}" ${canPay(r.in)&&e.q.length<3?'':'disabled'}>Make</button></div>`});return h}
+    h+=`<div class="row"><span class="big">${ico(r.g)}</span><div class="mid"><b>${GOODS[r.g].n}${r.out?' ×'+r.out:''}</b> <small>⏱ ${fmt(r.t)}</small><div class="ing">`+Object.keys(r.in).map(k=>`<span class="${have(k)>=r.in[k]?'ok':'no'}">${ico(k)} ${have(k)}/${r.in[k]}</span>`).join('')+`</div></div><button class="go" data-a="make" data-v="${i}" ${canPay(r.in)&&e.q.length<3&&e.rdy.length<6?'':'disabled'}>Make</button></div>`});return h}
 function landHTML(){const c=landCost(),l=landLvl();return`<h3>Clear this land?</h3><p>A new plot of forest, ready for fields and houses.</p>`+(S.lvl<l?`<p class="no"><b>Needs level ${l}.</b></p>`:`<button class="go wide" data-a="buyland" ${S.coins>=c?'':'disabled'}>Buy for 🪙 ${c}</button>`)}
 function hallHTML(){let h='<h3>Town hall</h3>';GOALS.forEach((q,i)=>{if(i<S.goal-2||i>S.goal+3)return;const done=i<S.goal,v=done?q.n:Math.min(q.n,q.k(S.stats,S,pop()));
   h+=`<div class="row" style="${i>S.goal?'opacity:.55':''}"><span class="big">${done?'✅':i===S.goal?'🎯':'▫️'}</span><div class="mid"><b>${q.t}</b><small>${done?'Done':v+' / '+q.n} · 🪙 ${q.r}</small></div></div>`});
@@ -148,22 +162,24 @@ const ACT={
  buyland:()=>{const c=landCost();if(S.coins<c||S.lvl<landLvl())return;S.coins-=c;S.land[sheet.arg]=1;S.stats.land++;addXp(20);closeSheet();confetti(80);sFan();toast('New land cleared!')},
  mute:()=>{S.mute=!S.mute;renderSheet()},
  home:()=>{closeSheet();showHome()},
- crop:v=>{tool=v;if(selField&&!selField.crop)plant(selField,v);cropBar()},
+ crop:v=>{tool=v;if(selField&&!selField.crop)plant(selField,v);selField=null;cropBar()},
  ok:confirmPlace,cancel:()=>{endModes()},remove:removeGhost
 };
 function onAct(ev){const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;ev.stopPropagation();const f=ACT[b.dataset.a];if(f){f(b.dataset.v);hud()}}
 for(const id of['nav','tool','sheet'])$(id).addEventListener('click',onAct);
-$('sheet').addEventListener('pointerdown',()=>pressing=true);addEventListener('pointerup',()=>setTimeout(()=>pressing=false,60));
+$('sheet').addEventListener('pointerdown',()=>pressing=true);for(const k of['pointerup','pointercancel'])addEventListener(k,()=>setTimeout(()=>pressing=false,60));
 
 // ---------- tool bar: crops, placing, moving ----------
-function showTool(h){$('tool').innerHTML=h;$('tool').classList.add('show')}
+function showTool(h,crops){const el=$('tool');el.innerHTML=h;el.classList.add('show');el.classList.toggle('crops',!!crops)}
 function hideTool(){$('tool').classList.remove('show')}
 function endModes(){ghost=null;moveMode=false;tool=null;selField=null;hideTool()}
-function cropBar(){let h='';for(const c in CROPS){const k=CROPS[c];if(k.lvl>S.lvl)continue;h+=`<button class="crop ${tool===c?'on':''}" data-a="crop" data-v="${c}">${GOODS[c].e}<small>🪙${k.cost} · ${fmt(k.t)}</small></button>`}
-  showTool(h+'<button data-a="cancel">✕</button>')}
+function cropBar(){let h='';for(const c in CROPS){const k=CROPS[c];if(k.lvl>S.lvl)continue;h+=`<button class="crop ${tool===c?'on':''}" data-a="crop" data-v="${c}">${GOODS[c].e}<small>${k.cost?'🪙'+k.cost:'free'} · ${fmt(k.t)}</small></button>`}
+  showTool(h+'<button data-a="cancel">✕</button>',1)}
 function startPlace(t){endModes();const d=B[t],cx=Math.round(cam.x/TS-d.w/2),cy=Math.round(cam.y/TS-d.h/2);let best=null;
-  for(let r=0;r<12&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let i=-r;i<=r;i++)if(Math.max(Math.abs(i),Math.abs(j))===r&&canPlace(t,cx+i,cy+j)){best=[cx+i,cy+j];break}
-  ghost={type:t,x:best?best[0]:cx,y:best?best[1]:cy};placeBar()}
+  // nearest free spot, preferring one with a clear row in front and behind so roofs do not hide the neighbours
+  const tall=(x,y)=>{if(x<0||y<0||x>=MAP||y>=MAP)return false;const o=E.get(occ[y*MAP+x]);return!!o&&!B[o.type].flat},roomy=(x,y)=>{for(let i=0;i<d.w;i++)if(tall(x+i,y-1)||tall(x+i,y+d.h))return false;return true};let any=null;
+  for(let r=0;r<14&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let i=-r;i<=r;i++)if(Math.max(Math.abs(i),Math.abs(j))===r&&canPlace(t,cx+i,cy+j)){if(d.flat||roomy(cx+i,cy+j)){best=[cx+i,cy+j];break}any=any||[cx+i,cy+j]}
+  best=best||any;if(!best)toast('No room here: move the view, or clear more land');ghost={type:t,x:best?best[0]:cx,y:best?best[1]:cy};placeBar()}
 function placeBar(){if(!ghost)return;const d=B[ghost.type];
   if(ghost.move)showTool(`<span>Tap a new spot for the ${d.n}.</span><button class="go" data-a="ok">✓ Move here</button>`+(d.rm?`<button data-a="remove">🗑 Remove</button>`:'')+'<button data-a="cancel">✕</button>');
   else if(d.repeat)showTool(`<span>${d.n} (🪙 ${cost(ghost.type)}): tap the map to place.</span><button class="go" data-a="cancel">Done</button>`);
@@ -173,9 +189,9 @@ function confirmPlace(){if(!ghost)return;const t=ghost.type,d=B[t];
     showTool('<span>Move mode: tap a building, then tap its new spot.</span><button data-a="cancel">Done</button>');return}
   const l=lockReason(t),c=cost(t);if(l){toast(d.n+': '+l);sBad();if(d.repeat)endModes();return}if(S.coins<c){toast('Not enough coins');sBad();return}
   if(!canPlace(t,ghost.x,ghost.y)){toast("It doesn't fit there");sBad();return}
-  S.coins-=c;const e=add(t,ghost.x,ghost.y);reindex();S.stats.built[t]=(S.stats.built[t]|0)+1;addXp(Math.max(1,Math.min(40,c/12|0)));burst(e,d.flat?4:16,'#fff3c4');tone(300,.12,'triangle',.14,1.6);
+  S.coins-=c;const e=add(t,ghost.x,ghost.y);reindex();S.stats.built[t]=(S.stats.built[t]|0)+1;if(d.kind!=='decor')addXp(Math.min(40,c/12|0));burst(e,d.flat?4:16,'#fff3c4');tone(300,.12,'triangle',.14,1.6);
   if(d.repeat)placeBar();else{ghost=null;hideTool();if(d.kind==='house')float(e,'+'+d.pop+' 🏠');if(d.kind==='civic')float(e,'Room +'+d.cap)}}
-function removeGhost(){if(!ghost||!ghost.move)return;const e=ghost.move,d=B[e.type];if(!d.rm)return;if(e.crop){toast('Harvest it first');return}const back=Math.floor(d.cost/2);S.ents.splice(S.ents.indexOf(e),1);reindex();S.coins+=back;ghost=null;toast('Removed. +'+back+' 🪙');
+function removeGhost(){if(!ghost||!ghost.move)return;const e=ghost.move,d=B[e.type];if(!d.rm)return;if(e.crop){toast('Harvest it first');return}const back=e.free?0:Math.floor(d.cost/2);S.ents.splice(S.ents.indexOf(e),1);reindex();S.coins+=back;ghost=null;toast(back?'Removed. +'+back+' 🪙':'Removed.');
   showTool('<span>Move mode: tap a building, then tap its new spot.</span><button data-a="cancel">Done</button>')}
 
 // ---------- taps on the map ----------
@@ -203,7 +219,7 @@ const toW=(sx,sy)=>[(sx-cw/2)/cam.z+cam.x,(sy-ch/2)/cam.z+cam.y];
 function clampCam(){cam.z=Math.max(.4,Math.min(2.4,cam.z));cam.x=Math.max(-4*TS,Math.min((MAP+4)*TS,cam.x));cam.y=Math.max(-4*TS,Math.min((MAP+4)*TS,cam.y))}
 const ptrs=new Map();let drag=null,pinch=null;
 function entAtScreen(sx,sy){const[wx,wy]=toW(sx,sy),tx=Math.floor(wx/TS),ty=Math.floor(wy/TS);if(tx<0||ty<0||tx>=MAP||ty>=MAP)return null;return E.get(occ[ty*MAP+tx])||null}
-function paint(sx,sy){const e=entAtScreen(sx,sy);if(!e||e.type!=='field')return;if(drag.paint==='harvest'){if(ripe(e))harvest(e)}else if(!e.crop&&tool)plant(e,tool)}
+function paint(sx,sy){if(drag.fail)return;const e=entAtScreen(sx,sy);if(!e||e.type!=='field')return;if(drag.paint==='harvest'){if(ripe(e)&&!harvest(e))drag.fail=true}else if(!e.crop&&tool&&!plant(e,tool))drag.fail=true}
 cv.addEventListener('pointerdown',ev=>{if(paused)return;try{cv.setPointerCapture(ev.pointerId)}catch(_){}ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(ptrs.size===1){drag={x:ev.clientX,y:ev.clientY,cx:cam.x,cy:cam.y,moved:false,paint:null};const e=entAtScreen(ev.clientX,ev.clientY);
     if(e&&e.type==='field'&&!ghost&&!moveMode){if(ripe(e))drag.paint='harvest';else if(!e.crop&&tool)drag.paint='plant'}}
@@ -295,7 +311,7 @@ function showHome(){paused=true;save();$('play').textContent=hasSave?'Continue':
 function play(){paused=false;hasSave=true;$('home').classList.remove('show');tone(1,.01,'sine',.001);tick()}
 $('play').onclick=play;
 $('newg').onclick=()=>{if(!armed){armed=1;$('newg').textContent='Erase this town? Tap again';return}newGame();endModes();closeSheet();centre();play()};
-function centre(){cam.x=24*TS;cam.y=21.5*TS;cam.z=Math.max(.55,Math.min(1.3,Math.min(innerWidth,innerHeight*.8)/(13*TS)))}
+function centre(){cam.x=23.5*TS;cam.y=21.5*TS;cam.z=Math.max(.5,Math.min(1.3,Math.min(innerWidth,innerHeight*.8)/(14.5*TS)))}
 hasSave=load();if(!hasSave)newGame();fit();centre();checkGoal();hud();showHome();requestAnimationFrame(frame);
 // hook for tests/drive.py (not used by the game itself)
 window.__t={get S(){return S},B,play,tile:(tx,ty)=>{tapWorld((tx+.5)*TS,(ty+.5)*TS);hud()},act:(a,v)=>{ACT[a](v);hud()},skip:ms=>{for(const e of S.ents){if(e.t0)e.t0-=ms;if(e.a)for(const a of e.a)if(a.t0)a.t0-=ms}for(const o of S.orders)if(o.wait)o.wait-=ms;tick()},
