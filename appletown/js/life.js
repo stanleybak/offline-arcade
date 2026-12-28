@@ -91,13 +91,13 @@ function drawWalker(g,w){const X=w.x,Y=w.y,st=w.moving?Math.sin(w.phase):0,bob=w
   g.fillStyle='rgba(20,40,20,.24)';g.beginPath();g.ellipse(X,Y+.5,5.6,2.3,0,0,7);g.fill();
   g.fillStyle=w.legs;const l1=st>0?st*1.8:0,l2=st<0?-st*1.8:0;g.fillRect(X-3.1,Y-4.2,2.4,4.2-l1);g.fillRect(X+.7,Y-4.2,2.4,4.2-l2);
   rr(g,X-4.6,Y-11-bob,9.2,7.6,3,w.shirt);
-  g.fillStyle=w.skin;g.beginPath();g.arc(X,Y-14-bob,4.3,0,7);g.fill();
-  g.fillStyle=w.hair;g.beginPath();if(up)g.arc(X,Y-14.3-bob,4.5,0,7);else g.arc(X,Y-14.6-bob,4.5,Math.PI*1.04,-Math.PI*.04);g.fill();
-  if(!up){g.fillStyle='#3a2a20';g.fillRect(X-2.1+f*1.2,Y-13.7-bob,1.1,1.5);g.fillRect(X+1+f*1.2,Y-13.7-bob,1.1,1.5)}
-  if(w.hat===1){g.fillStyle='#e3bd62';g.beginPath();g.ellipse(X,Y-17-bob,6.4,1.9,0,0,7);g.fill();rr(g,X-3.3,Y-20.6-bob,6.6,4,2,'#f0d283')}
-  else if(w.hat===2){g.fillStyle=w.hatC;g.beginPath();g.arc(X,Y-16.2-bob,4.6,Math.PI,0);g.fill();if(!up)g.fillRect(f<0?X-7.6:f>0?X+1.6:X-3.2,Y-16.9-bob,f?6:6.4,1.5)}
+  g.fillStyle=w.skin;g.beginPath();g.arc(X,Y-14.6-bob,4.8,0,7);g.fill();
+  g.fillStyle=w.hair;g.beginPath();if(up)g.arc(X,Y-14.9-bob,5,0,7);else g.arc(X,Y-15.3-bob,5,Math.PI*1.04,-Math.PI*.04);g.fill();
+  if(!up){g.fillStyle='#3a2a20';g.fillRect(X-2.3+f*1.3,Y-14.3-bob,1.2,1.6);g.fillRect(X+1.1+f*1.3,Y-14.3-bob,1.2,1.6)}
+  if(w.hat===1){g.fillStyle='#e3bd62';g.beginPath();g.ellipse(X,Y-18-bob,6.8,2,0,0,7);g.fill();rr(g,X-3.5,Y-21.8-bob,7,4.2,2,'#f0d283')}
+  else if(w.hat===2){g.fillStyle=w.hatC;g.beginPath();g.arc(X,Y-17-bob,5.1,Math.PI,0);g.fill();if(!up)g.fillRect(f<0?X-8.2:f>0?X+2:X-3.4,Y-17.7-bob,f?6.2:6.8,1.6)}
   g.globalAlpha=1}
-function drawThought(g,w){const k=Math.min(1,w.bubT*3,(w.bubMax-w.bubT)*4),X=w.x+8,Y=w.y-29;if(k<=0)return;g.globalAlpha=k*Math.max(0,w.alpha);
+function drawThought(g,w){const k=Math.min(1,w.bubT*3,(w.bubMax-w.bubT)*4),X=w.x+9,Y=w.y-31;if(k<=0)return;g.globalAlpha=k*Math.max(0,w.alpha);
   g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.arc(X,Y+1.5,8.2,0,7);g.fill();
   g.fillStyle='#fff';g.beginPath();g.arc(X,Y,8,0,7);g.arc(X-5.5,Y+9,2,0,7);g.arc(X-7.5,Y+12.5,1.2,0,7);g.fill();
   em(g,w.bub,X,Y,9.5);g.globalAlpha=1}
@@ -138,9 +138,11 @@ LIFE.push({
     for(let n=0;n<walkers.length;n++){const w=walkers[n];if(w.bubT>0&&w.x>x0&&w.x<x1&&w.y>y0&&w.y<y1+30)drawThought(g,w)}
     drawFlies(g,t,x0,y0,x1,y1);drawBirds(g,x0,y0,x1,y1)}
 });
+// For tests only: LIFE.poke() sends a bird across now and gives everyone a thought.
+LIFE.poke=()=>{birdT=0;for(const w of walkers){w.bub=Math.random()<.5?'❤️':goodEmoji();w.bubMax=w.bubT=3}};
 // For tests: where everyone is, and how many stand where they must not (checked against the live map, not our own grid).
 LIFE.debug=()=>{let bad=0,behind=0;const ws=walkers.map(w=>{const tx=Math.floor(w.x/TS),ty=Math.floor(w.y/TS),o=tx>=0&&ty>=0&&tx<MAP&&ty<MAP?occ[ty*MAP+tx]:-1,e=o>0?E.get(o):null;
     const b=!landOK(tx,ty)||(o!==0&&!(e&&e.type==='path')),s=ty+1<MAP&&tx>=0&&tx<MAP?E.get(occ[(ty+1)*MAP+tx]):null,bh=!!(s&&tall(s.type));if(b)bad++;if(bh)behind++;
     return{x:Math.round(w.x),y:Math.round(w.y),tx,ty,moving:w.moving,onPath:!!(e&&e.type==='path'),bad:b,behind:bh,thought:w.bubT>0?w.bub:''}});
-  return{want,count:walkers.length,bad,behind,walkers:ws,butterflies:flies.filter(b=>b.on).length,birds:birds.filter(b=>b.on).length,dests:destN,spots:spotN}};
+  return{want,count:walkers.length,bad,behind,walkers:ws,butterflies:flies.filter(b=>b.on).length,birds:birds.filter(b=>b.on).map(b=>({x:Math.round(b.x),y:Math.round(b.y)})),dests:destN,spots:spotN}};
 })();
