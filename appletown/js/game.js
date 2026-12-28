@@ -6,6 +6,11 @@ const ico=k=>`<span class="ic">${GOODS[k].e}${GOODS[k].b?`<sub>${GOODS[k].b}</su
 let S=null,E=new Map(),occ=new Int32Array(MAP*MAP),paused=true;
 let cam={x:24*TS,y:22*TS,z:1},ghost=null,moveMode=false,tool=null,selField=null,sheet=null,buildTab='farm',pressing=false,lastSave=0;
 let floats=[],sparks=[],conf=[];
+// Extension points. A side activity registers MINI[type]={open(ent), bubble(ent)} for a building of kind 'mini';
+// LIFE holds {update(dt), draw(g,t)} objects drawn on the map after the buildings. Each keeps its saved data in S.mini[name].
+const MINI={},LIFE=[];
+function openMini(html){$('miniIn').innerHTML=html;$('mini').classList.add('show');return $('miniIn')}
+function closeMini(){$('mini').classList.remove('show');$('miniIn').innerHTML='';hud();save()}
 
 // ---------- state ----------
 function add(type,x,y){const d=B[type],e={id:S.nid++,type,x,y,born:now()};
@@ -13,7 +18,7 @@ function add(type,x,y){const d=B[type],e={id:S.nid++,type,x,y,born:now()};
   if(d.kind==='shop'){e.q=[];e.rdy=[];e.t0=0}
   S.ents.push(e);return e}
 function newGame(){S={v:1,coins:120,xp:0,lvl:1,inv:{wheat:4},barnLvl:0,nid:1,ents:[],land:{'2,2':1,'3,2':1,'2,3':1,'3,3':1},orders:[],goal:0,
-    stats:{planted:0,harvested:0,delivered:0,land:0,built:{},made:{}},mute:false};
+    stats:{planted:0,harvested:0,delivered:0,land:0,built:{},made:{}},mini:{},mute:false};
   add('hall',22,17);add('barn',17,17);add('market',27,18);
   for(const[x,y]of[[18,23],[20,23],[18,25],[20,25]])add('field',x,y);
   for(const[x,y]of[[16,16],[30,16],[31,29],[16,30],[26,28],[29,24]])add('tree',x,y);
@@ -23,7 +28,7 @@ function newGame(){S={v:1,coins:120,xp:0,lvl:1,inv:{wheat:4},barnLvl:0,nid:1,ent
 function reindex(){E.clear();occ.fill(0);for(const e of S.ents){E.set(e.id,e);const d=B[e.type];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)occ[(e.y+j)*MAP+e.x+i]=e.id}
   S.ents.sort((a,b)=>{const fa=B[a.type].flat?0:1,fb=B[b.type].flat?0:1;return fa-fb||(a.y+B[a.type].h)-(b.y+B[b.type].h)||a.x-b.x})}
 function save(){if(!S)return;try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=now()}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||s.v!==1)return false;S=s;reindex();return true}catch(e){return false}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||s.v!==1)return false;S=s;S.mini=S.mini||{};reindex();return true}catch(e){return false}}
 const have=k=>S.inv[k]||0,invCount=()=>{let n=0;for(const k in S.inv)n+=S.inv[k];return n},cap=()=>50+25*S.barnLvl;
 const count=t=>{let n=0;for(const e of S.ents)if(e.type===t)n++;return n};
 const pop=()=>{let n=0;for(const e of S.ents)n+=B[e.type].kind==='house'?B[e.type].pop:0;return n};
@@ -179,6 +184,7 @@ function entTap(e){const d=B[e.type];
   endModes();
   if(d.kind==='shop'){updShop(e);collectShop(e);openSheet('shop',e.id)}
   else if(d.kind==='pen'){closeSheet();penTap(e)}
+  else if(d.kind==='mini'){closeSheet();if(MINI[e.type])MINI[e.type].open(e);else toast(d.n+': opening soon')}
   else if(d.kind==='barn')openSheet('barn');else if(d.kind==='market')openSheet('orders');else if(d.kind==='hall')openSheet('hall');
   else{closeSheet();toast(d.n+(d.kind==='house'?': home to '+d.pop+' people':d.kind==='civic'?': room for '+d.cap+' more people':''))}}
 function tapWorld(wx,wy){const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS);
@@ -239,10 +245,12 @@ function draw(){const t=performance.now()/1000,n=now(),z=cam.z;
   for(let cy=0;cy<MAP/CH;cy++)for(let cx=0;cx<MAP/CH;cx++)if(buyable(cx,cy)){const px=cx*C+C/2,py=cy*C+C/2+Math.sin(t*2+cx+cy)*3;rr(g,px-50,py-17,100,34,14,'rgba(255,248,234,.95)');em(g,'🪧',px-32,py,18);g.fillStyle='#4a3424';g.font='800 15px ui-rounded,system-ui,sans-serif';g.fillText('🪙 '+landCost(),px+10,py+1)}
   const vis=e=>{const d=B[e.type];return(e.x+d.w)*TS>x0-20&&e.x*TS<x1+20&&(e.y+d.h)*TS>y0-20&&e.y*TS<y1+70};
   for(const e of S.ents){if(ghost&&ghost.move===e)continue;if(vis(e))drawEnt(e,t,n)}
+  for(const l of LIFE)if(l.draw)l.draw(g,t);
   // bubbles and progress
   for(const e of S.ents){if(!vis(e)||(ghost&&ghost.move===e))continue;const d=B[e.type],cx=(e.x+d.w/2)*TS,top=e.y*TS-8;
     if(d.kind==='shop'){if(e.rdy.length)bubble(cx,top,GOODS[e.rdy[0]].e,t);else if(e.q.length){const r=d.rec[e.q[0]],p=Math.min(1,(n-e.t0)/(r.t*1000));rr(g,cx-22,top-4,44,8,4,'rgba(74,52,36,.75)');rr(g,cx-20,top-2,40*p,4,2,'#ffd24d')}}
     else if(d.kind==='pen'){if(e.a.some(a=>a.t0&&n>=a.t0+d.t*1000))bubble(cx,top,GOODS[d.out].e,t);else if(d.feed&&e.a.some(a=>!a.t0))bubble(cx,top,'🥣',t,!have(d.feed))}
+    else if(d.kind==='mini'){const m=MINI[e.type],b=m&&m.bubble&&m.bubble(e);if(b)bubble(cx,top,b,t)}
     else if(d.kind==='market'){if(S.orders.some(o=>!o.wait&&canPay(o.items)))bubble(cx,top,'✅',t)}}
   if(ghost){const d=B[ghost.type],sp=spr(ghost.type),ok=canPlace(ghost.type,ghost.x,ghost.y,ghost.move?ghost.move.id:0),x=ghost.x*TS,y=ghost.y*TS;
     rr(g,x+1,y+1,d.w*TS-2,d.h*TS-2,8,ok?'rgba(120,230,110,.5)':'rgba(240,80,70,.5)');g.globalAlpha=.8;g.drawImage(sp.c,x-sp.ox,y-sp.oy-4+Math.sin(t*5)*2,sp.w,sp.h);g.globalAlpha=1}
@@ -259,6 +267,7 @@ function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   for(const p of sparks){p.vy+=380*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}sparks=sparks.filter(p=>p.life>0);
   for(const f of floats){f.y-=30*dt;f.life-=dt}floats=floats.filter(f=>f.life>0);
   for(const c of conf){c.vy=Math.min(240,c.vy+300*dt);c.x+=c.vx*dt+Math.sin(c.rot)*20*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;c.life-=dt}conf=conf.filter(c=>c.life>0&&c.y<ch+40);
+  if(S&&!paused)for(const l of LIFE)if(l.update)l.update(dt);
   draw();requestAnimationFrame(frame)}
 function tick(){if(!S||paused)return;const n=now();let chg=false;
   for(const e of S.ents)if(B[e.type].kind==='shop'&&updShop(e))chg=true;

@@ -68,6 +68,8 @@ const ART={
  fountain:()=>mk(2,2,10,(g,W,H)=>{g.beginPath();g.ellipse(W/2,H/2+10,40,30,0,0,7);g.fillStyle='#cfd6dc';g.fill();g.beginPath();g.ellipse(W/2,H/2+8,33,24,0,0,7);g.fillStyle='#7ccbee';g.fill();em(g,'⛲',W/2,H/2-8,46)}),
  pond:()=>mk(2,2,0,(g,W,H)=>{g.beginPath();g.ellipse(W/2,H/2,43,36,0,0,7);g.fillStyle='#8fbf6a';g.fill();g.beginPath();g.ellipse(W/2,H/2,38,31,0,0,7);g.fillStyle='#6ec3ea';g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2;g.beginPath();g.arc(W/2-10,H/2+6,9,3.4,5);g.stroke();em(g,'🦆',W/2+8,H/2-6,20);em(g,'🌿',16,H-18,14)})
 };
+// stand-ins until the side activities supply their own pictures
+HS.dig={wall:'#d8c7a0',roof:'#8a6a3a',win:[.2,.8],sign:'⛏️'};HS.puzzle={wall:'#e6f0ff',roof:'#4f6fd0',win:[.2,.8],sign:'🧩'};
 const SPRC={};
 function spr(t){if(SPRC[t])return SPRC[t];const d=B[t];return SPRC[t]=ART[t]?ART[t]():mk(d.w,d.h,(HS[t].lift||14)+14,(g,W,H)=>house(g,W,H,HS[t]))}
 const THUMB={};function thumb(t){return THUMB[t]||(THUMB[t]=spr(t).c.toDataURL())}

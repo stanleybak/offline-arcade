@@ -4,13 +4,15 @@ import sys, json, time, subprocess, urllib.request, base64, websocket, tempfile,
 out, q, secs = sys.argv[1], sys.argv[2], float(sys.argv[3])
 import os
 WS = os.environ.get("WS", "412,915")
+import socket
+_s = socket.socket(); _s.bind(("127.0.0.1", 0)); PORT = _s.getsockname()[1]; _s.close()  # a free port, so several runs can go at once
 prof = tempfile.mkdtemp(prefix="rtchrome_")
 p = subprocess.Popen(["google-chrome", "--headless=new", "--no-sandbox", "--use-angle=gl", "--enable-gpu", "--ignore-gpu-blocklist", "--hide-scrollbars",
-                      "--window-size=" + WS, "--remote-debugging-port=9333", "--remote-allow-origins=*", f"--user-data-dir={prof}", "about:blank"],
+                      "--window-size=" + WS, f"--remote-debugging-port={PORT}", "--remote-allow-origins=*", f"--user-data-dir={prof}", "about:blank"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     for _ in range(50):
-        try: tabs = json.load(urllib.request.urlopen("http://127.0.0.1:9333/json")); break
+        try: tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json")); break
         except Exception: time.sleep(0.2)
     ws = websocket.create_connection([t for t in tabs if t["type"] == "page"][0]["webSocketDebuggerUrl"])
     n = [0]

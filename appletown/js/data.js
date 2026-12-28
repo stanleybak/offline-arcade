@@ -40,6 +40,8 @@ const B={
  school:{n:'School',w:3,h:2,kind:'civic',cat:'town',cost:450,lvl:5,cap:25,max:1},
  clinic:{n:'Clinic',w:3,h:2,kind:'civic',cat:'town',cost:800,lvl:7,cap:30,max:1},
  library:{n:'Library',w:3,h:2,kind:'civic',cat:'town',cost:1300,lvl:9,cap:40,max:1},
+ dig:{n:'Dig site',w:3,h:2,kind:'mini',cat:'town',cost:300,lvl:4,max:1,info:'Dig for treasure'},
+ puzzle:{n:'Puzzle hut',w:2,h:2,kind:'mini',cat:'town',cost:200,lvl:3,max:1,info:'Play a puzzle'},
  path:{n:'Path',w:1,h:1,kind:'decor',cat:'decor',cost:2,lvl:1,flat:1,repeat:1,rm:1},
  tree:{n:'Apple tree',w:1,h:1,kind:'decor',cat:'decor',cost:15,lvl:1,repeat:1,rm:1},
  pine:{n:'Pine',w:1,h:1,kind:'decor',cat:'decor',cost:15,lvl:2,repeat:1,rm:1},
