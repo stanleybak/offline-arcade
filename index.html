@@ -50,7 +50,7 @@ button:active{background:rgba(255,255,255,.22)}
 </div>
 <script>
 'use strict';
-const VERSION='4'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='7'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -67,10 +67,20 @@ addEventListener('fullscreenchange',()=>{$('fs').textContent=fsOn()?'⛶ Leave f
 // offline cache
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'||location.hostname==='localhost')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.ready.then(()=>{$('off').textContent='✓ Ready to play offline · version '+VERSION}).catch(()=>{})}
-// updates: read the newest index.html from the server and compare its VERSION with this one
-async function checkUpdate(){try{const r=await fetch('index.html',{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VERSION='([^']+)'/);if(m&&m[1]!==VERSION)$('update').style.display='block'}catch(e){}}
-$('update').onclick=async()=>{const b=$('update');b.textContent='Updating…';b.disabled=true;
-  try{const files=await(await fetch('files.json',{cache:'reload'})).json();await Promise.all(files.map(f=>fetch(f,{cache:'reload'})))}catch(e){}location.reload()};
+// Updates. The app starts from its saved copy; this asks the server for the newest index.html and compares VERSION.
+// If you have not touched anything yet the new version is fetched and shown by itself; otherwise a button appears.
+const CACHE='offline-arcade-1';let touched=false,serverV=null;
+for(const k of['pointerdown','keydown'])addEventListener(k,()=>touched=true,{once:true,capture:true});
+async function applyUpdate(){const b=$('update');b.style.display='block';b.textContent='Updating…';b.disabled=true;
+  try{const q='?fresh='+Date.now(),files=await(await fetch('files.json'+q,{cache:'no-store'})).json();
+    const got=await Promise.all(files.map(async f=>{const r=await fetch(f+q,{cache:'no-store'});if(!r.ok)throw new Error(f);return[f,r]}));
+    const c=await caches.open(CACHE);for(const[f,r]of got)await c.put(f,r);   // only after every file arrived, so a half update never happens
+    try{sessionStorage.setItem('arcadeTried',serverV||'')}catch(e){}
+    location.reload()}catch(e){b.textContent='Update failed: tap to retry';b.disabled=false}}
+async function checkUpdate(){try{const r=await fetch('index.html?fresh='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VERSION='([^']+)'/);
+  if(!m||m[1]===VERSION)return;serverV=m[1];let tried=null;try{tried=sessionStorage.getItem('arcadeTried')}catch(e){}
+  if(!touched&&tried!==serverV&&'caches'in window)applyUpdate();else $('update').style.display='block'}catch(e){}}
+$('update').onclick=applyUpdate;
 checkUpdate();setInterval(checkUpdate,10*60*1000);addEventListener('online',checkUpdate);addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 window.__h={check:checkUpdate,version:VERSION};
 </script>
