@@ -17,7 +17,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#162230;color:#f4ecdf;
   font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
-body{display:flex;flex-direction:column;height:100dvh;
+body{position:fixed;left:0;top:0;width:100%;transform:translateZ(0);display:flex;flex-direction:column;height:var(--vh,100dvh);
   background:radial-gradient(120% 80% at 50% 0%,#2a4357 0%,#1a2735 60%,#111a24 100%);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header,#bar,#strip{width:100%;max-width:560px;margin:0 auto;position:relative;z-index:1}
@@ -44,7 +44,8 @@ button:active{background:rgba(255,255,255,.22);transform:scale(.96)}
 #next canvas{width:32px;height:32px}
 #next canvas+canvas{width:22px;height:22px;opacity:.55}
 #wrap{flex:1;min-height:0;position:relative}
-#c{position:fixed;inset:0;width:100vw;height:100dvh;display:block;z-index:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+#fs{display:grid;place-items:center}
 #strip{display:flex;justify-content:center;align-items:center;gap:3px;padding:4px 8px 10px}
 #strip canvas{width:24px;height:24px;opacity:.25;filter:grayscale(1);transition:opacity .3s,transform .3s,filter .3s}
 #strip canvas.seen{opacity:1;filter:none}
@@ -97,6 +98,7 @@ h1{margin:0;font-size:clamp(44px,13vw,72px);line-height:.95;font-weight:900;lett
   <button id="homeb" aria-label="Menu">☰<i id="dot"></i></button>
   <div class="scores"><div><small>SCORE</small><b id="score">0</b></div><div><small>BEST</small><b id="best">0</b></div></div>
   <button id="snd" aria-label="Sound">♪</button>
+  <button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
 <div id="bar">
   <button class="tool" id="shake">Shake <i>1</i></button>
@@ -257,9 +259,19 @@ function popAt(x,y){for(let i=B.length-1;i>=0;i--){const b=B[i];if(Math.hypot(b.
 
 // ---------- input ----------
 const cv=$('c'),g=cv.getContext('2d');let cw=0,ch=0,sc=1,ox=0,oy=0,dpr=1;
-function fit(){dpr=Math.min(3,window.devicePixelRatio||1);cw=window.innerWidth;ch=window.innerHeight;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
+function fit(){dpr=Math.min(3,window.devicePixelRatio||1);cw=document.body.clientWidth;ch=document.body.clientHeight;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
   const r=$('wrap').getBoundingClientRect();sc=Math.min(r.width/VW,r.height/VH);ox=r.left+(r.width-VW*sc)/2-VX0*sc;oy=r.top+(r.height-VH*sc)/2-VY0*sc}
-addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));new ResizeObserver(fit).observe($('wrap'));
+new ResizeObserver(fit).observe($('wrap'));
+// The page is sized from the visible area. Some phones report the wrong height at launch and only correct it after a
+// rotation, so measure again a few times after start and whenever the view changes.
+function setVh(){const v=window.visualViewport,h=Math.round(v?v.height:innerHeight);document.documentElement.style.setProperty('--vh',h+'px');window.scrollTo(0,0);fit()}
+for(const k of['resize','orientationchange','pageshow','fullscreenchange','webkitfullscreenchange'])addEventListener(k,()=>{setVh();setTimeout(setVh,250);setTimeout(setVh,800)});
+if(window.visualViewport)visualViewport.addEventListener('resize',setVh);
+for(const ms of[0,100,400,1000,2500,5000])setTimeout(setVh,ms);
+const fsRoot=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(!(fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen))$('fs').style.display='none';
+$('fs').onclick=()=>{try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const p=(fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen).call(fsRoot,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}catch(e){}};
+
 const wx=e=>(e.clientX-ox)/sc,wy=e=>(e.clientY-oy)/sc;
 let down=false;const pad=$('wrap');
 pad.addEventListener('pointerdown',e=>{down=true;aim=wx(e);try{pad.setPointerCapture(e.pointerId)}catch(_){}ac()});
@@ -367,7 +379,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;T+=dt;
 addEventListener('visibilitychange',()=>{if(document.hidden)save();else last=performance.now()});
 addEventListener('pagehide',save);
 
-started=load();if(!started)reset();hud();fit();showHome();requestAnimationFrame(frame);
+started=load();if(!started)reset();hud();setVh();showHome();requestAnimationFrame(frame);
 // hook for tests/drive.py (not used by the game itself)
 window.__g={check:checkUpdate,version:VERSION,play,drop:x=>{aim=x;cool=0;drop()},put:(x,y,t)=>{const b=body(x,y,t);b.hit=true;b.landed=1;B.push(b)},end,state:()=>({n:B.length,score,over,paused,seen,combo,tiers:B.map(b=>b.t),maxV:+Math.max(0,...B.map(b=>Math.hypot(b.x-b.px,b.y-b.py))).toFixed(3),minY:Math.min(999,...B.map(b=>b.y-b.r))|0,fx:sparks.length+conf.length})};
 </script>

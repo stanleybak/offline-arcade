@@ -44,12 +44,13 @@ button:active{background:rgba(255,255,255,.22)}
 <div id="menu">
   <button id="update">Update available: tap to update</button>
   <button id="install">⤓ Install app</button>
+  <button id="fs">⛶ Full screen</button>
   <div id="ihelp"></div>
   <div id="off"></div>
 </div>
 <script>
 'use strict';
-const VERSION='3'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='4'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -59,6 +60,10 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
 addEventListener('appinstalled',()=>{$('install').style.display='none';$('ihelp').style.display='none'});
 $('install').onclick=async()=>{if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}
   const h=$('ihelp');h.style.display='block';h.innerHTML=isIOS?'In <b>Safari</b>, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.':'Open the browser menu <b>⋮</b> and choose <b>Install app</b> or <b>Add to Home screen</b>.'};
+const fsRoot=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(!(fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen))$('fs').style.display='none';
+$('fs').onclick=()=>{try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const p=(fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen).call(fsRoot,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}catch(e){}};
+addEventListener('fullscreenchange',()=>{$('fs').textContent=fsOn()?'⛶ Leave full screen':'⛶ Full screen'});
 // offline cache
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'||location.hostname==='localhost')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.ready.then(()=>{$('off').textContent='✓ Ready to play offline · version '+VERSION}).catch(()=>{})}

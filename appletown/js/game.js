@@ -64,7 +64,7 @@ const sPop=()=>tone(520+rnd(0,120),.09,'sine',.13,1.3),sCoin=()=>{tone(880,.1,'t
 function toast(s){const el=document.createElement('div');el.className='toast';el.innerHTML=s;$('toasts').appendChild(el);while($('toasts').children.length>3)$('toasts').firstChild.remove();setTimeout(()=>el.remove(),2400)}
 function float(e,s,c){const d=B[e.type];floats.push({x:(e.x+d.w/2)*TS+rnd(-8,8),y:e.y*TS+rnd(-4,8),s,c:c||'#fff',life:1.3,max:1.3})}
 function burst(e,n,col){const d=B[e.type],x=(e.x+d.w/2)*TS,y=(e.y+d.h/2)*TS;for(let i=0;i<n;i++){const a=rnd(0,7),sp=rnd(40,150);sparks.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,life:rnd(.4,.8),c:col||'#ffd24d',r:rnd(2,4)})}}
-function confetti(n){const w=innerWidth;for(let i=0;i<n;i++)conf.push({x:rnd(0,w),y:rnd(-60,-10),vx:rnd(-60,60),vy:rnd(40,160),rot:rnd(0,7),vr:rnd(-8,8),w:rnd(6,10),h:rnd(4,7),c:pick(['#ffd166','#ff5a76','#79e6d4','#b57aff','#fff','#7fcf62']),life:rnd(2.5,4)})}
+function confetti(n){const w=cw||innerWidth;for(let i=0;i<n;i++)conf.push({x:rnd(0,w),y:rnd(-60,-10),vx:rnd(-60,60),vy:rnd(40,160),rot:rnd(0,7),vr:rnd(-8,8),w:rnd(6,10),h:rnd(4,7),c:pick(['#ffd166','#ff5a76','#79e6d4','#b57aff','#fff','#7fcf62']),life:rnd(2.5,4)})}
 function bump(id){const el=$(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
 function earn(c,xp,e){if(c){S.coins+=c;bump('pc')}if(xp)addXp(xp);if(e&&c>0)float(e,'+'+c+' 🪙','#ffe07a')}
 function addXp(n){S.xp+=n;const ups=[];while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;ups.push(S.lvl)}if(ups.length)levelUp(ups)}
@@ -213,8 +213,17 @@ function tapWorld(wx,wy){const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS);
 
 // ---------- input ----------
 const cv=$('c'),g=cv.getContext('2d');let cw=0,ch=0,dpr=1,GP=null,FP=null;
-function fit(){dpr=Math.min(2.5,window.devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);GP=grassPat(g);FP=forestPat(g)}
-addEventListener('resize',fit);
+function fit(){const b=document.body,w=b.clientWidth,h=b.clientHeight,d=Math.min(2.5,window.devicePixelRatio||1);if(w===cw&&h===ch&&d===dpr&&GP)return;dpr=d;cw=w;ch=h;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);GP=grassPat(g);FP=forestPat(g)}
+// The page is sized from the visible area. Some phones report the wrong height at launch and only correct it after a
+// rotation, so measure again a few times after start and whenever the view changes.
+function setVh(){const v=window.visualViewport,h=Math.round(v?v.height:innerHeight);document.documentElement.style.setProperty('--vh',h+'px');window.scrollTo(0,0);fit()}
+for(const k of['resize','orientationchange','pageshow','fullscreenchange','webkitfullscreenchange'])addEventListener(k,()=>{setVh();setTimeout(setVh,250);setTimeout(setVh,800)});
+if(window.visualViewport)visualViewport.addEventListener('resize',setVh);
+for(const ms of[0,100,400,1000,2500,5000])setTimeout(setVh,ms);
+const fsRoot=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(!(fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen))$('fs').style.display='none';
+$('fs').onclick=()=>{try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const p=(fsRoot.requestFullscreen||fsRoot.webkitRequestFullscreen).call(fsRoot,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}catch(e){}};
+
 const toW=(sx,sy)=>[(sx-cw/2)/cam.z+cam.x,(sy-ch/2)/cam.z+cam.y];
 function clampCam(){cam.z=Math.max(.4,Math.min(2.4,cam.z));cam.x=Math.max(-4*TS,Math.min((MAP+4)*TS,cam.x));cam.y=Math.max(-4*TS,Math.min((MAP+4)*TS,cam.y))}
 const ptrs=new Map();let drag=null,pinch=null;
@@ -311,8 +320,8 @@ function showHome(){paused=true;save();$('play').textContent=hasSave?'Continue':
 function play(){paused=false;hasSave=true;$('home').classList.remove('show');tone(1,.01,'sine',.001);tick()}
 $('play').onclick=play;
 $('newg').onclick=()=>{if(!armed){armed=1;$('newg').textContent='Erase this town? Tap again';return}newGame();endModes();closeSheet();centre();play()};
-function centre(){cam.x=23.5*TS;cam.y=21.5*TS;cam.z=Math.max(.5,Math.min(1.3,Math.min(innerWidth,innerHeight*.8)/(14.5*TS)))}
-hasSave=load();if(!hasSave)newGame();fit();centre();checkGoal();hud();showHome();requestAnimationFrame(frame);
+function centre(){cam.x=23.5*TS;cam.y=21.5*TS;cam.z=Math.max(.5,Math.min(1.3,Math.min(cw,ch*.8)/(14.5*TS)))}
+hasSave=load();if(!hasSave)newGame();setVh();centre();checkGoal();hud();showHome();requestAnimationFrame(frame);
 // hook for tests/drive.py (not used by the game itself)
 window.__t={get S(){return S},B,play,tile:(tx,ty)=>{tapWorld((tx+.5)*TS,(ty+.5)*TS);hud()},act:(a,v)=>{ACT[a](v);hud()},skip:ms=>{for(const e of S.ents){if(e.t0)e.t0-=ms;if(e.a)for(const a of e.a)if(a.t0)a.t0-=ms}for(const o of S.orders)if(o.wait)o.wait-=ms;tick()},
   info:()=>({coins:S.coins,lvl:S.lvl,xp:S.xp,inv:S.inv,pop:pop(),cap:popCap(),ents:S.ents.length,goal:S.goal,orders:S.orders.filter(o=>!o.wait).length,sheet:sheet&&sheet.kind,ghost:!!ghost})};
