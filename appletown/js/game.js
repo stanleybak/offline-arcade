@@ -408,7 +408,7 @@ function drawRec(R,u0,u1,t,n){const e=R.e,d=R.d,sp=R.sp,a=ART[e.type],k=(n-(e.bo
   if(pop){const s=.55+.45*(1-Math.pow(1-k,3))+.14*Math.sin(k*Math.PI);g.translate(R.cx,R.cy);g.scale(s,s);g.translate(-R.cx,-R.cy)}                        // pops in when built or moved
   else if(d.kind==='shop'&&e.q.length){const s=1+.016*Math.sin(t*7+e.id);g.translate(R.cx,R.cy);g.scale(2-s,s);g.translate(-R.cx,-R.cy)}                   // bobs while working
   if(d.kind==='field'&&e.crop&&n>=e.t0+CROPS[e.crop].t*1000){const pu=.5+.5*Math.sin(t*3.4+e.id*1.7);diamond(e.x,e.y,d.w,d.h,-2.5);g.lineJoin='round';         // a ripe field glows round its edge
-    g.strokeStyle='rgba(255,214,64,'+(.4+.45*pu)+')';g.lineWidth=5.5;g.stroke();g.strokeStyle='rgba(255,251,220,'+(.45+.55*pu)+')';g.lineWidth=1.7;g.stroke()}
+    g.fillStyle='rgba(84,226,104,'+(.12+.14*pu)+')';g.fill();g.strokeStyle='rgba(58,214,88,'+(.5+.45*pu)+')';g.lineWidth=5.5;g.stroke();g.strokeStyle='rgba(236,255,224,'+(.45+.55*pu)+')';g.lineWidth=1.7;g.stroke()}
   g.translate(R.X,R.Y);
   const es=dpr*cam.z,cv=LOD&&dyn&&!pop&&!first&&es<=2.2?compOf(R,sp,dyn,t,n,CS_TIERS.find(c=>c>=es*.92)||2):null;
   if(cv){if(full)g.drawImage(cv,R.cl,R.ct,R.cw,R.chh);
@@ -418,7 +418,20 @@ function drawRec(R,u0,u1,t,n){const e=R.e,d=R.d,sp=R.sp,a=ART[e.type],k=(n-(e.bo
     else{const c=sp.c,q=c.width/sp.w,a0=u0===-Infinity?0:Math.max(0,sp.ax+u0*32),a1=u1===Infinity?sp.w:Math.min(sp.w,sp.ax+u1*32+.5);if(a1<=a0){g.restore();return}
       g.drawImage(c,a0*q,0,(a1-a0)*q,c.height,a0-sp.ax,-sp.ay,a1-a0,sp.h);g.beginPath();g.rect(a0-sp.ax,-sp.ay-80,a1-a0,sp.h+160);g.clip()}
     if(dyn){const w0=first?performance.now():0;try{dyn(g,e,t,n)}catch(err){oops('ART.'+e.type+'.dyn',err)}if(first){dynMs+=performance.now()-w0;WARM[R.wk]=1}}}
+  if(!pop&&doneAt(e,d,n)){const pu=.5+.5*Math.sin(t*3.4+e.id*1.7);if(!full){const a0=u0===-Infinity?-1e4:u0*32,a1=u1===Infinity?1e4:u1*32+.5;g.beginPath();g.rect(a0,-1e4,a1-a0,2e4);g.clip()}
+    g.globalAlpha=.2+.22*pu;g.drawImage(greenOf(sp),-sp.ax,-sp.ay,sp.w,sp.h);g.globalAlpha=1}
   g.restore();drawn.push(R)}
+// a workshop with finished goods or a pen with goods to collect gets a green wash that comes and goes
+function doneAt(e,d,n){if(d.kind==='shop')return e.rdy.length>0;if(d.kind==='pen'){for(const a of e.a)if(a.t0&&n>=a.t0+d.t*1000)return true}return false}
+const GREEN=new WeakMap();
+function greenOf(sp){let c=GREEN.get(sp.c);if(c)return c;c=document.createElement('canvas');c.width=sp.c.width;c.height=sp.c.height;const q=c.getContext('2d');q.drawImage(sp.c,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='#46e860';q.fillRect(0,0,c.width,c.height);GREEN.set(sp.c,c);return c}
+// a progress bar with what is being made at its left end; close up it also says how long is left
+const NEAR=.85,clock=s=>{s=Math.max(0,Math.ceil(s));const h=s/3600|0,m=(s%3600)/60|0,r=s%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(r).padStart(2,'0'):m+':'+String(r).padStart(2,'0')};
+function pbar(x,y,p,ic,left){const us=uiScale();g.save();g.translate(x,y);g.scale(us,us);
+  g.beginPath();g.roundRect(-16,-5,46,10,5);g.fillStyle='rgba(74,43,34,.88)';g.fill();g.beginPath();g.roundRect(-14,-3,42,6,3);g.fillStyle='#fff3c4';g.fill();if(p>.02){g.beginPath();g.roundRect(-14,-3,Math.max(6,42*p),6,3);g.fillStyle='#ffb52e';g.fill()}
+  g.beginPath();g.arc(-21,0,10.5,0,7);g.fillStyle='rgba(74,43,34,.88)';g.fill();g.beginPath();g.arc(-21,0,8.8,0,7);g.fillStyle='#fffaf0';g.fill();icon(ic,-21,.3,10.2);
+  if(cam.z>=NEAR){const s=clock(left);g.font='800 10.5px ui-rounded,system-ui,sans-serif';const w=g.measureText(s).width+10;g.beginPath();g.roundRect(7-w/2,7,w,14,7);g.fillStyle='rgba(74,43,34,.88)';g.fill();g.fillStyle='#fffaf0';g.textAlign='center';g.textBaseline='middle';g.fillText(s,7,14.6)}
+  g.restore()}
 // the screen point a bubble points at: the middle of the roof (a pen or a field has none: a point just above its middle)
 function anchorOf(R){if(R.ay!=null)return R.ay;const d=R.d;if(d.kind==='pen'||d.flat)return R.ay=R.cy-9;
   const sp=R.sp||(R.sp=sprOf(R.e.type,R.e.id)),m=maskOf(sp),lx=Math.round((R.cx-R.X+sp.ax)/2);let top=-1;
@@ -472,14 +485,13 @@ function draw(){const t=performance.now()/1000,n=now(),z=cam.z;
   const us=uiScale();bubN=0;
   if(selField&&!selField.crop&&E.has(selField.id)&&!ghost){const pu=.5+.5*Math.sin(t*4.2);footprint(selField.x,selField.y,2,2,'rgba(255,236,130,'+(.26+.16*pu)+')','rgba(120,74,20,.7)','#fffbe0')}
   FRAME++;for(let i=0;i<drawn.length;i++){const R=drawn[i];if(R.f===FRAME)continue;R.f=FRAME;const e=R.e,d=R.d,k=d.kind;if(k!=='shop'&&k!=='pen'&&k!=='mini'&&k!=='market')continue;const cx=R.cx,ay=anchorOf(R);
-    if(k==='shop'){if(e.rdy.length)bubble(cx,ay,e.rdy[0],t,false,e.rdy.length,e);else if(e.q.length){const r=d.rec[e.q[0]],p=Math.max(0,Math.min(1,(n-e.t0)/(r.t*1000)));g.save();g.translate(cx,ay-10*us);g.scale(us,us);
-        // the bar, with what is being made at its left end
-        g.beginPath();g.roundRect(-16,-5,46,10,5);g.fillStyle='rgba(74,43,34,.88)';g.fill();g.beginPath();g.roundRect(-14,-3,42,6,3);g.fillStyle='#fff3c4';g.fill();if(p>.02){g.beginPath();g.roundRect(-14,-3,Math.max(6,42*p),6,3);g.fillStyle='#ffb52e';g.fill()}
-        g.beginPath();g.arc(-21,0,10.5,0,7);g.fillStyle='rgba(74,43,34,.88)';g.fill();g.beginPath();g.arc(-21,0,8.8,0,7);g.fillStyle='#fffaf0';g.fill();icon(r.g,-21,.3,10.2);g.restore()}}
+    if(k==='shop'){if(e.rdy.length)bubble(cx,ay,e.rdy[0],t,false,e.rdy.length,e);else if(e.q.length){const r=d.rec[e.q[0]],p=Math.max(0,Math.min(1,(n-e.t0)/(r.t*1000)));pbar(cx,ay-10*us,p,r.g,(e.t0+r.t*1000-n)/1000)}}
     else if(k==='pen'){let rdy=0,hun=0;for(const a of e.a){if(!a.t0)hun++;else if(n>=a.t0+d.t*1000)rdy++}
-      if(rdy)bubble(cx,ay,d.out,t,false,rdy,e);else if(d.feed&&hun)bubble(cx,ay,'feed',t,!have(d.feed),hun,e)}
+      if(rdy)bubble(cx,ay,d.out,t,false,rdy,e);else{let soon=0;for(const a of e.a)if(a.t0&&(!soon||a.t0<soon))soon=a.t0;const hb=d.feed&&hun;
+        if(hb)bubble(cx,ay,'feed',t,!have(d.feed),hun,e);if(soon)pbar(cx,ay+(hb?12:-10)*us,Math.max(0,Math.min(1,(n-soon)/(d.t*1000))),d.out,(soon+d.t*1000-n)/1000)}}
     else if(k==='mini'){const m=MINI[e.type],b=m&&m.bubble&&m.bubble(e);if(b)bubble(cx,ay,b,t,false,0,e)}
     else if(S.orders.some(o=>!o.wait&&canPay(o.items)))bubble(cx,ay,'tick',t,false,0,e)}
+  if(cam.z>=NEAR)for(let i=0;i<drawn.length;i++){const R=drawn[i],e=R.e;if(R.g===FRAME||e.type!=='field'||!e.crop||e===mv)continue;R.g=FRAME;const T=CROPS[e.crop].t*1000;if(n<e.t0+T)pbar(R.cx+3*us,R.cy-9,Math.max(0,(n-e.t0)/T),e.crop,(e.t0+T-n)/1000)}
   if(NF-ripeAt>=10||NF<ripeAt){ripeAt=NF;ripeGroups(n)}
   for(const m of ripeMarks){const e=m.e;if(!E.has(e.id)||!e.crop||e===mv)continue;const R=recOf(e);if(R.cx<x0-40||R.cx>x1+40||R.cy<y0-40||R.cy>y1+90)continue;bubble(R.cx,R.cy-9,e.crop,t,false,m.n,e)}
   // 4. the placement ghost: the footprint filled green where it fits and red where it does not, under and round the
