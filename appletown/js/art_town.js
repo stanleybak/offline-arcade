@@ -8,6 +8,12 @@
    The engine picks variant = e.id % variants. dyn is drawn right after the sprite with the origin on the building's
    north corner; it draws only the moving parts (smoke, flags, water, washing, clock hands, birds).
    Every design here is our own.
+
+   Rendered pictures: when js/art_render.js has put a rendered picture in place of a variant's code-drawn sprite, the
+   moving parts above would sit in the wrong place or repeat what the picture already shows (its flags, signs, clock,
+   bell, lamps). For that variant dyn then draws only the short list given as the last argument of def (smoke from the
+   recorded chimney point, lamp glow, fountain water ...), placed on the points of img/sprites.json. Until the picture
+   has loaded, or if it failed, the code-drawn sprite is on screen and dyn draws everything as before.
    ===================================================================================================================== */
 (() => {
   if (typeof K === 'undefined') return;
@@ -17,10 +23,20 @@
 
   // def(type, variants, w, h, up, draw(g, v, m), dyn(g, m, t, e, now, v)): registers one building type. draw fills the
   // cached sprite of variant v and notes in m where its moving parts are; dyn reads m back.
-  function def(type, n, w, h, up, draw, dyn, opt) {
+  // rdyn(g, p, t, e, now, rv), optional: the moving parts over the rendered picture of variant rv; p = its recorded
+  // points {name: {x, y}} in map pixels from the anchor (the origin). Without rdyn nothing moves on a rendered picture.
+  function def(type, n, w, h, up, draw, dyn, opt, rdyn) {
     const c = [], norm = v => (((v | 0) % n) + n) % n;
     const sprite = v => { v = norm(v); if (!c[v]) { const m = { smoke: [] }, s = K.sprite(w, h, up, g => draw(g, v, g.re ? { smoke: [] } : m), opt); s.m = m; c[v] = s; } return c[v]; };
-    A[type] = { variants: n, sprite, dyn: (g, e, t, now) => { const v = norm(e && e.id); dyn(g, sprite(v).m, t || 0, e || {}, now || Date.now(), v); } };
+    A[type] = { variants: n, sprite, dyn: (g, e, t, now) => {
+      const a = A[type], st = a && a._render; let v = norm(e && e.id);
+      if (st) {                                                       // art_render.js has taken this type over: it now has a.variants rendered variants
+        const rn = (a.variants | 0) || 1, rv = ((((e && e.id) | 0) % rn) + rn) % rn;
+        if (st.got && st.got[rv]) { if (rdyn) rdyn(g, (a.points && a.points[rv]) || {}, t || 0, e || {}, now || Date.now(), rv); return; }
+        v = norm(rv);                                                 // picture not in use: art_render shows the code sprite of this number
+      }
+      dyn(g, sprite(v).m, t || 0, e || {}, now || Date.now(), v);
+    } };
   }
 
   // -------------------------------------------------------------------------------------------------------------------
@@ -221,6 +237,28 @@
     }
     const hh = h * .9 + Math.sin(t * 6 + seed) * 1; g.strokeStyle = K.alpha(G.foam, .9); g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p0.x, p0.y - hh); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(p0.x, p0.y - hh, 1.5, 0, 7); g.fill();
   }
+  // ---- moving parts over a rendered picture: all in map pixels from the anchor, p = a recorded point {x, y} ----
+  // tile coordinates of the ground point drawn at (x, y), for the helpers above that take tiles
+  const gt = (x, y) => [(x / 32 + y / 16) / 2, (y / 16 - x / 32) / 2];
+  // chimney smoke leaving the recorded top of a chimney pot
+  function rSmoke(g, p, t, o) { if (p) K.smoke(g, p.x / 64, -p.x / 64, 1 - p.y, t, o); }
+  // the smoke of a house: pace, drift and rise differ a little from house to house
+  function rHouseSmoke(g, p, t, e) { const id = e.id | 0; rSmoke(g, p, t * (.85 + (id % 4) * .1) + id * 1.37, { n: 4 + id % 2, drift: 7 + (id % 3) * 3, rise: 24 + (id % 3) * 3, r: 3 }); }
+  // a soft warm flicker on a rendered lantern
+  function rGlow(g, p, t, seed, r, col) {
+    if (!p) return; r = r || 7; col = col || AC.glow; const a = .34 + .08 * Math.sin(t * 5 + seed) + .05 * Math.sin(t * 11.3 + seed * 2), q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    q.addColorStop(0, K.alpha(col, a)); q.addColorStop(.45, K.alpha(col, a * .5)); q.addColorStop(1, K.alpha(col, 0)); g.fillStyle = q; g.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+  }
+  // drops falling from a round rim (centre x0, y0, radius r0 px) to a wider ring below (x1, y1, r1); a0..a1 is the part of the circle that can be seen
+  function rFall(g, x0, y0, r0, x1, y1, r1, n, t, seed, a0, a1, ring) {
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (a1 - a0) * (n > 1 ? k / (n - 1) : .5), ca = Math.cos(a), sa = Math.sin(a) * .5, sx = x0 + ca * r0, sy = y0 + sa * r0, ex = x1 + ca * r1, ey = y1 + sa * r1;
+      for (let i = 0; i < 4; i++) { const f = ((t * .9 + i / 4 + k * .137 + seed) % 1 + 1) % 1, x = sx + (ex - sx) * f, y = sy + (ey - sy) * f * f; g.fillStyle = K.alpha(i % 2 ? G.foam : '#ffffff', .9 - f * .35); g.beginPath(); g.arc(x, y, .95 - f * .25, 0, 7); g.fill(); }
+      if (ring) { const f = ((t * .9 + k * .137 + seed) % 1 + 1) % 1; g.strokeStyle = K.alpha(G.foam, .7 * (1 - f)); g.lineWidth = .7; g.beginPath(); g.ellipse(ex, ey, .8 + f * 3, .4 + f * 1.5, 0, 0, 7); g.stroke(); }
+    }
+  }
+  // a find catching the light: a four-armed glint that comes and goes
+  function rSpark(g, x, y, t, seed) { const a = Math.max(0, Math.sin(t * 2.2 + seed)); if (a < .05) return; g.strokeStyle = K.alpha('#fff6c8', a); g.lineWidth = .9; g.beginPath(); g.moveTo(x - 3 * a, y); g.lineTo(x + 3 * a, y); g.moveTo(x, y - 3 * a); g.lineTo(x, y + 3 * a); g.stroke(); }
   const vanePole =(g, tx, ty, z) => { K.line(g, [[tx, ty, z - 9], [tx, ty, z]], T.iron, 1.2); K.ball(g, tx, ty, z - 4, 1.6, T.gold); };
 
   // =====================================================================================================================
@@ -325,6 +363,9 @@
     if (m.wash) washing(g, m.wash[0], m.wash[1], t, s, [AC.white, AC.poppy, AC.sun, AC.white, AC.pink, AC.lime], 2.6);
     if (m.vane) vane(g, m.vane[0], m.vane[1], m.vane[2], t, s);
     if (m.bath) { const b = m.bath, ph = ((t * .11 + s * .3) % 1 + 1) % 1; if (ph < .62) { bird(g, b[0] - .06, b[1] + .05, b[2], t, s + 2, '#e8845c'); const p = pt(b[0], b[1], b[2]), f = (t * 1.1) % 1; g.strokeStyle = K.alpha(G.foam, .8 * (1 - f)); g.lineWidth = .7; g.beginPath(); g.ellipse(p.x, p.y, 1 + f * 3.4, .5 + f * 1.5, 0, 0, 7); g.stroke(); } }
+  }, undefined, (g, p, t, e) => {
+    // rendered cottages: the picture has the garden, shutters and flower boxes; only the chimney smokes
+    rHouseSmoke(g, p.smoke, t, e);
   });
 
   // =====================================================================================================================
@@ -430,6 +471,9 @@
     if (m.flick) for (const f of m.flick) flicker(g, f, t, s + f[3]);
     if (m.cat) cat(g, m.cat[0], m.cat[1], m.cat[2], t, s, m.cat[3]);
     if (m.birds) m.birds.forEach((b, i) => bird(g, b[0], b[1], b[2], t, s + i * 3.3));
+  }, undefined, (g, p, t, e) => {
+    // rendered townhouses: chimney smoke; variant 1 has a street lamp
+    rHouseSmoke(g, p.smoke, t, e); rGlow(g, p.lamp, t, (e.id | 0) * 1.91);
   });
 
   // =====================================================================================================================
@@ -512,6 +556,13 @@
     if (m.pool) ripples(g, m.pool[0], m.pool[1], m.pool[2], m.pool[3], t, s);
     if (m.jet) fountainJet(g, m.jet[0], m.jet[1], m.jet[2], m.jet[3], m.jet[4], t, s, 5, 9);
     if (m.birds) m.birds.forEach((b, i) => bird(g, b[0], b[1], b[2], t, s + i * 3.3, '#b98a54'));
+  }, undefined, (g, p, t, e, now, rv) => {
+    // rendered villas: chimney smoke. On variant 2 the chimney stands behind the roof lantern and only the left edge
+    // of its pot shows, so the smoke starts there (measured on villa_2.webp) and not on the hidden middle of the pot.
+    rHouseSmoke(g, rv === 2 && p.smoke ? { x: p.smoke.x - 3.2, y: p.smoke.y - 1 } : p.smoke, t, e);
+    if (rv === 2) {                                                   // glints on the garden pool (corners measured on villa_2.webp), keeping off the beach ball
+      const s = (e.id | 0) * 2.3; for (let i = 0; i < 4; i++) { const u = .5 + .3 * Math.sin(t * .5 + i * 1.9 + s), w = .5 + .32 * Math.cos(t * .37 + i * 2.4 + s), x = 2.5 + u * 12.5 + w * 26.5, y = 53 - u * 6 + w * 13.6; if (Math.hypot(x - 24.5, y - 55) < 6.5) continue; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(x - 1.6, y, 3.2, .7); }
+    }
   });
 
   // clip to the side of the screen line through 3D points a and b on which the 3D point keep lies (for roofs that meet)
@@ -606,6 +657,18 @@
     fountainJet(g, c, c, 19.4, .44, 6, t, s, 8, 4.5); fountainJet(g, c, c, 31, .2, 19.4, t + .4, s, 6, 6);
     bird(g, 2.0, 2.3, 0, t, s + 1); bird(g, 1.55, 2.62, 0, t, s + 4.4, '#b98a54'); bird(g, 2.66, 1.5, 0, t, s + 7.7);
     butterfly(g, 2.3, 1.0, t, s, AC.sun); butterfly(g, .9, 2.0, t, s + 3, AC.white); butterfly(g, 1.0, 1.0, t, s + 5, AC.pink);
+  }, undefined, (g, p, t, e) => {
+    // rendered park: the fountain's bowls and basin are in the picture; the falling water, the lamp's flicker, the
+    // birds on the paving and the butterflies over the flower beds are drawn here. Sizes and the spots of the beds and
+    // paving are measured on park_0.webp, all relative to the recorded fountain point (the top bowl).
+    const s = (e.id | 0) * 1.1, f = p.fountain || { x: 0, y: 22.1 }, fx = f.x, fy = f.y;
+    rFall(g, fx, fy + .5, 4.2, fx, fy + 8.6, 9.5, 6, t + .4, s, .25, PI - .25, false);                  // top bowl to the middle tier
+    rFall(g, fx, fy + 9.6, 11.2, fx, fy + 21.5, 13.4, 7, t, s, .2, PI - .2, true);                      // middle tier to the basin
+    for (let i = 0; i < 3; i++) { const x = fx + Math.sin(t * .6 + i * 1.9 + s) * 11, y = fy + 24.2 + Math.cos(t * .45 + i * 2.4 + s) * 1.6; g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x - 1.8, y, 3.6, .7); }
+    rGlow(g, p.lamp, t, s);
+    const at = (dx, dy) => gt(fx + dx, fy + dy);
+    let q = at(-13, 37); bird(g, q[0], q[1], 0, t, s + 1); q = at(31, 33); bird(g, q[0], q[1], 0, t, s + 4.4, '#b98a54');
+    q = at(3, 51); butterfly(g, q[0], q[1], t, s, AC.sun); q = at(50, 12); butterfly(g, q[0], q[1], t, s + 3, AC.white); q = at(-49, 32); butterfly(g, q[0], q[1], t, s + 5, AC.pink);
   });
 
   // =====================================================================================================================
@@ -661,6 +724,8 @@
     K.flag(g, m.flag[0], m.flag[1], m.flag[2], t, { w: 14, h: 9, col: AC.sun, col2: AC.poppy });
     const a = Math.sin(t * 4.2) * (.18 + .5 * Math.max(0, Math.sin(t * .45)));                           // the bell always rocks a little and rings in bursts
     for (const b of m.bell) bell(g, b[0], b[1], b[2], b[3], b[4], b[5], a);
+  }, undefined, () => {
+    // rendered school: its flag, bell and lit windows are in the picture, and it has no chimney or lamp: nothing moves
   });
 
   // =====================================================================================================================
@@ -707,6 +772,9 @@
     const s = m.sign, p = pt(s[0], s[1], s[2]), a = .2 + .2 * Math.sin(t * 2.1), q = g.createRadialGradient(p.x, p.y, 2, p.x, p.y, 11); q.addColorStop(0, K.alpha('#bff5ea', a)); q.addColorStop(.7, K.alpha('#bff5ea', a * .8)); q.addColorStop(1, K.alpha('#bff5ea', 0)); g.fillStyle = q; g.fillRect(p.x - 11, p.y - 11, 22, 22);
     const h = m.hang; swingBoard(g, h[0], h[1], h[2], h[3], 5.4, K.sway(t * 1.3, 4, .2), T.white, D.teal, c => plus(c, 3, D.teal));
     const vt = m.vent, c = pt(vt[0], vt[1], vt[2]); g.fillStyle = '#aeb9c6'; g.beginPath(); g.ellipse(c.x, c.y, 4.2, 3, 0, 0, 7); g.fill(); g.strokeStyle = '#6f7c8c'; g.lineWidth = .8; for (let k = 0; k < 4; k++) { const an = t * 3 + k * PI / 2; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(c.x + Math.cos(an) * 4, c.y + Math.sin(an) * 2.8); g.stroke(); } g.fillStyle = '#e8eef5'; g.beginPath(); g.arc(c.x, c.y, 1, 0, 7); g.fill();
+  }, undefined, (g, p, t) => {
+    // rendered clinic: the cross sign is on the wall of the upper storey (its middle measured on clinic_0.webp); it glows softly
+    const x = -7.7, y = -8.6, a = .2 + .16 * Math.sin(t * 2.1), q = g.createRadialGradient(x, y, 2, x, y, 12); q.addColorStop(0, K.alpha('#bff5ea', a)); q.addColorStop(.6, K.alpha('#bff5ea', a * .7)); q.addColorStop(1, K.alpha('#bff5ea', 0)); g.fillStyle = q; g.fillRect(x - 12, y - 12, 24, 24);
   });
 
   // =====================================================================================================================
@@ -759,6 +827,9 @@
     const b = m.banner, sw = K.sway(t, 3, 1.2); on(g, b[0], b[1], b[2], b[3], q => { poly2(q, [[-4, 0], [4, 0], [4 + sw * .6, 19], [sw, 22.5], [-4 + sw * .6, 19]], K.shade(D.purple, -.16)); q.fillStyle = K.shade(T.gold, -.1); q.beginPath(); q.arc(sw * .3, 8, 2.2, 0, 7); q.fill(); q.fillRect(-2.6 + sw * .4, 13, 5.2, .9); });
     m.birds.forEach((p, i) => bird(g, p[0], p[1], p[2], t, i * 2.7 + 1));
     butterfly(g, 2.7, 1.66, t, 2, AC.sun); butterfly(g, .5, 1.8, t * .8, 6, AC.white);
+  }, undefined, (g, p, t) => {
+    // rendered library: the sign, the open-book crest and the dome are in the picture; the lamp by the steps flickers
+    rGlow(g, p.lamp, t, 3);
   });
 
   // =====================================================================================================================
@@ -849,6 +920,11 @@
     const f = m.flag; K.flag(g, f[0], f[1], f[2], t, { w: 20, h: 12, col: AC.poppy, col2: AC.sun });
     m.bunt.forEach((b, i) => bunting(g, b[0], b[1], t, i * 4, [AC.poppy, AC.sun, AC.sky, AC.white, AC.lime], b[2], 2.4));
     m.birds.forEach((b, i) => bird(g, b[0], b[1], b[2], t, i * 3.1 + .4));
+  }, undefined, (g, p, t) => {
+    // rendered town hall: flag, crest, clock (drawn with its hands), balcony and window lights are in the picture.
+    // Smoke from the two chimney stacks and the flicker of the two street lamps are drawn here.
+    rSmoke(g, p.smoke, t, { n: 5, drift: 10, rise: 30, r: 3.2 }); rSmoke(g, p.smoke2, t * .9 + 1.7, { n: 5, drift: 8, rise: 27, r: 3 });
+    rGlow(g, p.lamp, t, 4); rGlow(g, p.lamp2, t, 7.3);
   });
 
   // =====================================================================================================================
@@ -925,6 +1001,9 @@
     const gl = g.createRadialGradient(0, 7, 0, 0, 7, 10); gl.addColorStop(0, K.alpha(AC.glow, .4 + .1 * Math.sin(t * 5))); gl.addColorStop(1, K.alpha(AC.glow, 0)); g.fillStyle = gl; g.fillRect(-10, -3, 20, 20);
     g.fillStyle = T.iron; g.fillRect(-2.4, 3.6, 4.8, 1.1); g.fillRect(-2, 9.2, 4, 1); g.fillStyle = AC.glow; g.fillRect(-1.7, 4.7, 3.4, 4.5); g.restore();
     const nt = m.note, f = Math.max(0, K.sway(t, 9, 1)); on(g, nt[0], nt[1], nt[2], nt[3], q => { q.fillStyle = K.shade(AC.sun, -.1); q.beginPath(); q.moveTo(2.6, -7.2); q.lineTo(2.6 - f * 2.4, -7.2 - f * 2); q.lineTo(0, -7.2); q.fill(); });
+  }, undefined, () => {
+    // rendered market: awning, apple signs, notice board and produce are in the picture; the old pennants, bunting and
+    // hanging lantern have no place on it and the old art showed no order state: nothing moves
   });
 
   // =====================================================================================================================
@@ -1021,6 +1100,10 @@
     K.flag(g, m.pen[0], m.pen[1], m.pen[2], t, { w: 10, h: 6, col: AC.poppy });
     m.spark.forEach((s, i) => { const a = Math.max(0, Math.sin(t * 2.2 + i * 2.4)), p = pt(s[0], s[1], s[2]); g.strokeStyle = K.alpha('#fff6c8', a); g.lineWidth = .9; g.beginPath(); g.moveTo(p.x - 3 * a, p.y); g.lineTo(p.x + 3 * a, p.y); g.moveTo(p.x, p.y - 3 * a); g.lineTo(p.x, p.y + 3 * a); g.stroke(); });
     const l = m.lamp, lp = pt(l[0], l[1], l[2]), gl = g.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, 5.5); gl.addColorStop(0, K.alpha(AC.glow, .4 + .1 * Math.sin(t * 6))); gl.addColorStop(1, K.alpha(AC.glow, 0)); g.fillStyle = gl; g.fillRect(lp.x - 6, lp.y - 6, 12, 12); g.fillStyle = T.iron; g.fillRect(lp.x - 2.2, lp.y - 3.2, 4.4, 1); g.fillRect(lp.x - 1.8, lp.y + 2.2, 3.6, .9); g.fillStyle = AC.glow; g.fillRect(lp.x - 1.5, lp.y - 2.2, 3, 4.4);
+  }, undefined, (g, p, t) => {
+    // rendered dig site: derrick, bucket, pennant and rope fence are in the picture; finds glint in the pit (the
+    // recorded point is the tablet on the pit floor; the second spot, a pale shard, is measured on dig_0.webp)
+    const c = p.pit || { x: 25, y: 42.1 }; rSpark(g, c.x + 2.7, c.y + 2, t, 0); rSpark(g, c.x - 13, c.y - 3.4, t, 2.4);
   });
 
   // =====================================================================================================================
@@ -1081,6 +1164,13 @@
     // four-pointed stars in a ring round the question mark, twinkling in turn (never a lone dot: a star is either a clear cross or not drawn)
     const c0 = pt(q[0], q[1], q[2]);
     for (let i = 0; i < 5; i++) { const a = Math.sin(t * 2.3 + i * 1.257) * .5 + .5; if (a < .3) continue; const an = i * 1.257 - .5 + Math.sin(t * .4) * .2, x = c0.x + Math.cos(an) * 13.5, y = c0.y + Math.sin(an) * 12 + 1, r = 1.6 + 3.2 * a, w = .22;
+      g.fillStyle = K.alpha(i % 2 ? '#ffffff' : '#fff3a8', .55 + .45 * a); g.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * w : r, aa = k * PI / 4; k ? g.lineTo(x + Math.sin(aa) * rr, y - Math.cos(aa) * rr) : g.moveTo(x + Math.sin(aa) * rr, y - Math.cos(aa) * rr); } g.fill(); }
+  }, undefined, (g, p, t) => {
+    // rendered puzzle hut: the jigsaw sign on the roof replaces the turning question mark; the coloured smoke leaves
+    // the recorded chimney top and the stars twinkle round the rim of the sign (rim size measured on puzzle_0.webp)
+    rSmoke(g, p.smoke, t, { col: ['#ffd0e4', '#d6f0ff', '#fff3b0'][Math.floor(t / 3.6) % 3], r: 2.8 });
+    const c = p.sign; if (!c) return;
+    for (let i = 0; i < 5; i++) { const a = Math.sin(t * 2.3 + i * 1.257) * .5 + .5; if (a < .3) continue; const an = i * 1.257 - .5 + Math.sin(t * .4) * .2, x = c.x + Math.cos(an) * 17, y = c.y + Math.sin(an) * 22, r = 1.6 + 3.2 * a, w = .22;
       g.fillStyle = K.alpha(i % 2 ? '#ffffff' : '#fff3a8', .55 + .45 * a); g.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * w : r, aa = k * PI / 4; k ? g.lineTo(x + Math.sin(aa) * rr, y - Math.cos(aa) * rr) : g.moveTo(x + Math.sin(aa) * rr, y - Math.cos(aa) * rr); } g.fill(); }
   });
 

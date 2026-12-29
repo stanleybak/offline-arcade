@@ -1,0 +1,1685 @@
+{
+ "scale": 3,
+ "sprites": {
+  "apiary": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 187,
+     "ay": 60,
+     "bytes": 49842,
+     "file": "apiary_0.webp",
+     "ph": 258,
+     "points": {
+      "hive0": [
+       96.8,
+       127.8
+      ],
+      "hive1": [
+       193.7,
+       111.0
+      ],
+      "hive2": [
+       233.1,
+       149.9
+      ],
+      "trough": [
+       169.7,
+       144.5
+      ],
+      "yard0": [
+       142.8,
+       114.7
+      ],
+      "yard1": [
+       269.6,
+       178.1
+      ],
+      "yard2": [
+       190.8,
+       217.4
+      ],
+      "yard3": [
+       64.1,
+       154.1
+      ]
+     },
+     "pw": 375,
+     "seconds": 6.7
+    }
+   ],
+   "w": 2
+  },
+  "bakery": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 177,
+     "ay": 119,
+     "bytes": 71242,
+     "file": "bakery_0.webp",
+     "ph": 407,
+     "points": {
+      "door": [
+       81.0,
+       230.4
+      ],
+      "smoke": [
+       328.7,
+       65.1
+      ]
+     },
+     "pw": 490,
+     "seconds": 18.5
+    }
+   ],
+   "w": 3
+  },
+  "barn": {
+   "h": 3,
+   "variants": [
+    {
+     "ax": 284,
+     "ay": 185,
+     "bytes": 94966,
+     "file": "barn_0.webp",
+     "ph": 481,
+     "points": {
+      "door": [
+       147.7,
+       382.8
+      ],
+      "loft": [
+       175.5,
+       248.9
+      ],
+      "ridge": [
+       282.1,
+       99.2
+      ],
+      "vane": [
+       282.1,
+       12.5
+      ]
+     },
+     "pw": 582,
+     "seconds": 28.6
+    }
+   ],
+   "w": 3
+  },
+  "bench": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 53,
+     "ay": 40,
+     "bytes": 5992,
+     "file": "bench_0.webp",
+     "ph": 125,
+     "points": {
+      "seat": [
+       54.9,
+       54.1
+      ]
+     },
+     "pw": 123,
+     "seconds": 3.8
+    },
+    {
+     "ax": 52,
+     "ay": 32,
+     "bytes": 6716,
+     "file": "bench_1.webp",
+     "ph": 118,
+     "points": {
+      "seat": [
+       53.9,
+       47.3
+      ]
+     },
+     "pw": 131,
+     "seconds": 4.3
+    }
+   ],
+   "w": 1
+  },
+  "bush": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 77,
+     "ay": 18,
+     "bytes": 7320,
+     "file": "bush_0.webp",
+     "ph": 112,
+     "points": {},
+     "pw": 143,
+     "seconds": 4.4
+    },
+    {
+     "ax": 76,
+     "ay": 8,
+     "bytes": 6656,
+     "file": "bush_1.webp",
+     "ph": 97,
+     "points": {},
+     "pw": 155,
+     "seconds": 4.1
+    },
+    {
+     "ax": 79,
+     "ay": 41,
+     "bytes": 7284,
+     "file": "bush_2.webp",
+     "ph": 137,
+     "points": {},
+     "pw": 142,
+     "seconds": 4.6
+    }
+   ],
+   "w": 1
+  },
+  "calib": {
+   "dev": true,
+   "h": 3,
+   "variants": [
+    {
+     "ax": 290,
+     "ay": 22,
+     "bytes": 36624,
+     "file": "calib_0.webp",
+     "ph": 312,
+     "points": {
+      "cube_base_s": [
+       482,
+       214.0
+      ],
+      "cube_top_n": [
+       482,
+       0.4
+      ]
+     },
+     "pw": 654,
+     "seconds": 14.9
+    }
+   ],
+   "w": 3
+  },
+  "clinic": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 198,
+     "ay": 138,
+     "bytes": 53702,
+     "file": "clinic_0.webp",
+     "ph": 399,
+     "points": {
+      "door": [
+       96.2,
+       275.3
+      ]
+     },
+     "pw": 448,
+     "seconds": 16.2
+    }
+   ],
+   "w": 3
+  },
+  "coop": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 187,
+     "ay": 109,
+     "bytes": 54986,
+     "file": "coop_0.webp",
+     "ph": 356,
+     "points": {
+      "door": [
+       79.5,
+       210.8
+      ],
+      "trough": [
+       341.6,
+       201.3
+      ],
+      "yard0": [
+       258.0,
+       198.3
+      ],
+      "yard1": [
+       400.1,
+       269.3
+      ],
+      "yard2": [
+       284.9,
+       326.9
+      ],
+      "yard3": [
+       142.8,
+       255.9
+      ]
+     },
+     "pw": 487,
+     "seconds": 15.9
+    }
+   ],
+   "w": 3
+  },
+  "cottage": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 187,
+     "ay": 126,
+     "bytes": 48548,
+     "file": "cottage_0.webp",
+     "ph": 338,
+     "points": {
+      "door": [
+       79.5,
+       237.4
+      ],
+      "smoke": [
+       246.5,
+       14.3
+      ]
+     },
+     "pw": 406,
+     "seconds": 13.3
+    },
+    {
+     "ax": 201,
+     "ay": 139,
+     "bytes": 49434,
+     "file": "cottage_1.webp",
+     "ph": 355,
+     "points": {
+      "door": [
+       134.8,
+       267.2
+      ],
+      "smoke": [
+       212.5,
+       7.8
+      ]
+     },
+     "pw": 422,
+     "seconds": 14.3
+    },
+    {
+     "ax": 188,
+     "ay": 141,
+     "bytes": 51274,
+     "file": "cottage_2.webp",
+     "ph": 353,
+     "points": {
+      "door": [
+       114.1,
+       269.2
+      ],
+      "smoke": [
+       255.2,
+       27.2
+      ]
+     },
+     "pw": 408,
+     "seconds": 13.6
+    }
+   ],
+   "w": 2
+  },
+  "dairy": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 178,
+     "ay": 135,
+     "bytes": 62608,
+     "file": "dairy_0.webp",
+     "ph": 417,
+     "points": {
+      "cold": [
+       243.3,
+       321.2
+      ],
+      "door": [
+       93.5,
+       254.0
+      ]
+     },
+     "pw": 460,
+     "seconds": 19.2
+    }
+   ],
+   "w": 3
+  },
+  "dig": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 146,
+     "ay": 46,
+     "bytes": 42410,
+     "file": "dig_0.webp",
+     "ph": 306,
+     "points": {
+      "pit": [
+       220.9,
+       172.3
+      ]
+     },
+     "pw": 420,
+     "seconds": 7.1
+    }
+   ],
+   "w": 3
+  },
+  "diner": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 169,
+     "ay": 110,
+     "bytes": 55886,
+     "file": "diner_0.webp",
+     "ph": 381,
+     "points": {
+      "door": [
+       76.8,
+       217.5
+      ],
+      "lamp": [
+       15.4,
+       143.3
+      ],
+      "smoke": [
+       293.8,
+       68.5
+      ]
+     },
+     "pw": 446,
+     "seconds": 16.8
+    }
+   ],
+   "w": 3
+  },
+  "dress": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 12,
+     "ay": -7,
+     "bytes": 4650,
+     "file": "dress_0.webp",
+     "ph": 93,
+     "points": {},
+     "pw": 119,
+     "seconds": 2.9
+    },
+    {
+     "ax": 97,
+     "ay": -7,
+     "bytes": 4916,
+     "file": "dress_1.webp",
+     "ph": 92,
+     "points": {},
+     "pw": 113,
+     "seconds": 2.8
+    },
+    {
+     "ax": 29,
+     "ay": 1,
+     "bytes": 5134,
+     "file": "dress_2.webp",
+     "ph": 116,
+     "points": {},
+     "pw": 140,
+     "seconds": 3.7
+    },
+    {
+     "ax": 99,
+     "ay": 2,
+     "bytes": 5034,
+     "file": "dress_3.webp",
+     "ph": 115,
+     "points": {},
+     "pw": 138,
+     "seconds": 3.7
+    },
+    {
+     "ax": 98,
+     "ay": 50,
+     "bytes": 8768,
+     "file": "dress_4.webp",
+     "ph": 159,
+     "points": {
+      "gate": [
+       54.8,
+       119.6
+      ]
+     },
+     "pw": 117,
+     "seconds": 5.5
+    },
+    {
+     "ax": 37,
+     "ay": 15,
+     "bytes": 3418,
+     "file": "dress_5.webp",
+     "ph": 86,
+     "points": {
+      "box": [
+       29.2,
+       23.3
+      ]
+     },
+     "pw": 80,
+     "seconds": 2.4
+    },
+    {
+     "ax": 71,
+     "ay": 71,
+     "bytes": 6916,
+     "file": "dress_6.webp",
+     "ph": 149,
+     "points": {},
+     "pw": 141,
+     "seconds": 4.6
+    },
+    {
+     "ax": 92,
+     "ay": 41,
+     "bytes": 8330,
+     "file": "dress_7.webp",
+     "ph": 136,
+     "points": {},
+     "pw": 177,
+     "seconds": 5.0
+    },
+    {
+     "ax": 75,
+     "ay": 29,
+     "bytes": 7748,
+     "file": "dress_8.webp",
+     "ph": 118,
+     "points": {},
+     "pw": 148,
+     "seconds": 4.0
+    },
+    {
+     "ax": 91,
+     "ay": 28,
+     "bytes": 7850,
+     "file": "dress_9.webp",
+     "ph": 124,
+     "points": {},
+     "pw": 169,
+     "seconds": 4.2
+    },
+    {
+     "ax": 72,
+     "ay": 19,
+     "bytes": 6832,
+     "file": "dress_10.webp",
+     "ph": 107,
+     "points": {
+      "door": [
+       60.5,
+       72.8
+      ]
+     },
+     "pw": 133,
+     "seconds": 3.5
+    },
+    {
+     "ax": 71,
+     "ay": 30,
+     "bytes": 7854,
+     "file": "dress_11.webp",
+     "ph": 112,
+     "points": {
+      "bird": [
+       46.0,
+       12.2
+      ],
+      "water": [
+       71.0,
+       19.2
+      ]
+     },
+     "pw": 148,
+     "seconds": 3.9
+    },
+    {
+     "ax": 28,
+     "ay": -1,
+     "bytes": 5620,
+     "file": "dress_12.webp",
+     "ph": 103,
+     "points": {},
+     "pw": 135,
+     "seconds": 3.7
+    },
+    {
+     "ax": 97,
+     "ay": -3,
+     "bytes": 5518,
+     "file": "dress_13.webp",
+     "ph": 104,
+     "points": {},
+     "pw": 130,
+     "seconds": 3.6
+    },
+    {
+     "ax": 30,
+     "ay": 2,
+     "bytes": 5320,
+     "file": "dress_14.webp",
+     "ph": 117,
+     "points": {},
+     "pw": 141,
+     "seconds": 3.8
+    },
+    {
+     "ax": 100,
+     "ay": 3,
+     "bytes": 5468,
+     "file": "dress_15.webp",
+     "ph": 117,
+     "points": {},
+     "pw": 140,
+     "seconds": 3.8
+    },
+    {
+     "ax": 36,
+     "ay": -32,
+     "bytes": 2858,
+     "file": "dress_16.webp",
+     "ph": 69,
+     "points": {},
+     "pw": 69,
+     "seconds": 2.0
+    },
+    {
+     "ax": 100,
+     "ay": 6,
+     "bytes": 8280,
+     "file": "dress_17.webp",
+     "ph": 129,
+     "points": {},
+     "pw": 211,
+     "seconds": 5.4
+    },
+    {
+     "ax": 97,
+     "ay": -7,
+     "bytes": 7902,
+     "file": "dress_18.webp",
+     "ph": 94,
+     "points": {},
+     "pw": 203,
+     "seconds": 4.1
+    },
+    {
+     "ax": 23,
+     "ay": 1,
+     "bytes": 5776,
+     "file": "dress_19.webp",
+     "ph": 102,
+     "points": {
+      "gate": [
+       66.2,
+       70.6
+      ]
+     },
+     "pw": 129,
+     "seconds": 3.3
+    }
+   ],
+   "w": 1
+  },
+  "field": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 191,
+     "ay": 17,
+     "bytes": 31868,
+     "file": "field_0.webp",
+     "ph": 221,
+     "points": {
+      "row0a": [
+       181.2,
+       25.8
+      ],
+      "row0b": [
+       334.8,
+       102.6
+      ],
+      "row1a": [
+       136.5,
+       48.2
+      ],
+      "row1b": [
+       290.1,
+       125.0
+      ],
+      "row2a": [
+       91.9,
+       70.5
+      ],
+      "row2b": [
+       245.5,
+       147.3
+      ],
+      "row3a": [
+       47.2,
+       92.8
+      ],
+      "row3b": [
+       200.8,
+       169.6
+      ]
+     },
+     "pw": 391,
+     "seconds": 4.2
+    }
+   ],
+   "w": 2
+  },
+  "filler": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 62,
+     "ay": 16,
+     "bytes": 8452,
+     "file": "filler_0.webp",
+     "ph": 105,
+     "points": {},
+     "pw": 125,
+     "seconds": 3.6
+    },
+    {
+     "ax": 79,
+     "ay": 7,
+     "bytes": 10430,
+     "file": "filler_1.webp",
+     "ph": 92,
+     "points": {},
+     "pw": 171,
+     "seconds": 3.9
+    },
+    {
+     "ax": 74,
+     "ay": 1,
+     "bytes": 5476,
+     "file": "filler_2.webp",
+     "ph": 88,
+     "points": {},
+     "pw": 133,
+     "seconds": 3.1
+    },
+    {
+     "ax": 80,
+     "ay": -7,
+     "bytes": 5640,
+     "file": "filler_3.webp",
+     "ph": 80,
+     "points": {},
+     "pw": 128,
+     "seconds": 2.9
+    },
+    {
+     "ax": 47,
+     "ay": 9,
+     "bytes": 4490,
+     "file": "filler_4.webp",
+     "ph": 82,
+     "points": {},
+     "pw": 111,
+     "seconds": 2.6
+    },
+    {
+     "ax": 73,
+     "ay": 1,
+     "bytes": 5914,
+     "file": "filler_5.webp",
+     "ph": 81,
+     "points": {},
+     "pw": 148,
+     "seconds": 3.5
+    }
+   ],
+   "w": 1
+  },
+  "flowers": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 64,
+     "ay": 26,
+     "bytes": 6712,
+     "file": "flowers_0.webp",
+     "ph": 112,
+     "points": {},
+     "pw": 129,
+     "seconds": 3.9
+    },
+    {
+     "ax": 86,
+     "ay": 28,
+     "bytes": 9010,
+     "file": "flowers_1.webp",
+     "ph": 124,
+     "points": {},
+     "pw": 166,
+     "seconds": 4.4
+    },
+    {
+     "ax": 75,
+     "ay": 72,
+     "bytes": 12988,
+     "file": "flowers_2.webp",
+     "ph": 165,
+     "points": {},
+     "pw": 154,
+     "seconds": 5.4
+    }
+   ],
+   "w": 1
+  },
+  "fold": {
+   "h": 3,
+   "variants": [
+    {
+     "ax": 283,
+     "ay": 79,
+     "bytes": 85234,
+     "file": "fold_0.webp",
+     "ph": 381,
+     "points": {
+      "door": [
+       197.6,
+       189.9
+      ],
+      "hay": [
+       421.2,
+       209.9
+      ],
+      "trough": [
+       425.1,
+       170.4
+      ],
+      "yard0": [
+       321.4,
+       180.8
+      ],
+      "yard1": [
+       411.6,
+       225.9
+      ],
+      "yard2": [
+       248.4,
+       307.5
+      ],
+      "yard3": [
+       158.2,
+       262.4
+      ]
+     },
+     "pw": 575,
+     "seconds": 13.8
+    }
+   ],
+   "w": 3
+  },
+  "forest": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 111,
+     "ay": 142,
+     "bytes": 14822,
+     "file": "forest_0.webp",
+     "ph": 255,
+     "points": {
+      "top": [
+       111.0,
+       18.3
+      ],
+      "trunk": [
+       111.0,
+       190.0
+      ]
+     },
+     "pw": 215,
+     "seconds": 10.8
+    },
+    {
+     "ax": 64,
+     "ay": 167,
+     "bytes": 11512,
+     "file": "forest_1.webp",
+     "ph": 260,
+     "points": {
+      "top": [
+       64.0,
+       8.1
+      ],
+      "trunk": [
+       64.0,
+       215.0
+      ]
+     },
+     "pw": 141,
+     "seconds": 7.9
+    },
+    {
+     "ax": 98,
+     "ay": 98,
+     "bytes": 14318,
+     "file": "forest_2.webp",
+     "ph": 198,
+     "points": {
+      "top": [
+       98.0,
+       14.3
+      ],
+      "trunk": [
+       98.0,
+       146.0
+      ]
+     },
+     "pw": 202,
+     "seconds": 8.8
+    },
+    {
+     "ax": 92,
+     "ay": 174,
+     "bytes": 13714,
+     "file": "forest_3.webp",
+     "ph": 259,
+     "points": {
+      "top": [
+       92.0,
+       10.4
+      ],
+      "trunk": [
+       92.0,
+       222.0
+      ]
+     },
+     "pw": 187,
+     "seconds": 9.6
+    },
+    {
+     "ax": 80,
+     "ay": 161,
+     "bytes": 13574,
+     "file": "forest_4.webp",
+     "ph": 248,
+     "points": {
+      "top": [
+       80.0,
+       16.2
+      ],
+      "trunk": [
+       80.0,
+       209.0
+      ]
+     },
+     "pw": 170,
+     "seconds": 8.9
+    }
+   ],
+   "w": 1
+  },
+  "fountain": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 184,
+     "ay": 36,
+     "bytes": 21892,
+     "file": "fountain_0.webp",
+     "ph": 236,
+     "points": {
+      "basin": [
+       184.0,
+       114.4
+      ],
+      "jet": [
+       184.0,
+       3.8
+      ]
+     },
+     "pw": 375,
+     "seconds": 19.7
+    }
+   ],
+   "w": 2
+  },
+  "hall": {
+   "h": 3,
+   "variants": [
+    {
+     "ax": 295,
+     "ay": 351,
+     "bytes": 100100,
+     "file": "hall_0.webp",
+     "ph": 662,
+     "points": {
+      "clock": [
+       228.8,
+       257.7
+      ],
+      "door": [
+       154.8,
+       565.1
+      ],
+      "flag": [
+       266.2,
+       13.5
+      ],
+      "lamp": [
+       104.9,
+       426.0
+      ],
+      "lamp2": [
+       235.5,
+       491.3
+      ],
+      "smoke": [
+       440.9,
+       233.2
+      ],
+      "smoke2": [
+       385.2,
+       261.0
+      ],
+      "tower": [
+       266.2,
+       116.7
+      ]
+     },
+     "pw": 637,
+     "seconds": 39.0
+    }
+   ],
+   "w": 3
+  },
+  "lamp": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 44,
+     "ay": 86,
+     "bytes": 4456,
+     "file": "lamp_0.webp",
+     "ph": 150,
+     "points": {
+      "light": [
+       44.0,
+       23.5
+      ]
+     },
+     "pw": 88,
+     "seconds": 4.1
+    }
+   ],
+   "w": 1
+  },
+  "library": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 202,
+     "ay": 152,
+     "bytes": 62232,
+     "file": "library_0.webp",
+     "ph": 414,
+     "points": {
+      "door": [
+       136.7,
+       321.0
+      ],
+      "lamp": [
+       217.4,
+       237.6
+      ]
+     },
+     "pw": 515,
+     "seconds": 20.4
+    }
+   ],
+   "w": 3
+  },
+  "loom": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 174,
+     "ay": 127,
+     "bytes": 50628,
+     "file": "loom_0.webp",
+     "ph": 361,
+     "points": {
+      "door": [
+       51.1,
+       244.1
+      ]
+     },
+     "pw": 379,
+     "seconds": 12.2
+    }
+   ],
+   "w": 2
+  },
+  "market": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 187,
+     "ay": 133,
+     "bytes": 45620,
+     "file": "market_0.webp",
+     "ph": 344,
+     "points": {
+      "board": [
+       180.3,
+       245.9
+      ],
+      "counter": [
+       148.6,
+       191.6
+      ],
+      "door": [
+       129.4,
+       248.2
+      ]
+     },
+     "pw": 409,
+     "seconds": 8.7
+    }
+   ],
+   "w": 2
+  },
+  "mill": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 169,
+     "ay": 220,
+     "bytes": 48992,
+     "file": "mill_0.webp",
+     "ph": 451,
+     "points": {
+      "door": [
+       91.9,
+       354.5
+      ],
+      "hub": [
+       107.9,
+       112.6
+      ]
+     },
+     "pw": 369,
+     "seconds": 16.1
+    }
+   ],
+   "w": 2
+  },
+  "park": {
+   "h": 3,
+   "variants": [
+    {
+     "ax": 297,
+     "ay": 116,
+     "bytes": 107468,
+     "file": "park_0.webp",
+     "ph": 425,
+     "points": {
+      "fountain": [
+       297.0,
+       182.4
+      ],
+      "lamp": [
+       423.7,
+       195.8
+      ]
+     },
+     "pw": 598,
+     "seconds": 23.2
+    }
+   ],
+   "w": 3
+  },
+  "parts": {
+   "dev": true,
+   "h": 4,
+   "variants": [
+    {
+     "ax": 370,
+     "ay": 171,
+     "bytes": 187638,
+     "file": "parts_0.webp",
+     "ph": 655,
+     "points": {
+      "door": [
+       590.8,
+       435.0
+      ],
+      "lamp": [
+       456.4,
+       307.2
+      ],
+      "tower": [
+       302.8,
+       271.8
+      ],
+      "well": [
+       504.4,
+       410.4
+      ]
+     },
+     "pw": 897,
+     "seconds": 52.1
+    }
+   ],
+   "w": 6
+  },
+  "pasture": {
+   "h": 3,
+   "variants": [
+    {
+     "ax": 296,
+     "ay": 99,
+     "bytes": 110830,
+     "file": "pasture_0.webp",
+     "ph": 414,
+     "points": {
+      "door": [
+       268.2,
+       200.3
+      ],
+      "hay": [
+       482.2,
+       190.1
+      ],
+      "trough": [
+       153.9,
+       181.1
+      ],
+      "yard0": [
+       249.9,
+       195.0
+      ],
+      "yard1": [
+       417.0,
+       278.5
+      ],
+      "yard2": [
+       286.4,
+       343.8
+      ],
+      "yard3": [
+       119.4,
+       260.3
+      ]
+     },
+     "pw": 599,
+     "seconds": 20.7
+    }
+   ],
+   "w": 3
+  },
+  "pine": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 71,
+     "ay": 140,
+     "bytes": 15858,
+     "file": "pine_0.webp",
+     "ph": 242,
+     "points": {
+      "top": [
+       71.0,
+       11.6
+      ]
+     },
+     "pw": 193,
+     "seconds": 3.2
+    },
+    {
+     "ax": 71,
+     "ay": 109,
+     "bytes": 13700,
+     "file": "pine_1.webp",
+     "ph": 211,
+     "points": {
+      "top": [
+       71.0,
+       -19.4
+      ]
+     },
+     "pw": 171,
+     "seconds": 2.7
+    }
+   ],
+   "w": 1
+  },
+  "pine2": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 88,
+     "ay": 146,
+     "bytes": 11412,
+     "file": "pine2_0.webp",
+     "ph": 227,
+     "points": {
+      "top": [
+       84.2,
+       23.5
+      ]
+     },
+     "pw": 178,
+     "seconds": 8.0
+    },
+    {
+     "ax": 66,
+     "ay": 119,
+     "bytes": 8014,
+     "file": "pine2_1.webp",
+     "ph": 219,
+     "points": {
+      "top": [
+       66.0,
+       24.0
+      ]
+     },
+     "pw": 161,
+     "seconds": 6.5
+    },
+    {
+     "ax": 75,
+     "ay": 177,
+     "bytes": 10486,
+     "file": "pine2_2.webp",
+     "ph": 273,
+     "points": {
+      "top": [
+       74.0,
+       5.3
+      ]
+     },
+     "pw": 151,
+     "seconds": 7.8
+    }
+   ],
+   "w": 1
+  },
+  "pond": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 122,
+     "ay": 22,
+     "bytes": 15528,
+     "file": "pond_0.webp",
+     "ph": 184,
+     "points": {
+      "centre": [
+       122.0,
+       114.5
+      ],
+      "water0": [
+       102.8,
+       99.1
+      ],
+      "water1": [
+       156.6,
+       99.1
+      ],
+      "water2": [
+       143.1,
+       125.0
+      ],
+      "water3": [
+       91.3,
+       127.9
+      ]
+     },
+     "pw": 255,
+     "seconds": 10.2
+    }
+   ],
+   "w": 2
+  },
+  "puzzle": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 180,
+     "ay": 132,
+     "bytes": 47378,
+     "file": "puzzle_0.webp",
+     "ph": 346,
+     "points": {
+      "door": [
+       91.7,
+       245.3
+      ],
+      "sign": [
+       155.0,
+       136.1
+      ],
+      "smoke": [
+       195.4,
+       8.1
+      ]
+     },
+     "pw": 382,
+     "seconds": 12.0
+    }
+   ],
+   "w": 2
+  },
+  "reed": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 63,
+     "ay": 41,
+     "bytes": 9024,
+     "file": "reed_0.webp",
+     "ph": 125,
+     "points": {},
+     "pw": 136,
+     "seconds": 4.3
+    },
+    {
+     "ax": 66,
+     "ay": 73,
+     "bytes": 11168,
+     "file": "reed_1.webp",
+     "ph": 157,
+     "points": {},
+     "pw": 133,
+     "seconds": 5.4
+    }
+   ],
+   "w": 1
+  },
+  "rock": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 75,
+     "ay": 7,
+     "bytes": 6350,
+     "file": "rock_0.webp",
+     "ph": 99,
+     "points": {},
+     "pw": 141,
+     "seconds": 3.5
+    },
+    {
+     "ax": 67,
+     "ay": 5,
+     "bytes": 5648,
+     "file": "rock_1.webp",
+     "ph": 97,
+     "points": {},
+     "pw": 132,
+     "seconds": 3.3
+    },
+    {
+     "ax": 59,
+     "ay": 16,
+     "bytes": 5666,
+     "file": "rock_2.webp",
+     "ph": 100,
+     "points": {},
+     "pw": 122,
+     "seconds": 3.2
+    }
+   ],
+   "w": 1
+  },
+  "school": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 188,
+     "ay": 191,
+     "bytes": 57838,
+     "file": "school_0.webp",
+     "ph": 440,
+     "points": {
+      "bell": [
+       176.5,
+       150.0
+      ],
+      "door": [
+       118.9,
+       344.6
+      ],
+      "flag": [
+       72.8,
+       157.9
+      ]
+     },
+     "pw": 460,
+     "seconds": 19.4
+    }
+   ],
+   "w": 3
+  },
+  "signpost": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 43,
+     "ay": 44,
+     "bytes": 3796,
+     "file": "signpost_0.webp",
+     "ph": 105,
+     "points": {
+      "board": [
+       48.6,
+       51.4
+      ],
+      "post": [
+       29.6,
+       85.3
+      ]
+     },
+     "pw": 83,
+     "seconds": 3.2
+    }
+   ],
+   "w": 1
+  },
+  "townhouse": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 192,
+     "ay": 185,
+     "bytes": 58184,
+     "file": "townhouse_0.webp",
+     "ph": 397,
+     "points": {
+      "door": [
+       99.8,
+       302.1
+      ],
+      "smoke": [
+       238.1,
+       11.0
+      ]
+     },
+     "pw": 434,
+     "seconds": 14.9
+    },
+    {
+     "ax": 191,
+     "ay": 196,
+     "bytes": 55700,
+     "file": "townhouse_1.webp",
+     "ph": 408,
+     "points": {
+      "door": [
+       108.4,
+       312.2
+      ],
+      "lamp": [
+       60.4,
+       209.0
+      ],
+      "smoke": [
+       252.4,
+       18.6
+      ]
+     },
+     "pw": 447,
+     "seconds": 16.3
+    },
+    {
+     "ax": 200,
+     "ay": 178,
+     "bytes": 57758,
+     "file": "townhouse_2.webp",
+     "ph": 393,
+     "points": {
+      "door": [
+       109.8,
+       290.3
+      ],
+      "smoke": [
+       233.6,
+       9.6
+      ]
+     },
+     "pw": 441,
+     "seconds": 16.3
+    }
+   ],
+   "w": 2
+  },
+  "tree": {
+   "h": 1,
+   "variants": [
+    {
+     "ax": 80,
+     "ay": 139,
+     "bytes": 26308,
+     "file": "tree_0.webp",
+     "ph": 255,
+     "points": {
+      "top": [
+       80.0,
+       22.4
+      ],
+      "trunk": [
+       80.0,
+       187.0
+      ]
+     },
+     "pw": 232,
+     "seconds": 5.1
+    },
+    {
+     "ax": 79,
+     "ay": 148,
+     "bytes": 26892,
+     "file": "tree_1.webp",
+     "ph": 269,
+     "points": {
+      "top": [
+       79.0,
+       31.4
+      ],
+      "trunk": [
+       79.0,
+       196.0
+      ]
+     },
+     "pw": 240,
+     "seconds": 5.3
+    }
+   ],
+   "w": 1
+  },
+  "villa": {
+   "h": 2,
+   "variants": [
+    {
+     "ax": 192,
+     "ay": 165,
+     "bytes": 62898,
+     "file": "villa_0.webp",
+     "ph": 426,
+     "points": {
+      "door": [
+       119.0,
+       316.7
+      ],
+      "smoke": [
+       200.6,
+       16.9
+      ]
+     },
+     "pw": 486,
+     "seconds": 20.2
+    },
+    {
+     "ax": 188,
+     "ay": 177,
+     "bytes": 69602,
+     "file": "villa_1.webp",
+     "ph": 438,
+     "points": {
+      "door": [
+       102.6,
+       314.8
+      ],
+      "smoke": [
+       180.3,
+       8.4
+      ]
+     },
+     "pw": 519,
+     "seconds": 21.7
+    },
+    {
+     "ax": 201,
+     "ay": 196,
+     "bytes": 73472,
+     "file": "villa_2.webp",
+     "ph": 460,
+     "points": {
+      "door": [
+       97.3,
+       307.4
+      ],
+      "smoke": [
+       197.2,
+       22.8
+      ]
+     },
+     "pw": 490,
+     "seconds": 21.3
+    }
+   ],
+   "w": 3
+  }
+ },
+ "zpx": 39.192
+}

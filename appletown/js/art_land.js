@@ -66,6 +66,16 @@
        road within three tiles, and one thing growing on each tile, all chosen from the building's id. Nothing is put
        on an occupied tile, a road or water, and it is all remade when the town changes.
    Everything is generated from tile positions and building ids with fixed seeds, so the land looks the same every time.
+
+   Rendered pictures (js/art_render.js, img/sprites.json). Everything above is what LAND draws by itself. Where a rendered
+   picture is in use, LAND follows it:
+     - A house or civic building that shows its rendered picture gets no code-drawn garden (see dressRendered).
+     - ART.tree, pine, flowers, bench, lamp, fountain and pond keep their dyn, but for a building that shows a rendered
+       picture the dyn draws only what moves, placed by that picture's named points (see def and each rdyn).
+     - Once the pictures of types forest, pine2, bush, rock, reed and filler have all loaded, the forest, the bushes on
+       the boundary, the reeds, rock outcrops, boulders and some of the small things on the forest floor are drawn from
+       them, at the same places, sizes and depths as the code-drawn ones (see rPic and forestPic).
+   The land round a building is remade when its picture arrives, and all of it when the forest pictures have arrived.
    Every design in this file is our own.
    ===================================================================================================================== */
 (() => {
@@ -97,6 +107,28 @@
   // free for dressing: owned grass with nothing on it
   const freeTile = (x, y) => (flag(x, y) & (WATER | OWN | ROAD)) === OWN && !entId(x, y);
 
+  // ---- rendered pictures (js/art_render.js) ----
+  // rGot(type, id): the rendered picture the engine shows for a building of that type and id ({c, ax, ay, w, h} in map
+  // pixels, anchor at the footprint's north corner), or null while the code-drawn picture is still the one in use.
+  const rGot = (type, id) => { const a = A[type], st = a && a._render; if (!st) return null; const n = a.variants > 0 ? a.variants | 0 : 1; return st.got[(((id | 0) % n) + n) % n] || null; };
+  const RMARK = 0x5bd1e995;
+  // The forest and what is scattered over the land (trees, bushes, rocks, reeds, small things on the forest floor) are
+  // drawn from rendered pictures once every one of these has loaded (RF); until then, and without them, they are drawn in code.
+  const RNEED = { forest: 5, pine2: 3, bush: 3, rock: 3, reed: 2, filler: 6 }; let RF = false;
+  const rAll = () => { for (const t in RNEED) { const a = A[t], st = a && a._render; if (!st) return false; for (let i = 0; i < RNEED[t]; i++) if (!st.got[i]) return false; } return true; };
+  // rPic(type, v, f, tone, wash): rendered picture v of a type as a sprite to be drawn the way a K sprite of a 1 x 1 tile
+  // is (its foot, the middle of the tile, at (ax, ay + 16)), f times its natural size; tone 1..3: washed with the dark
+  // blue-green of the distant forest; wash: [colour, strength] laid over it first (a darker or a yellower tree from the
+  // same picture). With neither it is the loaded picture itself; otherwise a copy, made once.
+  const rpics = {};
+  function rPic(type, v, f, tone, wash) {
+    const key = type + v + '@' + f + '~' + (tone | 0) + (wash ? wash[0] + wash[1] : ''); let s = rpics[key]; if (s) return s;
+    const b = A[type]._render.got[v]; let c = b.c;
+    if (tone || wash) { spriteMade++; c = mkc(b.c.width, b.c.height); const q = c.getContext('2d'); q.drawImage(b.c, 0, 0); q.globalCompositeOperation = 'source-atop'; if (wash) { q.fillStyle = K.alpha(wash[0], wash[1]); q.fillRect(0, 0, c.width, c.height); } if (tone) { q.fillStyle = K.alpha(TONEC, TONEA[tone]); q.fillRect(0, 0, c.width, c.height); } }
+    return rpics[key] = { c, ax: b.ax * f, ay: (b.ay + 16) * f - 16, w: b.w * f, h: b.h * f };
+  }
+  const drawPic = (g, s, x, y, k) => g.drawImage(s.c, x - s.ax * k, y - (s.ay + 16) * k, s.w * k, s.h * k);
+
   let sF = null, sI = null, sT = null;
   function snapshot() {
     const v = V; if (!v) return;
@@ -110,17 +142,18 @@
       if (inside) {
         if (v.land(x, y)) f |= OWN; if (v.road(x, y)) f |= ROAD;
         const e = v.ent(x, y);
-        if (e && e.type !== 'path') { ni[i] = e.id; let th = types.get(e.type); if (th === undefined) types.set(e.type, th = strHash(e.type)); nt[i] = th; }
+        if (e && e.type !== 'path') { ni[i] = e.id; let th = types.get(e.type); if (th === undefined) types.set(e.type, th = strHash(e.type)); nt[i] = rGot(e.type, e.id) ? th ^ RMARK : th; }
       }
       h = Math.imul(h ^ f ^ (ni[i] << 3) ^ nt[i], 16777619);
       nf[i] = f;
     }
+    const rf = RF || rAll(); if (rf) h = Math.imul(h ^ 0x2f, 16777619);
     const pn = Math.ceil(N / CHN), buys = [];
     for (let cy = 0; cy < pn; cy++) for (let cx = 0; cx < pn; cx++) if (v.buyable && v.buyable(cx, cy)) { buys.push([cx, cy]); h = Math.imul(h ^ (cx * 31 + cy + 5), 16777619); }
     const cost = v.cost == null ? 0 : (typeof v.cost === 'function' ? v.cost() : v.cost);
     dirty = false;
     if (h === snapHash && cost === lastCost) return;
-    snapHash = h; lastCost = cost; sF = F; sI = EI; sT = ET; F = nf; EI = ni; ET = nt; epoch++;
+    snapHash = h; lastCost = cost; sF = F; sI = EI; sT = ET; F = nf; EI = ni; ET = nt; epoch++; RF = rf;
     ents = new Map();
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const id = EI[(y + MG) * D + x + MG]; if (id && !ents.has(id)) { const e = v.ent(x, y); if (e) { const sz = sizeOf(e.type); ents.set(id, { id, type: e.type, x: e.x, y: e.y, w: sz[0], h: sz[1], kind: kindOf(e.type) }); } } }
     for (const [cx, cy] of buys) for (let y = cy * CHN; y < (cy + 1) * CHN; y++) for (let x = cx * CHN; x < (cx + 1) * CHN; x++) F[(y + MG) * D + x + MG] |= BUY;
@@ -315,7 +348,7 @@
     for (let u = u0; u <= u1; u++) for (let w = w0; w <= w1; w++) { if ((u + w) & 1) continue; fn((u + w) >> 1, (u - w) >> 1); }
   }
   function blockSig(b) {
-    let h = 3; tilesIn(b.x0 - 200, b.y0 - 110, b.x1 + 200, b.y1 + 110, (x, y) => { const i = (y + MG) * D + x + MG; if (x < -MG || y < -MG || x >= N + MG || y >= N + MG) return; h = Math.imul(h ^ F[i] ^ (EI[i] << 6) ^ ET[i] ^ (TONE[i] << 9), 16777619); }); return h;
+    let h = RF ? 5 : 3; tilesIn(b.x0 - 200, b.y0 - 110, b.x1 + 200, b.y1 + 110, (x, y) => { const i = (y + MG) * D + x + MG; if (x < -MG || y < -MG || x >= N + MG || y >= N + MG) return; h = Math.imul(h ^ F[i] ^ (EI[i] << 6) ^ ET[i] ^ (TONE[i] << 9), 16777619); }); return h;
   }
   const GRASS = G.grass, FLOOR = K.mix(LF.dark, LF.deep, .32), ROUGH = K.mix(G.grassDark, LF.dark, .5);
   const BLOTL = [G.grassLight, K.mix(G.grassDark, G.grass, .25), '#b9e45f', K.mix(G.grass, '#48b86a', .5)], BLOTF = [LF.deep, K.mix(LF.dark, G.grassDark, .5), LF.pineDark];
@@ -339,7 +372,7 @@
   function blockSteps(b, c) {
     const cs = b.cs, g = c.getContext('2d'), x0 = b.x0 - PAD, y0 = b.y0 - PAD, x1 = b.x1 + PAD, y1 = b.y1 + PAD;
     const base = q => q.setTransform(cs, 0, 0, cs, -x0 * cs, -y0 * cs);
-    const begin = () => { base(g); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); };
+    const begin = () => { base(g); g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); };
     const stage = f => { let it = null; return () => { begin(); sliceT = performance.now(); if (!it) it = f(); return !it.next().done; }; };
     // tonal patches: soft blots of a few fixed colours, each a ready-made picture turned and squashed
     const blot = land => (tx, ty) => {
@@ -368,13 +401,13 @@
         outLand();
       }),
       stage(function* () {             // small things in the grass
-        yield* rowsG(x0 - 8, y0 - 8, x1 + 8, y1 + 8, (tx, ty) => { const f = flag(tx, ty); if (f & (WATER | ROAD)) return; if (f & OWN) { const id = entId(tx, ty); if (!id || (ents.get(id) || {}).kind === 'decor') grassTile(g, tx, ty, f & GARD); } });
+        yield* rowsG(x0 - 8, y0 - 8, x1 + 8, y1 + 8, (tx, ty) => { const f = flag(tx, ty); if (f & (WATER | ROAD)) return; if (f & OWN) { const id = entId(tx, ty); if (!id || (ents.get(id) || {}).kind === 'decor') grassTile(g, tx, ty, (f & GARD) && !bareGarden.has(tkey(tx, ty))); } });
       }),
       stage(function* () {             // drifts of flowers, what grows on the patches, and what breaks up the boundary of the land
         yield* rowsG(x0 - 80, y0 - 50, x1 + 80, y1 + 50, (tx, ty) => { if (tx % 4 === 0 && ty % 4 === 0) { drift(g, tx, ty); lawnPatch(g, tx, ty, 1); } });
         if (over()) yield;
         for (const e of landEdges) { const p = pt(e[0], e[1], 0); if (p.x > x0 - 40 && p.x < x1 + 40 && p.y > y0 - 30 && p.y < y1 + 30) edgeDress(g, e); }
-        tilesIn(x0 - 40, y0 - 30, x1 + 40, y1 + 10, (tx, ty) => { const e = ents.get(entId(tx, ty)); if (e && (e.type === 'tree' || e.type === 'pine')) pool(g, tx + .5, ty + .5, e.type === 'tree' ? .8 : .62, .26); });
+        tilesIn(x0 - 40, y0 - 30, x1 + 40, y1 + 10, (tx, ty) => { const e = ents.get(entId(tx, ty)); if (e && (e.type === 'tree' || e.type === 'pine') && !rGot(e.type, e.id)) pool(g, tx + .5, ty + .5, e.type === 'tree' ? .8 : .62, .26); });          // (a rendered tree has its shadow in the picture)
       }),
       stage(function* () { yield* forestGroundG(g, x0, y0, x1, y1); }),
       stage(function* () { drawRiver(g, x0, y0, x1, y1, 0); yield; drawRiver(g, x0, y0, x1, y1, 1); }),
@@ -417,6 +450,7 @@
     // now and then a molehill or two, or a stone standing out of the turf
     const k = hash(tx, ty, 14); if (entId(tx, ty) || (flag(tx, ty) & TRAIL)) return;
     if (k < .015) { for (let i = 0, m = 1 + (r() * 2.2 | 0); i < m; i++) { const p = pt(tx + .25 + r() * .5, ty + .25 + r() * .5, 0), q = .8 + r() * .5; molehill(g, p.x, p.y, q); } }
+    else if (k < .032 && RF) { const p = pt(tx + .5, ty + .5, 0); drawPic(g, rPic('rock', (k * 9999 | 0) % 3, ROCKF), p.x, p.y, .5 + r() * .25); }
     else if (k < .032) { const p = pt(tx + .5, ty + .5, 0); boulder(g, p.x, p.y, .5 + r() * .4, r() < .5 ? P.wall.stone : P.wall.stoneWarm, (k * 9999) | 0); if (r() < .6) pebble(g, p.x + 8, p.y + 2.5, .8, P.wall.stone); }
   }
   function molehill(g, x, y, s) {
@@ -762,6 +796,7 @@
       if (!(flag(tx, ty) & OWN) || !pavedAt(tx, ty)) return; const t = typeAt(tx, ty), id = entId(tx, ty), ox = tx * 32, oy = ty * 32, r = rngAt(tx, ty, 25);
       const n = joinAt(tx, ty - 1), e = joinAt(tx + 1, ty), s = joinAt(tx, ty + 1), w = joinAt(tx - 1, ty), c = n + e + s + w;
       if (!c) {
+        if (rGot(t, id)) return;          // a rendered bench stands on a slab of its own, a rendered lamp on its plinth
         // by itself: worn earth, then stones that thin out towards the edge
         g.save(); TT(g); g.globalAlpha = .8; g.drawImage(softDot(K.mix(G.dirt, G.grass, .25), .7), ox - 7, oy - 7, 46, 46); g.globalAlpha = 1;
         if (t === 'lamp') {
@@ -789,7 +824,8 @@
       for (let k = 0; k < 9; k++) { const i = r() * 4 | 0, j = r() * 4 | 0, u = r(); g.fillStyle = K.alpha(u < .4 ? K.shade(G.pavement, .22) : u < .8 ? K.shade(G.pavementEdge, -.04) : P.wall.stoneWarm, .55); g.fillRect(ox + i * 8 + .4, oy + j * 8 + .4, 7.2, 7.2); }
       g.strokeStyle = K.alpha(K.shade(G.pavementEdge, -.1), .8); g.lineWidth = .75; g.lineCap = 'butt'; g.beginPath(); for (let k = 0; k <= 4; k++) { g.moveTo(ox + k * 8, oy); g.lineTo(ox + k * 8, oy + 32); g.moveTo(ox, oy + k * 8); g.lineTo(ox + 32, oy + k * 8); } g.stroke();
       g.strokeStyle = K.alpha(P.light, .4); g.lineWidth = 1; g.beginPath(); if (!n) { g.moveTo(ax, ay + .5); g.lineTo(bx, ay + .5); } if (!w) { g.moveTo(ax + .5, ay); g.lineTo(ax + .5, by); } g.stroke();
-      if (t === 'lamp') { g.translate(ox + 16, oy + 16); const Rr = 6.6; g.fillStyle = K.shade(G.cobble, -.22); g.beginPath(); g.arc(0, 0, Rr + .9, 0, 7); g.fill(); g.fillStyle = G.cobble; g.beginPath(); g.arc(0, 0, Rr, 0, 7); g.fill(); g.strokeStyle = K.alpha(P.dark, .17); g.lineWidth = .7; g.beginPath(); g.arc(0, 0, Rr * .45, 0, 7); for (let k = 0; k < 8; k++) { const a = k * .785; g.moveTo(Math.cos(a) * Rr * .45, Math.sin(a) * Rr * .45); g.lineTo(Math.cos(a) * Rr, Math.sin(a) * Rr); } g.stroke(); }
+      if (t === 'lamp' && rGot(t, id)) { /* its plinth is in the picture */ }
+      else if (t === 'lamp') { g.translate(ox + 16, oy + 16); const Rr = 6.6; g.fillStyle = K.shade(G.cobble, -.22); g.beginPath(); g.arc(0, 0, Rr + .9, 0, 7); g.fill(); g.fillStyle = G.cobble; g.beginPath(); g.arc(0, 0, Rr, 0, 7); g.fill(); g.strokeStyle = K.alpha(P.dark, .17); g.lineWidth = .7; g.beginPath(); g.arc(0, 0, Rr * .45, 0, 7); for (let k = 0; k < 8; k++) { const a = k * .785; g.moveTo(Math.cos(a) * Rr * .45, Math.sin(a) * Rr * .45); g.lineTo(Math.cos(a) * Rr, Math.sin(a) * Rr); } g.stroke(); }
       else if (t === 'tree' || t === 'pine') { g.fillStyle = K.shade(G.pavementEdge, -.2); K.rr(g, ox + 6.4, oy + 6.4, 19.2, 19.2, 2); g.fill(); g.fillStyle = K.shade(G.pavement, .2); K.rr(g, ox + 7, oy + 7, 18, 18, 1.8); g.fill(); g.fillStyle = G.soilDark; K.rr(g, ox + 8.6, oy + 8.6, 14.8, 14.8, 1.4); g.fill(); g.fillStyle = G.soil; K.rr(g, ox + 8.6, oy + 8.6, 13.6, 13.6, 1.4); g.fill(); g.fillStyle = K.alpha(G.grass, .8); for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(ox + 10.5 + r() * 11, oy + 10.5 + r() * 11, 1.8, 1.4, 0, 0, 7); g.fill(); } }
       g.restore();
     });
@@ -889,7 +925,20 @@
   // Each forest tree is drawn once, and then again in three quieter tones for the trees far from the town: a wash of
   // dark blue-green over the picture, which darkens it and takes contrast out of it, so that the distant forest sits back.
   const forestSpr = {}, TONEC = K.mix(LF.deep, '#17485c', .55), TONEA = [0, .17, .31, .44];
+  // Which rendered picture stands for each kind of forest tree, by its variant number: [type, picture, wash]. Each is
+  // scaled so that it stands as tall as the code-drawn tree of that kind (TREEH), measured from its foot to its point
+  // `top`, so everything that goes by a tree's height (what it may hide, the bands along the land's front edges) holds.
+  const RDARK = [LF.deep, .2], RWARM = ['#d9e23c', .17];
+  const RTREE = { oak: [['forest', 0], ['forest', 0, RDARK], ['forest', 0, RWARM], ['forest', 0]], tall: [['forest', 1], ['forest', 1, RDARK]], birch: [['forest', 4], ['forest', 4, RWARM]], autumn: [['forest', 3]], blossom: [['forest', 2]],
+    pine: [['pine2', 1], ['pine2', 2], ['pine2', 1, RDARK], ['pine2', 0]], bush: [['bush', 0], ['bush', 1], ['bush', 2], ['filler', 5]] };
+  const RBUSHF = .8;
+  function forestPic(kind, v, tone) {
+    const list = RTREE[kind], q = list[v % list.length];
+    if (!q[3]) { if (kind === 'bush') q[3] = q[0] === 'filler' ? 1 : RBUSHF; else { const b = A[q[0]]._render.got[q[1]], pts = A[q[0]].points[q[1]], top = pts && pts.top ? pts.top.y : 4 - b.ay; q[3] = Math.round(TREEH[kind] / (16 - top) * 1000) / 1000; } }
+    return rPic(q[0], q[1], q[3], tone, q[2]);
+  }
   function forestSprite(kind, v, tone) {
+    if (RF) return forestPic(kind, v, tone);
     const k = kind + v; if (!forestSpr[k]) { spriteMade++; forestSpr[k] = K.sprite(1, 1, kind === 'bush' ? 24 : 74, g => treeArt(g, kind, v, 0, 16, K.rng(strHash(k) & 4095)), { pad: 4 }); }
     if (!tone) return forestSpr[k]; const kt = k + '~' + tone; let s = forestSpr[kt];
     if (!s) { const b = forestSpr[k], c = mkc(b.c.width, b.c.height), q = c.getContext('2d'); q.drawImage(b.c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = K.alpha(TONEC, TONEA[tone]); q.fillRect(0, 0, c.width, c.height); s = forestSpr[kt] = { c, ax: b.ax, ay: b.ay, w: b.w, h: b.h }; }
@@ -1014,7 +1063,7 @@
         for (let i = 0, m = 13 + (r() * 9 | 0); i < m; i++) { const b = r() * 6.283, q = Math.sqrt(r()) * sp, tx = q0[0] + Math.cos(b) * q * 1.4, ty = q0[1] + Math.sin(b) * q, da = Math.atan2(ty - c.y, tx - c.x); if (Math.hypot(tx - c.x, ty - c.y) > gladeR(c, da) * .9) continue; const p = pt(tx, ty, 0), k2 = .9 + r() * .4; small.push([p.y, () => tinyFlower(g, p.x, p.y, col, k2)]); } }
       for (let i = 0; i < 18; i++) { const p = inside(.9), t = r(); small.push([p.y, () => blade(g, p.x, p.y, 1 + t * .7, t < .5 ? G.grassDark : K.shade(G.grassLight, -.05))]); }
     } else for (let i = 0; i < 8; i++) { const p = inside(.95); small.push([p.y, () => blade(g, p.x, p.y, 1, G.grassDark)]); }
-    for (const q of c.props) { const p = at(q[0], q[1]); small.push([p.y, () => { if (q[2] === 0) stump(g, p.x, p.y, .85 + q[3] * .4, q[3] > .7); else if (q[2] === 1) logPile(g, p.x, p.y, q[3] < .5 ? 1 : -1); else if (q[2] === 3) felled(g, p.x, p.y, q[3] < .5 ? 1 : -1); else if (q[2] === 4) boulder(g, p.x, p.y, .75 + q[3] * .75, [P.wall.stone, P.wall.stoneBlue, P.wall.stoneWarm][(q[3] * 30 | 0) % 3], (q[3] * 997) | 0); else peg(g, p.x, p.y, q[3] < .5 ? AC.poppy : AC.orange); }]); }
+    for (const q of c.props) { const p = at(q[0], q[1]); small.push([p.y, () => { if (q[2] === 0) stump(g, p.x, p.y, .85 + q[3] * .4, q[3] > .7); else if (q[2] === 1) logPile(g, p.x, p.y, q[3] < .5 ? 1 : -1); else if (q[2] === 3) felled(g, p.x, p.y, q[3] < .5 ? 1 : -1); else if (q[2] === 4 && RF) drawPic(g, rPic('rock', (q[3] * 30 | 0) % 3, ROCKF), p.x, p.y, .6 + q[3] * .5); else if (q[2] === 4) boulder(g, p.x, p.y, .75 + q[3] * .75, [P.wall.stone, P.wall.stoneBlue, P.wall.stoneWarm][(q[3] * 30 | 0) % 3], (q[3] * 997) | 0); else peg(g, p.x, p.y, q[3] < .5 ? AC.poppy : AC.orange); }]); }
     small.sort((a, b) => a[0] - b[0]); for (const q of small) q[1]();
   }
   // what lies on the forest floor: meadows and outcrops, the dark ground under each tree, the clearings, and the small things
@@ -1028,6 +1077,12 @@
     if (over()) yield;
     yield* rowsG(x0 - 60, y0 - 40, x1 + 60, y1 + 60, (tx, ty) => {
       if (flag(tx, ty) & GLADE) return gladeTile(g, tx, ty); const it = forestItem(tx, ty); if (!it || !it.low) return; const p = pt(it.tx, it.ty, 0), r = rngAt(tx, ty, 39), k = r();
+      if (RF) {             // rendered: one rock picture for an outcrop; a stump, a log, toadstools or a patch of flowers for the rest, with the small code-drawn things between
+        if (it.rock) { const u = r(); drawPic(g, rPic('rock', (r() * 3) | 0, ROCKF, it.tone), p.x, p.y, .75 + u * .6); return; }
+        if (k < .3) pebble(g, p.x, p.y, 1 + r() * .9, r() < .5 ? P.wall.stone : P.wall.stoneWarm); else if (k < .55) { blade(g, p.x, p.y, 1.5, K.mix(G.grassDark, LF.dark, .5)); blade(g, p.x + 5, p.y + 2, 1.2, LF.dark); }
+        else if (k < .85) { if (it.mead || r() < .4) drawPic(g, rPic('filler', r() < .5 ? 0 : 1, FILLF, it.tone), p.x, p.y, .8 + r() * .3); else for (let i = 0; i < 3; i++) tinyFlower(g, p.x + (r() - .5) * 14, p.y + (r() - .5) * 7, FLOWERC[r() * 7 | 0], 1); }
+        else drawPic(g, rPic('filler', 2 + ((r() * 3) | 0), FILLF, it.tone), p.x, p.y, .9 + r() * .25);
+        return; }
       if (it.rock) { const col = K.mix([P.wall.stone, P.wall.stoneBlue, P.wall.stoneWarm][r() * 3 | 0], TONEC, TONEA[it.tone] * .8), n = 1 + (r() * 2.4 | 0); const bs = []; for (let i = 0; i < n; i++) bs.push([p.x + (r() - .5) * 20, p.y + (r() - .5) * 9, .7 + r() * 1.05, (r() * 999) | 0]); bs.sort((a, b) => a[1] - b[1]); for (const q of bs) boulder(g, q[0], q[1], q[2], col, q[3]); for (let i = 0; i < 3; i++) pebble(g, p.x + (r() - .5) * 26, p.y + (r() - .5) * 12, .7 + r() * .6, col); }
       else if (k < .3) pebble(g, p.x, p.y, 1 + r() * .9, r() < .5 ? P.wall.stone : P.wall.stoneWarm); else if (k < .55) { blade(g, p.x, p.y, 1.5, K.mix(G.grassDark, LF.dark, .5)); blade(g, p.x + 5, p.y + 2, 1.2, LF.dark); } else if (k < .85) for (let i = 0; i < (it.mead ? 6 : 3); i++) tinyFlower(g, p.x + (r() - .5) * 14, p.y + (r() - .5) * 7, FLOWERC[r() * 7 | 0], 1); else stump(g, p.x, p.y, .7, false); });
   }
@@ -1059,9 +1114,9 @@
     b = { d: Math.max(e[0] + e[1], e[2] + e[3]) + .02, x0: bx0 - 3, y0: by0, x1: bx1 + 3, y1: by1, c: null, cs: 0, empty: false, draw: null };
     b.draw = g => { if (!b.c) return; const k = K.sway(V ? V.t || 0 : 0, ws, .024); g.save(); g.transform(1 + k * m, 0, -k, 1, k * (a.y - m * a.x), 0); g.drawImage(b.c, bx0, by0, bx1 - bx0, by1 - by0); g.restore(); };
     b.make = cs => {
-      b.cs = cs; let any = false; tilesIn(bx0 - 40, by0, bx1 + 40, by1 + 84, (tx, ty) => { const it = forestItem(tx, ty); if (it && !it.low && !it.far) { const p = pt(it.tx, it.ty, 0), yl = a.y + (p.x - a.x) * (c.y - a.y) / (c.x - a.x || 1); if (p.y - it.h < Math.max(a.y, Math.min(c.y, yl)) + 4 && p.x > bx0 - 26 && p.x < bx1 + 26) any = true; } });
+      b.cs = cs; let any = false; tilesIn(bx0 - 40, by0, bx1 + 40, by1 + 84, (tx, ty) => { const it = forestItem(tx, ty); if (it && !it.low && !it.far) { const p = pt(it.tx, it.ty, 0), yl = a.y + (p.x - a.x) * (c.y - a.y) / (c.x - a.x || 1); if (p.y - it.h < Math.max(a.y, Math.min(c.y, yl)) + 4 && p.x > bx0 - 38 && p.x < bx1 + 38) any = true; } });
       if (!any) { b.empty = true; b.c = null; return; }
-      b.c = mkc((bx1 - bx0) * cs, (by1 - by0) * cs); const g = b.c.getContext('2d'); g.setTransform(cs, 0, 0, cs, -bx0 * cs, -by0 * cs);
+      b.c = mkc((bx1 - bx0) * cs, (by1 - by0) * cs); const g = b.c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(cs, 0, 0, cs, -bx0 * cs, -by0 * cs);
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.lineTo(c.x, by0); g.lineTo(a.x, by0); g.closePath(); g.clip(); drawForest(g, bx0, by0, bx1, by1, true);
     };
     bands.set(key, b); return b;
@@ -1156,7 +1211,7 @@
   // ===================================================================================================================
   // WHAT CHANGES WITH THE TOWN: clearings and signs, squares, far-row trees, bridge railings, reeds, gardens.
   // ===================================================================================================================
-  let glades = [], plazas = [], sprs = [], gpaths = [], gardenTiles = new Map(), bandList = [], forestHash = -1, riverHash = -1, landHash = -1;
+  let glades = [], plazas = [], sprs = [], gpaths = [], gardenTiles = new Map(), bandList = [], bareGarden = new Set(), forestHash = -1, riverHash = -1, landHash = -1;
   const tkey = (x, y) => (y + MG) * D + x + MG;
   // list: [[getSprite, tileX, tileY, sway], ...], drawn in order; an entry with sway leans in the wind about its foot
   const spriteAt = (list, d) => {
@@ -1167,6 +1222,7 @@
   // one sprite standing at a ground point, scaled by k, leaning with the wind by up to amp
   const swaySprite = (get, x, y, k, amp, jit) => { const p = pt(x, y, 0), ws = windSeed(p.x, p.y) + (jit || 0); let s = null;
     return { d: x + y, x0: p.x - 44 * k, y0: p.y - 86 * k, x1: p.x + 44 * k, y1: p.y + 12, draw(g) { s = s || get(); const w = K.sway(V ? V.t || 0 : 0, ws, amp); g.save(); g.transform(1, 0, w, 1, p.x, p.y); g.drawImage(s.c, -s.ax * k, -(s.ay + 16) * k, s.w * k, s.h * k); g.restore(); } }; };
+  const REEDF = .7, ROCKF = .7, FILLF = .62;
   const SWAYS = { flw: .07, sunfl: .055, bed: .045, tree: .03, bush: .02, bush2: .02 };
   function derive(buys, cost) {
     sprs = []; glades = []; plazas = []; itemCache.clear();
@@ -1217,7 +1273,7 @@
         const mx = (ax + bx + 1) / 2, my = (ay + by + 1) / 2; if (plazaAt(Math.floor(mx - .01), Math.floor(my - .01)) && plazaAt(Math.floor(mx), Math.floor(my))) plazas.push({ x: mx, y: my, r: Math.min(bx - ax, by - ay) >= 2 ? 13.5 : 10.4 }); } }
     let fh = 5, wh = 7, lh = 9; for (let i = 0; i < F.length; i++) { const f = F[i]; fh = Math.imul(fh ^ (f & (WATER | OWN | GLADE)), 16777619); wh = Math.imul(wh ^ (f & WATER ? f & (WATER | ROAD) : 0), 16777619); lh = Math.imul(lh ^ (f & OWN), 16777619); }
     if (wh !== riverHash) { riverHash = wh; deriveRiver(); } if (lh !== landHash) { if (landHash !== -1) landJump = true; landHash = lh; deriveLandShape(); }
-    if (fh !== forestHash) { forestHash = fh; bands.clear(); bandList = landEdges.filter(e => e[4]).map(bandFor); }
+    if (RF) fh = ~fh; if (fh !== forestHash) { forestHash = fh; bands.clear(); bandList = landEdges.filter(e => e[4]).map(bandFor); }
     // furniture of the squares: a tub of flowers at each outer corner, bollards along each kerb
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (plazaAt(x, y)) {
       const n = rdAt(x, y - 1), e = rdAt(x + 1, y), s = rdAt(x, y + 1), w = rdAt(x - 1, y), I = .085, v = (hash(x, y, 230) * 6 | 0);
@@ -1247,15 +1303,16 @@
     }
     for (const s of bankSites) if (hasReed(s)) {          // no reeds on a bridge's own tiles or the tiles next to them
       const q = reedSpot(s), x = q[0], y = q[1], v = (s.r * 1000 | 0) % 3;
-      sprs.push(swaySprite(() => ITEMS.reed(v), x, y, 1, .05, s.r * 40));
+      sprs.push(swaySprite(RF ? () => rPic('reed', v % 2, REEDF) : () => ITEMS.reed(v), x, y, 1, .05, s.r * 40));
     }
     deriveGardens(); deriveTrails();
   }
   const pickW = (r, list) => { let t = 0; for (let i = 1; i < list.length; i += 2) t += list[i]; let x = r() * t; for (let i = 0; i < list.length; i += 2) { x -= list[i + 1]; if (x <= 0) return list[i]; } return list[0]; };
   function deriveGardens() {
-    gardenTiles = new Map(); gpaths = []; const used = new Set();
+    gardenTiles = new Map(); gpaths = []; bareGarden.clear(); const used = new Set();
     const houses = [...ents.values()].filter(e => e.kind === 'house' || e.kind === 'civic').sort((a, b) => a.id - b.id);
     for (const e of houses) {
+      if (rGot(e.type, e.id)) { dressRendered(e); continue; }
       const r = K.rng(e.id * 7 + 3), civic = e.kind === 'civic', mine = [], x = e.x, y = e.y, w = e.w, h = e.h;
       const style = civic ? pickW(r, ['hedge', 3, 'iron', 3, 'wall', 2]) : pickW(r, ['picket', 4, 'hedge', 2, 'wall', 1.5, 'rail', 1.5, 'mix', 2]);
       const b1 = r() < .62, b2 = r() < .62, variant = r() * 97 | 0;
@@ -1290,6 +1347,26 @@
         if (far.length) sprs.push(spriteAt(far, t.x + t.y + .56)); if (mid.length) sprs.push(spriteAt(mid, t.x + t.y + 1)); if (near.length) sprs.push(spriteAt(near, t.x + t.y + 1.44));
       }
     }
+  }
+  // A house or civic building that shows its rendered picture has its garden, fence and path inside the picture, so
+  // none of the code-drawn garden above is made for it: no fence, no lawn, no path, nothing on the tiles against it.
+  // What it gets instead is the odd rendered garden thing (pictures of type `dress`) standing by itself in the middle
+  // of a free tile behind or beside a house, and only where the tiles round that tile are empty too: a washing line, a
+  // vegetable bed, a log pile, a wheelbarrow, a kennel, a bird bath. A tile that holds one is a garden tile for walkers and footpaths (GARD) but gets no square of lawn.
+  // Nothing is put in front of the house, where its door and path are, and nothing round a civic building.
+  const DRESS_BACK = [6, 2, 7, 1.5, 9, 1.5, 8, 1, 10, 1], DRESS_SIDE = [11, 1.2, 8, 1, 7, 1.5, 10, 1, 9, .8];
+  function dressRendered(e) {
+    if (e.kind !== 'house') return; const x = e.x, y = e.y, w = e.w, h = e.h;
+    const put = (tx, ty, list) => {
+      const k = tkey(tx, ty); if (!freeTile(tx, ty) || gardenTiles.has(k)) return; const rr = rngAt(tx, ty, e.id + 7); if (rr() > .45) return;
+      // only in open space: every tile round it is free grass or part of this house (no road, water, other building or garden)
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const nx = tx + i, ny = ty + j; if (nx >= x && nx < x + w && ny >= y && ny < y + h) continue; if (!freeTile(nx, ny) || gardenTiles.has(tkey(nx, ny))) return; }
+      const v = pickW(rr, list); if (!rGot('dress', v)) return;
+      gardenTiles.set(k, { x: tx, y: ty, side: 'B', id: e.id, gate: -1 }); F[k] |= GARD; bareGarden.add(k);
+      sprs.push(spriteAt([[() => rGot('dress', v), tx, ty]], tx + ty + 1));
+    };
+    for (let i = 0; i < w; i++) put(x + i, y - 1, DRESS_BACK); for (let j = 0; j < h; j++) put(x - 1, y + j, DRESS_BACK);
+    for (let j = 0; j < h; j++) put(x + w, y + j, DRESS_SIDE);
   }
   // garden paths, flat on the ground
   function gardenGround(g, x0, y0, x1, y1) {
@@ -1426,9 +1503,17 @@
   // ===================================================================================================================
   // DECORATIONS: ART.tree, pine, flowers, bench, lamp, fountain, pond.
   // ===================================================================================================================
-  function def(type, n, w, h, up, draw, dyn, o) {
+  // rdyn(g, e, t, v, s, pts): the moving parts for a rendered picture (js/art_render.js). It is used for a building
+  // whose rendered picture s = variant v is the one the engine shows; pts are that picture's named points, in map pixels
+  // from the same origin. Until that picture has loaded the engine shows the code-drawn picture number v % n, and the
+  // code-drawn dyn is called for that one.
+  const NOPTS = {};
+  function def(type, n, w, h, up, draw, dyn, o, rdyn) {
     const c = [], norm = v => (((v | 0) % n) + n) % n;
-    A[type] = { variants: n, sprite(v) { v = norm(v); return c[v] || (c[v] = K.sprite(w, h, up, g => draw(g, v), o)); }, dyn: dyn ? (g, e, t, now) => dyn(g, e || {}, t || 0, norm((e && e.id) || 0), now) : undefined };
+    const me = A[type] = { variants: n, sprite(v) { v = norm(v); return c[v] || (c[v] = K.sprite(w, h, up, g => draw(g, v), o)); }, dyn: dyn ? (g, e, t, now) => {
+      e = e || {}; const st = me._render;
+      if (st) { const m = me.variants > 0 ? me.variants | 0 : 1, v = (((e.id | 0) % m) + m) % m, s = st.got[v]; if (s) { if (rdyn) rdyn(g, e, t || 0, v, s, (me.points && me.points[v]) || NOPTS); return; } return dyn(g, e, t || 0, v % n, now); }
+      dyn(g, e, t || 0, norm(e.id || 0), now); } : undefined };
   }
   const idPh = (e, k) => hash((e && e.id) | 0, k | 0, 91);
   const apple = (g, x, y, r, c) => { el(g, x + .4, y + .4, r, r, K.shade(c, -.3)); el(g, x, y, r, r, c); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x - r * .5, y - r * .6, .8, .8); };
@@ -1442,6 +1527,10 @@
   const tops = {}, noFx = mkc(1, 1).getContext('2d');
   const topSprite = (key, up, fn) => tops[key] || (tops[key] = K.sprite(1, 1, up, g => { g.sh = noFx; fn(g); }));
   const lean = (g, e, t, amp, py, s) => { const k = K.sway(t, windSeed((e.x - e.y) * 32 || 0, (e.x + e.y) * 16 || 0) + idPh(e, 9) * .5, amp); g.save(); g.transform(1, 0, k, 1, -k * py, 0); g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h); g.restore(); return k; };
+
+  // The same for a rendered picture s: the part of it above the line y = yc (map pixels from the origin; a line through
+  // the trunk) is drawn again, leaning about that line, where the still picture and the leaning one agree.
+  const leanPic = (g, e, t, amp, yc, s) => { const k = K.sway(t, windSeed((e.x - e.y) * 32 || 0, (e.x + e.y) * 16 || 0) + idPh(e, 9) * .5, amp), hh = yc + s.ay, q = s.c.width / s.w; g.save(); g.transform(1, 0, k, 1, -k * yc, 0); g.drawImage(s.c, 0, 0, s.c.width, hh * q, -s.ax, -s.ay, s.w, hh); g.restore(); return k; };
 
   // ---- apple tree ----
   const TREEC = [LF.mid, LF.dark, K.mix(LF.light, LF.mid, .45), K.mix(LF.mid, LF.dark, .5)], TREEF = [AC.poppy, AC.sun, AC.poppy, '#ff8f5a'];
@@ -1465,6 +1554,13 @@
     const p = pt(.5, .5, 0), col = v === 3 ? LF.blossom : LF.light;
     lean(g, e, t, .03, p.y, topSprite('tree' + v, 76, q => appleCrown(q, v, 1.7)));
     for (let i = 0; i < 2; i++) { const f = (t * (.13 + i * .04) + idPh(e, i)) % 1, k = Math.floor(t * (.13 + i * .04) + idPh(e, i)), x0 = (hash(e.id | 0, k, i + 3) - .5) * 30, a = Math.min(1, f * 8) * Math.min(1, (1 - f) * 4); if (f > .75) continue; const x = p.x + x0 + Math.sin(f * 14 + i) * 3.5 + f * 8, y = p.y - 30 + f / .75 * 31; g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(f * 16); el(g, 0, 0, 1.7, .9, i ? col : K.shade(col, -.1)); g.restore(); }
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the crown leans about a line through the trunk; a leaf flutters down from the crown, and now and then an apple drops
+    const top = P.top ? P.top.y : 6 - s.ay, tx = P.trunk ? P.trunk.x : 0, ty = P.trunk ? P.trunk.y : 16, H = ty - top, ga = g.globalAlpha;
+    leanPic(g, e, t, .03, top + H * .76, s);
+    { const ph = t * .13 + idPh(e, 0), f = ph % 1; if (f < .75) { const x0 = (hash(e.id | 0, Math.floor(ph), 3) - .5) * 30, x = tx + x0 + Math.sin(f * 14) * 3.5 + f * 8, y = top + H * .45 + f / .75 * H * .56; g.save(); g.globalAlpha = ga * Math.min(1, f * 8) * Math.min(1, (.75 - f) * 6); g.translate(x, y); g.rotate(f * 16); el(g, 0, 0, 1.7, .9, LF.light); g.restore(); } }
+    { const ph = t * .09 + idPh(e, 1), f = ph % 1; if (f < .3) { const u = f / .3, x = tx + (hash(e.id | 0, Math.floor(ph), 4) - .5) * 26, y0 = top + H * .5, yg = ty + 1 + (hash(e.id | 0, Math.floor(ph), 5) - .5) * 5; g.globalAlpha = ga * Math.min(1, u * 6, (1 - u) * 5);
+      const fall = Math.min(1, u / .62), b = u > .62 ? Math.abs(Math.sin((u - .62) / .38 * PI)) * 3 * (1 - (u - .62) / .38) : 0; apple(g, x, y0 + (yg - y0) * fall * fall - b, 1.5, AC.poppy); g.globalAlpha = ga; } }
   });
 
   // ---- pine ----
@@ -1486,6 +1582,12 @@
     const cyc = (t * .07 + idPh(e, 1)) % 1; if (cyc > .45) return; const hgt = v === 1 ? 55 : v === 2 ? 56 : 59, top = [(v === 1 ? p.x + 5 : p.x) - k * hgt, p.y - hgt], f = cyc / .45, dir = idPh(e, 2) < .5 ? 1 : -1;
     if (f < .12 || f > .9) { const q = f < .12 ? 1 - f / .12 : (f - .9) / .1; bird(g, top[0] - dir * q * 46, top[1] - q * 26, f < .12 ? dir : -dir, '#c0563a', '#f3d9b0', Math.floor(t * 12) & 1); }
     else bird(g, top[0], top[1] + (Math.sin(t * 9) > .93 ? -1 : 0), Math.sin(t * .9 + e.id) > 0 ? dir : -dir, '#c0563a', '#f3d9b0', false);
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the boughs lean about a line near the foot; the bird comes to the tip (points.top, kept inside the picture)
+    const ty = Math.max(P.top ? P.top.y : -1e9, 4 - s.ay), tx = P.top ? P.top.x : 0, yc = ty + (16 - ty) * .82, k = leanPic(g, e, t, .019, yc, s);
+    const cyc = (t * .07 + idPh(e, 1)) % 1; if (cyc > .45) return; const X = tx + k * (ty - yc), f = cyc / .45, dir = idPh(e, 2) < .5 ? 1 : -1;
+    if (f < .12 || f > .9) { const q = f < .12 ? 1 - f / .12 : (f - .9) / .1; bird(g, X - dir * q * 46, ty - q * 26, f < .12 ? dir : -dir, '#c0563a', '#f3d9b0', Math.floor(t * 12) & 1); }
+    else bird(g, X, ty + (Math.sin(t * 9) > .93 ? -1 : 0), Math.sin(t * .9 + e.id) > 0 ? dir : -dir, '#c0563a', '#f3d9b0', false);
   });
 
   // ---- flower bed ----
@@ -1516,9 +1618,14 @@
     const b = pt(.5, .5, 0), p = pt(.5, .5, 12);
     lean(g, e, t, [.09, .05, .05, .045][v], b.y - (v === 0 ? 3.4 : 0), topSprite('bed' + v, 30, q => bedPlants(q, v, v === 1 || v === 3 ? .5 : .7, v === 2 ? .5 : v === 0 ? .25 : 0)));
     for (let i = 0; i < 2; i++) { const ph = idPh(e, i) * 6.283, tt = t * (.5 + i * .17) + ph, x = p.x + Math.sin(tt) * 13 + Math.sin(tt * 2.3) * 4, y = p.y + Math.cos(tt * 1.3) * 5 - (v === 2 ? 8 : 0) + Math.sin(tt * 3.1) * 2; butterfly(g, x, y, t + ph, [AC.sky, AC.white, AC.orange, AC.violet][(e.id + i) & 3]); }
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the bed and its flowers are the picture; only the butterflies, over the flower heads (the taller the picture, the higher)
+    const cy = 16 - (s.ay + 16) * .6;
+    for (let i = 0; i < 2; i++) { const ph = idPh(e, i) * 6.283, tt = t * (.5 + i * .17) + ph, x = Math.sin(tt) * 13 + Math.sin(tt * 2.3) * 4, y = cy + Math.cos(tt * 1.3) * 5 + Math.sin(tt * 3.1) * 2; butterfly(g, x, y, t + ph, [AC.sky, AC.white, AC.orange, AC.violet][(e.id + i) & 3]); }
   });
 
   // ---- bench ----
+  const BENCHRUN = [1, -1], NOSEAT = { x: 0, y: 10 };
   def('bench', 3, 1, 1, 30, (g, v) => {
     // (the paving under a bench is part of the ground, drawn by LAND: see decorGround)
     if (v === 0) { K.bench(g, .5, .42, { dir: 'L', col: P.wall.wood, len: .6 }); K.pot(g, .2, .74, { flower: AC.pink }); K.pot(g, .82, .74, { plant: 'bush', s: .9 }); }
@@ -1528,9 +1635,15 @@
     const cyc = (t * .06 + idPh(e, 1)) % 1; if (cyc > .5) return; const f = cyc / .5, a = pt(.3, .8, 0), b = pt(.72, .66, 0), hop = Math.abs(Math.sin(t * 7)) * (Math.sin(t * 1.3 + e.id) > 0 ? 2 : 0), k = .5 + .5 * Math.sin(f * 9);
     if (f < .1 || f > .9) { const q = f < .1 ? 1 - f / .1 : (f - .9) / .1; bird(g, a.x - q * 40, a.y - q * 34, f < .1 ? 1 : -1, '#6b5a4a', '#e9967a', Math.floor(t * 12) & 1); }
     else bird(g, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - hop, Math.cos(f * 9) > 0 ? 1 : -1, '#6b5a4a', '#e9967a', false);
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the bird comes down on the seat (points.seat) and hops along it. BENCHRUN: which way each picture's seat runs on the screen.
+    const cyc = (t * .06 + idPh(e, 1)) % 1; if (cyc > .5) return; const c = P.seat || NOSEAT, d = BENCHRUN[v] || 1, f = cyc / .5, ax = c.x - d * 5, ay = c.y - 2.5, bx = c.x + d * 5, by = c.y + 2.5, hop = Math.abs(Math.sin(t * 7)) * (Math.sin(t * 1.3 + e.id) > 0 ? 2 : 0), k = .5 + .5 * Math.sin(f * 9);
+    if (f < .1 || f > .9) { const q = f < .1 ? 1 - f / .1 : (f - .9) / .1; bird(g, ax - q * 40, ay - q * 34, f < .1 ? 1 : -1, '#6b5a4a', '#e9967a', Math.floor(t * 12) & 1); }
+    else bird(g, ax + (bx - ax) * k, ay + (by - ay) * k - hop, Math.cos(f * 9) * d > 0 ? 1 : -1, '#6b5a4a', '#e9967a', false);
   });
 
   // ---- street lamp ----
+  const P_LIGHT = P.light;
   // The banner of lamp 2: a swallow-tailed pennant hung by two rings from the bracket's arm, lying in the plane of the
   // arm. A wave runs down it as on K.flag, growing towards the free tails. Dark edge all round, a pale band and a disc.
   const BANNERC = [AC.poppy, P.roof.teal, AC.violet];
@@ -1566,9 +1679,21 @@
     g.fillStyle = K.alpha('#fff', .45 + .45 * k); g.fillRect(p.x - 1.1, p.y - 5.2, 1.6, 3.8);
     for (let i = 0; i < 2; i++) { const a = t * (2.3 + i) + i * 3 + e.id; g.fillStyle = K.alpha(P.light, .8); g.fillRect(p.x + Math.cos(a) * (7 + i * 3), cy + Math.sin(a * 1.3) * 4 - 2, 1, 1); }
     if (v === 2) banner(g, t, BANNERC[((e.id | 0) % 3 + 3) % 3], idPh(e, 4) * 6);
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the light is at points.light. A soft glow round the lantern (only its upper part, so that nothing is drawn
+    // over the post), a bright core that flickers, and two specks circling. The post, the basket and the plinth are the picture.
+    const x = P.light ? P.light.x : 0, y = P.light ? P.light.y : 8 - s.ay, k = .82 + .12 * Math.sin(t * 2.1 + idPh(e, 1) * 6) + .06 * Math.sin(t * 7.3 + e.id), ga = g.globalAlpha, d = softDot(AC.glow, .3), R = 11;
+    g.globalAlpha = ga * .62 * k; g.drawImage(d, 0, 0, 96, 66, x - R, y - R, R * 2, R * 2 * 66 / 96);
+    g.globalAlpha = ga * (.35 + .4 * k); el(g, x, y, 1.5, 2.1, '#fff');
+    g.globalAlpha = ga * .8; g.fillStyle = P_LIGHT; for (let i = 0; i < 2; i++) { const a = t * (2.3 + i) + i * 3 + e.id; g.fillRect(x + Math.cos(a) * (7 + i * 3), y + Math.sin(a * 1.3) * 4 - 2, 1, 1); }
+    g.globalAlpha = ga;
   });
 
   // ---- fountain ----
+  // The streams of the rendered fountain, measured on the picture, as ellipses round points.basin (map pixels):
+  // [how many, angle of the first, height of the rim they leave, its radii x and y, height of the water they land in,
+  //  its radii x and y, how far round the back a landing can still be seen]. Those that fall behind the bowls are left out.
+  const FSTREAMS = [[8, .07, -18.5, 15, 7.1, .3, 21.5, 9.7, -.85], [6, .07, -29, 8.7, 4, -20, 12.8, 6, -.95]], FDASH = [2.2, 3.6], NODASH = [];
   const FN = [{ st: P.wall.stoneWarm, fin: AC.poppy, pad: G.cobble }, { st: P.wall.stoneBlue, fin: P.trim.gold, pad: G.pavement }, { st: P.wall.white, fin: P.roof.verdigris, pad: K.shade(P.wall.brickTan, .2) }];
   def('fountain', 3, 2, 2, 58, (g, v) => {
     const o = FN[v], st = o.st, wtr = G.water2;
@@ -1597,9 +1722,25 @@
     const c = pt(1, 1, 6); g.lineWidth = .9;
     for (let k = 0; k < 3; k++) { const f = (t * .35 + k / 3) % 1, r = (.3 + f * .28) * K.RX; g.strokeStyle = K.alpha(G.foam, .55 * (1 - f)); g.beginPath(); g.ellipse(c.x, c.y, r, r / 2, 0, .1, PI - .1); g.stroke(); }
     for (let k = 0; k < 4; k++) { const f = (t * .6 + k * .37 + idPh(e, k)) % 1, p = pt(1 + Math.cos(k * 2.1 + 1) * .2, 1 + Math.sin(k * 2.1 + 1) * .2, 40 + k * 2); if (f < .3) { g.fillStyle = K.alpha('#fff', (.3 - f) * 3); g.fillRect(p.x - .6, p.y - 2 + f * 8, 1.2, 1.2); } }
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the bowls and the falling water are in the picture. Here only what moves: light sliding down each stream
+    // that can be seen, the splash where it lands, rings spreading over the basin, and drops off the top.
+    const bx = P.basin ? P.basin.x : 0, by = P.basin ? P.basin.y : 26, jx = P.jet ? P.jet.x : bx, jy = P.jet ? P.jet.y : by - 37, ga = g.globalAlpha;
+    g.lineCap = 'round'; g.beginPath();
+    for (const F of FSTREAMS) for (let k = 0; k < F[0]; k++) { const a = F[1] + k * 6.283 / F[0], ca = Math.cos(a), sa = Math.sin(a); if (sa < -.5) continue; const ex = bx + ca * F[6], ey = by + F[5] + sa * F[7]; g.moveTo(bx + ca * F[3], by + F[2] + sa * F[4]); g.quadraticCurveTo(ex, by + F[2] + sa * F[4] - 3.5, ex, ey); }
+    g.setLineDash(FDASH); g.lineDashOffset = -t * 21; g.strokeStyle = '#fff'; g.globalAlpha = ga * .8; g.lineWidth = 1; g.stroke(); g.setLineDash(NODASH); g.lineDashOffset = 0;
+    g.fillStyle = '#fff'; g.globalAlpha = ga * .7; g.beginPath();
+    for (const F of FSTREAMS) for (let k = 0; k < F[0]; k++) { const a = F[1] + k * 6.283 / F[0], sa = Math.sin(a); if (sa < F[8]) continue; const q = .55 + .45 * Math.sin(t * 9 + k * 2 + F[0]), ex = bx + Math.cos(a) * F[6], ey = by + F[5] + sa * F[7]; g.moveTo(ex + 1.5 * q + .5, ey); g.ellipse(ex, ey, 1.5 * q + .5, .75 * q + .25, 0, 0, 6.283); }
+    g.fill();
+    g.lineWidth = .9; g.strokeStyle = G.foam;
+    for (let k = 0; k < 3; k++) { const f = (t * .35 + k / 3) % 1, r = 9 + f * 15; g.globalAlpha = ga * .5 * (1 - f); g.beginPath(); g.ellipse(bx, by + .3, r, r * .45, 0, .25, PI - .25); g.stroke(); }
+    g.fillStyle = '#fff';
+    for (let k = 0; k < 4; k++) { const f = (t * .6 + k * .37 + idPh(e, k)) % 1; if (f < .3) { g.globalAlpha = ga * (.3 - f) * 3; g.fillRect(jx + Math.cos(k * 2.1 + 1) * 5 - .6, jy + 4 + k + f * 9, 1.2, 1.2); } }
+    g.globalAlpha = ga;
   });
 
   // ---- duck pond ----
+  const DUCKS = [[.36, .12, 0, 1, '#f6f1e2', '#2f8a57'], [.27, -.1, 2.4, .96, '#a8794d', '#8a5d38'], [.2, .16, 4.4, .62, AC.sun, AC.sun]], DUCKL = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], PONDW = ['water0', 'water1', 'water2', 'water3'];
   const pondR = (v, a) => .84 + .06 * Math.sin(2 * a + v * 1.7) + .04 * Math.sin(3 * a + v * 2.9 + 1);
   const pondPath = (s, v, k) => { s.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * 6.283, r = pondR(v, a) * k * 32; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); };
   def('pond', 3, 2, 2, 34, (g, v) => {
@@ -1621,12 +1762,22 @@
     const c = pt(1 + 2.6 / 32, 1 + 2.6 / 32, 0);
     // ripples
     g.lineWidth = .9; for (let k = 0; k < 2; k++) { const ph = t * .3 + k * .5 + idPh(e, k), f = ph % 1, n = Math.floor(ph), a = hash(n, k, e.id | 0) * 6.283, q = hash(n, k + 5, e.id | 0) * .36, x = c.x + Math.cos(a) * q * 45, y = c.y + Math.sin(a) * q * 22, r = 2 + f * 9; g.strokeStyle = K.alpha(G.foam, .6 * (1 - f)); g.beginPath(); g.ellipse(x, y, r, r / 2, 0, 0, 7); g.stroke(); }
-    // ducks paddling round, each with its own pace; now and then one dabbles
-    const ducks = [[.36, .12, 0, 1, '#f6f1e2', '#2f8a57'], [.27, -.1, 2.4, .96, '#a8794d', '#8a5d38'], [.2, .16, 4.4, .62, AC.sun, AC.sun]], list = [];
-    for (let i = 0; i < (v === 0 ? 3 : 2 + (e.id & 1)); i++) { const d = ducks[i], a = t * d[1] + d[2] + idPh(e, i + 7) * 6, rr = d[0] * (1 + .18 * Math.sin(a * 2.3 + i)), x = Math.cos(a) * rr, y = Math.sin(a) * rr * .9, vx = (-Math.sin(a) - Math.cos(a)) * Math.sign(d[1]); list.push([c.x + (x - y) * 32 * .9, c.y + (x + y) * 16 * .9, vx < 0 ? -1 : 1, d, i]); }
-    list.sort((a, b) => a[1] - b[1]);
-    for (const [x, y0, dir, d, i] of list) {
-      const s = d[3], y = y0 + Math.sin(t * 3 + i * 2) * .5, dab = i < 2 && ((t * .11 + i * .37 + idPh(e, i)) % 1) < .12;
+    pondDucks(g, e, t, v === 0 ? 3 : 2 + (e.id & 1), c.x, c.y, .9);
+  }, null, (g, e, t, v, s, P) => {
+    // rendered: the ducks keep to the open water round points.centre, inside the lily pads; a ring spreads now and then
+    // from one of the open places points.water0..3
+    const cx = P.centre ? P.centre.x : 0, cy = P.centre ? P.centre.y : 31, ga = g.globalAlpha;
+    g.lineWidth = .9; g.strokeStyle = G.foam;
+    for (let k = 0; k < 2; k++) { const ph = t * .3 + k * .5 + idPh(e, k), f = ph % 1, n = Math.floor(ph), w = P[PONDW[(hash(n, k, e.id | 0) * 4) & 3]], x = w ? w.x : cx, y = w ? w.y : cy, r = 1.5 + f * 7; g.globalAlpha = ga * .6 * (1 - f); g.beginPath(); g.ellipse(x, y, r, r / 2, 0, 0, 7); g.stroke(); }
+    g.globalAlpha = ga;
+    pondDucks(g, e, t, 2 + (e.id & 1), cx, cy, .68);
+  });
+  // ducks paddling round (cx, cy), each with its own pace; now and then one dabbles. k: the size of their rounds.
+  function pondDucks(g, e, t, n, cx, cy, k) {
+    for (let i = 0; i < n; i++) { const d = DUCKS[i], a = t * d[1] + d[2] + idPh(e, i + 7) * 6, rr = d[0] * (1 + .18 * Math.sin(a * 2.3 + i)), x = Math.cos(a) * rr, y = Math.sin(a) * rr * .9, vx = (-Math.sin(a) - Math.cos(a)) * Math.sign(d[1]), L = DUCKL[i]; L[0] = cx + (x - y) * 32 * k; L[1] = cy + (x + y) * 16 * k; L[2] = vx < 0 ? -1 : 1; L[3] = i; }
+    for (let i = 1; i < n; i++) for (let j = i; j > 0 && DUCKL[j][1] < DUCKL[j - 1][1]; j--) { const q = DUCKL[j]; DUCKL[j] = DUCKL[j - 1]; DUCKL[j - 1] = q; }          // back to front
+    for (let m = 0; m < n; m++) {
+      const L = DUCKL[m], x = L[0], y0 = L[1], dir = L[2], i = L[3], d = DUCKS[i], s = d[3], y = y0 + Math.sin(t * 3 + i * 2) * .5, dab = i < 2 && ((t * .11 + i * .37 + idPh(e, i)) % 1) < .12;
       g.strokeStyle = K.alpha(G.foam, .6); g.lineWidth = .9; g.beginPath(); g.moveTo(x - dir * 4 * s, y + .6); g.lineTo(x - dir * 10 * s, y - 1.4 * s); g.moveTo(x - dir * 4 * s, y + 1.2); g.lineTo(x - dir * 10 * s, y + 3 * s); g.stroke();
       g.save(); g.translate(x, y); g.scale(dir * s, s);
       el(g, 0, .6, 5.2, 1.7, K.alpha(G.water3, .4));
@@ -1636,7 +1787,7 @@
         el(g, 3.6, -5.4, 2.1, 2, d[5]); if (i === 0) { g.fillStyle = '#fff'; g.fillRect(2.2, -3.9, 2.6, .8); } g.fillStyle = AC.orange; g.beginPath(); g.moveTo(5.2, -5.6); g.lineTo(7.6, -4.9); g.lineTo(5.2, -4.2); g.fill(); g.fillStyle = '#2a1a4a'; g.fillRect(3.9, -6.1, .8, .8); }
       g.restore();
     }
-  });
+  }
 
   // ==== MORE ====
 

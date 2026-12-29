@@ -1,0 +1,395 @@
+{
+ "icons": {
+  "barn": {
+   "bytes": 11064,
+   "file": "icons/barn.webp",
+   "h": 256,
+   "w": 256
+  },
+  "bread": {
+   "bytes": 12166,
+   "file": "icons/bread.webp",
+   "h": 256,
+   "w": 256
+  },
+  "build": {
+   "bytes": 9884,
+   "file": "icons/build.webp",
+   "h": 256,
+   "w": 256
+  },
+  "burger": {
+   "bytes": 14730,
+   "file": "icons/burger.webp",
+   "h": 256,
+   "w": 256
+  },
+  "butter": {
+   "bytes": 8180,
+   "file": "icons/butter.webp",
+   "h": 256,
+   "w": 256
+  },
+  "cake": {
+   "bytes": 13760,
+   "file": "icons/cake.webp",
+   "h": 256,
+   "w": 256
+  },
+  "carrot": {
+   "bytes": 11092,
+   "file": "icons/carrot.webp",
+   "h": 256,
+   "w": 256
+  },
+  "check": {
+   "bytes": 11470,
+   "file": "icons/check.webp",
+   "h": 256,
+   "w": 256
+  },
+  "cheese": {
+   "bytes": 8158,
+   "file": "icons/cheese.webp",
+   "h": 256,
+   "w": 256
+  },
+  "chickfeed": {
+   "bytes": 13494,
+   "file": "icons/chickfeed.webp",
+   "h": 256,
+   "w": 256
+  },
+  "clock": {
+   "bytes": 15108,
+   "file": "icons/clock.webp",
+   "h": 256,
+   "w": 256
+  },
+  "coin": {
+   "bytes": 10880,
+   "file": "icons/coin.webp",
+   "h": 256,
+   "w": 256
+  },
+  "cookie": {
+   "bytes": 11624,
+   "file": "icons/cookie.webp",
+   "h": 256,
+   "w": 256
+  },
+  "corn": {
+   "bytes": 18046,
+   "file": "icons/corn.webp",
+   "h": 256,
+   "w": 256
+  },
+  "cowfeed": {
+   "bytes": 13408,
+   "file": "icons/cowfeed.webp",
+   "h": 256,
+   "w": 256
+  },
+  "egg": {
+   "bytes": 15290,
+   "file": "icons/egg.webp",
+   "h": 256,
+   "w": 256
+  },
+  "feed": {
+   "bytes": 12304,
+   "file": "icons/feed.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk0": {
+   "bytes": 13368,
+   "file": "icons/folk0.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk1": {
+   "bytes": 11938,
+   "file": "icons/folk1.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk10": {
+   "bytes": 12924,
+   "file": "icons/folk10.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk11": {
+   "bytes": 13586,
+   "file": "icons/folk11.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk2": {
+   "bytes": 10992,
+   "file": "icons/folk2.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk3": {
+   "bytes": 12516,
+   "file": "icons/folk3.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk4": {
+   "bytes": 13520,
+   "file": "icons/folk4.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk5": {
+   "bytes": 11064,
+   "file": "icons/folk5.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk6": {
+   "bytes": 11854,
+   "file": "icons/folk6.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk7": {
+   "bytes": 12308,
+   "file": "icons/folk7.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk8": {
+   "bytes": 13160,
+   "file": "icons/folk8.webp",
+   "h": 256,
+   "w": 256
+  },
+  "folk9": {
+   "bytes": 12018,
+   "file": "icons/folk9.webp",
+   "h": 256,
+   "w": 256
+  },
+  "fossil": {
+   "bytes": 12760,
+   "file": "icons/fossil.webp",
+   "h": 256,
+   "w": 256
+  },
+  "fries": {
+   "bytes": 16574,
+   "file": "icons/fries.webp",
+   "h": 256,
+   "w": 256
+  },
+  "gem": {
+   "bytes": 7200,
+   "file": "icons/gem.webp",
+   "h": 256,
+   "w": 256
+  },
+  "gift": {
+   "bytes": 11366,
+   "file": "icons/gift.webp",
+   "h": 256,
+   "w": 256
+  },
+  "gloves": {
+   "bytes": 12728,
+   "file": "icons/gloves.webp",
+   "h": 256,
+   "w": 256
+  },
+  "heart": {
+   "bytes": 7866,
+   "file": "icons/heart.webp",
+   "h": 256,
+   "w": 256
+  },
+  "honey": {
+   "bytes": 12730,
+   "file": "icons/honey.webp",
+   "h": 256,
+   "w": 256
+  },
+  "icecream": {
+   "bytes": 9590,
+   "file": "icons/icecream.webp",
+   "h": 256,
+   "w": 256
+  },
+  "lock": {
+   "bytes": 10226,
+   "file": "icons/lock.webp",
+   "h": 256,
+   "w": 256
+  },
+  "menu": {
+   "bytes": 10426,
+   "file": "icons/menu.webp",
+   "h": 256,
+   "w": 256
+  },
+  "milk": {
+   "bytes": 7490,
+   "file": "icons/milk.webp",
+   "h": 256,
+   "w": 256
+  },
+  "move": {
+   "bytes": 11296,
+   "file": "icons/move.webp",
+   "h": 256,
+   "w": 256
+  },
+  "oldcoin": {
+   "bytes": 12876,
+   "file": "icons/oldcoin.webp",
+   "h": 256,
+   "w": 256
+  },
+  "orders": {
+   "bytes": 10566,
+   "file": "icons/orders.webp",
+   "h": 256,
+   "w": 256
+  },
+  "pancakes": {
+   "bytes": 12208,
+   "file": "icons/pancakes.webp",
+   "h": 256,
+   "w": 256
+  },
+  "people": {
+   "bytes": 13774,
+   "file": "icons/people.webp",
+   "h": 256,
+   "w": 256
+  },
+  "pick": {
+   "bytes": 9110,
+   "file": "icons/pick.webp",
+   "h": 256,
+   "w": 256
+  },
+  "pie": {
+   "bytes": 16034,
+   "file": "icons/pie.webp",
+   "h": 256,
+   "w": 256
+  },
+  "pizza": {
+   "bytes": 18244,
+   "file": "icons/pizza.webp",
+   "h": 256,
+   "w": 256
+  },
+  "popcorn": {
+   "bytes": 16434,
+   "file": "icons/popcorn.webp",
+   "h": 256,
+   "w": 256
+  },
+  "pot": {
+   "bytes": 14232,
+   "file": "icons/pot.webp",
+   "h": 256,
+   "w": 256
+  },
+  "potato": {
+   "bytes": 9586,
+   "file": "icons/potato.webp",
+   "h": 256,
+   "w": 256
+  },
+  "pumpkin": {
+   "bytes": 13096,
+   "file": "icons/pumpkin.webp",
+   "h": 256,
+   "w": 256
+  },
+  "salad": {
+   "bytes": 14128,
+   "file": "icons/salad.webp",
+   "h": 256,
+   "w": 256
+  },
+  "scarf": {
+   "bytes": 16682,
+   "file": "icons/scarf.webp",
+   "h": 256,
+   "w": 256
+  },
+  "sheepfeed": {
+   "bytes": 13380,
+   "file": "icons/sheepfeed.webp",
+   "h": 256,
+   "w": 256
+  },
+  "socks": {
+   "bytes": 10902,
+   "file": "icons/socks.webp",
+   "h": 256,
+   "w": 256
+  },
+  "star": {
+   "bytes": 8428,
+   "file": "icons/star.webp",
+   "h": 256,
+   "w": 256
+  },
+  "storage": {
+   "bytes": 13924,
+   "file": "icons/storage.webp",
+   "h": 256,
+   "w": 256
+  },
+  "strawberry": {
+   "bytes": 12544,
+   "file": "icons/strawberry.webp",
+   "h": 256,
+   "w": 256
+  },
+  "strongbox": {
+   "bytes": 12018,
+   "file": "icons/strongbox.webp",
+   "h": 256,
+   "w": 256
+  },
+  "ticket": {
+   "bytes": 8632,
+   "file": "icons/ticket.webp",
+   "h": 256,
+   "w": 256
+  },
+  "tomato": {
+   "bytes": 10246,
+   "file": "icons/tomato.webp",
+   "h": 256,
+   "w": 256
+  },
+  "wheat": {
+   "bytes": 14502,
+   "file": "icons/wheat.webp",
+   "h": 256,
+   "w": 256
+  },
+  "wool": {
+   "bytes": 16022,
+   "file": "icons/wool.webp",
+   "h": 256,
+   "w": 256
+  },
+  "xp": {
+   "bytes": 10982,
+   "file": "icons/xp.webp",
+   "h": 256,
+   "w": 256
+  }
+ },
+ "size": 256
+}

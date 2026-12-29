@@ -10,8 +10,8 @@ const em=(g,e,x,y,s)=>{if(typeof K!=='undefined')K.icon(g,e,x,y,s);else{g.save()
 const W=7,H=8,N=W*H,BASKET=10,BEE=11,PER=2,BANK=5,PAD=6;
 const KIND=['wheat','corn','carrot','strawberry','tomato','pumpkin'];
 const TILE=[['#f8e9b0','#d6b95c'],['#c8eaa8','#84b95a'],['#ffd6b2','#e2985a'],['#ffc9d8','#e287a2'],['#c9e5f9','#7cb0d4'],['#ddcff6','#a28cd3']];
-const SPEC={[BASKET]:['#7fd8c6','#3f9d8b','🧺'],[BEE]:['#ffb24a','#cf7d14','🐝']};
-const emoOf=k=>GOODS[KIND[k]].e;
+const SPEC={[BASKET]:['#7fd8c6','#3f9d8b',typeof K!=='undefined'?'storage':'🧺'],[BEE]:['#ffb24a','#cf7d14',typeof K!=='undefined'?'bee':'🐝']};
+const emoOf=k=>GOODS[KIND[k]].e,icoOf=k=>typeof ico==='function'?ico(KIND[k]):emoOf(k),EH=h=>typeof emo==='function'?emo(h):h;
 const rowOf=i=>i/W|0,colOf=i=>i%W;
 const adj=(a,b)=>{const d=Math.abs(a-b);return d===W||(d===1&&rowOf(a)===rowOf(b))};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -126,7 +126,7 @@ const CSS=`
 let cssDone=false,V=null,SPEED=1;
 const EASE={io:k=>k<.5?2*k*k:1-2*(1-k)*(1-k),in:k=>k*k,out:k=>1-(1-k)*(1-k),back:k=>1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2),
   nope:k=>Math.sin(Math.PI*k)*.42,die:k=>k<.3?-.16*Math.sin(Math.PI*k/.3):Math.pow((k-.3)/.7,2)};
-const chip=(q,got)=>`<span class="pz-chip${got>=q.n?' done':''}"><i>${emoOf(q.k)}</i>${got===undefined?q.n:got>=q.n?'✓':got+'/'+q.n}</span>`;
+const chip=(q,got)=>`<span class="pz-chip${got>=q.n?' done':''}"><i>${icoOf(q.k)}</i>${got===undefined?q.n:got>=q.n?'✓':got+'/'+q.n}</span>`;
 const mkTile=(i,v)=>({v,x:colOf(i),y:rowOf(i),s:1,a:1,tw:null,land:-1e9});
 function tween(v,t,o){t.tw=Object.assign({t0:v.t,d:200,x0:t.x,y0:t.y,x1:t.x,y1:t.y,s0:t.s,s1:t.s,a0:t.a,a1:t.a,e:'io'},o)}
 function upd(v,t){const w=t.tw;if(!w)return;let k=(v.t-w.t0)/w.d;if(k<0)k=0;if(k>1)k=1;const e=EASE[w.e](k);
@@ -157,22 +157,22 @@ function attach(v,R,popIn){v.R=R;v.q=[];v.cur=null;v.busy=false;v.sel=-1;v.dying
   for(let i=0;i<N;i++){const t=v.tiles[i]=mkTile(i,R.grid[i]);if(popIn){t.s=0;tween(v,t,{t0:v.t+(rowOf(i)+colOf(i))*22,d:260,s0:0,s1:1,e:'back'})}}
   v.shown={gots:R.goals.map(q=>q.got),moves:R.moves,score:R.score}}
 function bar(v){const p=P(),R=v.R,n=plays(),el=v.el;
-  el.querySelector('.pz-plays').textContent='🎟️ '+n+'/'+BANK;
+  el.querySelector('.pz-plays').innerHTML=EH('🎟️ ')+n+'/'+BANK;
   const gs=R?R.goals:nextSpec(p).goals,box=el.querySelector('.pz-bar .pz-goals');
   const h=gs.map((q,i)=>chip(q,R?v.shown.gots[i]:undefined)).join('');if(box._h!==h){box.innerHTML=h;box._h=h}
   const m=el.querySelector('.pz-moves');m.firstChild.textContent=R?v.shown.moves:nextSpec(p).moves;m.classList.toggle('low',!!R&&v.shown.moves<=3&&!R.over);
   el.querySelector('.pz-score').textContent='Score '+(R?v.shown.score:0)+' · Best '+(p.best|0)}
 function hit(v,i){const c=v.el.querySelectorAll('.pz-bar .pz-chip')[i];if(c){c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}}
-function card(v,html){if(v.card)v.card.remove();if(!html){v.card=null;return}const d=document.createElement('div');d.className='pz-card';d.innerHTML=html;v.el.querySelector('.pz-wrap').appendChild(d);v.card=d;
+function card(v,html){if(v.card)v.card.remove();if(!html){v.card=null;return}const d=document.createElement('div');d.className='pz-card';d.innerHTML=EH(html);v.el.querySelector('.pz-wrap').appendChild(d);v.card=d;
   const go=d.querySelector('.pz-go'),no=d.querySelector('.pz-no');if(go)go.onclick=()=>start(v);if(no)no.onclick=close}
 const earnLine=()=>{const k=toNext();return`<p>No plays left. Deliver ${k} more order${k>1?'s':''} to earn one.</p>`};
 function startCard(v){const p=P(),s=nextSpec(p),n=plays(),r=reward();
   card(v,`<h4>Round ${p.wins+1}</h4><p>Collect</p><div class="pz-goals">${s.goals.map(q=>chip(q)).join('')}</div><p>in ${s.moves} moves</p><p class="pz-rew">Win: 🪙 ${r.c} · ⭐ ${r.x}</p>
-   <p class="pz-how">Swap two neighbours to line up 3 or more. 4 leave a 🧺 basket that clears a row or column; 5 or more leave a 🐝 bee that gathers one kind.</p>
+   <p class="pz-how">Swap two neighbours to line up 3 or more. 4 leave a ${typeof ico==='function'?ico('storage'):''} crate that clears a row or column; 5 or more leave a ${typeof ico==='function'?ico('bee'):''} bee that gathers one kind.</p>
    ${n>0?'<button class="pz-go">Play</button>':earnLine()}<button class="pz-no">Close</button>`)}
-function endCard(v,R){payOwed(v.ent);const n=plays(),again=n>0?'<button class="pz-go">Play again</button>':earnLine(),left=R.goals.filter(q=>q.got<q.n).map(q=>emoOf(q.k)+' '+(q.n-q.got)).join(', ');
+function endCard(v,R){payOwed(v.ent);const n=plays(),again=n>0?'<button class="pz-go">Play again</button>':earnLine(),left=R.goals.filter(q=>q.got<q.n).map(q=>icoOf(q.k)+' '+(q.n-q.got)).join(', ');
   if(R.over==='win'){confetti(120);sFan();burst(v,W*H/2|0,40);
-    card(v,`<h4>🎉 Harvest complete!</h4><p>${R.moves>0?R.moves+' move'+(R.moves>1?'s':'')+' to spare':'On the very last move'} · score ${R.score}</p><p class="pz-rew">+🪙 ${R.rew.c} · +⭐ ${R.rew.x}</p>${again}<button class="pz-no">Close</button>`)}
+    card(v,`<h4>Harvest complete!</h4><p>${R.moves>0?R.moves+' move'+(R.moves>1?'s':'')+' to spare':'On the very last move'} · score ${R.score}</p><p class="pz-rew">+🪙 ${R.rew.c} · +⭐ ${R.rew.x}</p>${again}<button class="pz-no">Close</button>`)}
   else{tone(330,.2,'triangle',.12,.8);tone(247,.35,'triangle',.12,.7,.18);
     card(v,`<h4>Out of moves</h4><p>Still missing ${left}.</p><p>Score ${R.score}</p>${again}<button class="pz-no">Close</button>`)}
   bar(v)}
@@ -231,7 +231,7 @@ function drawTile(v,t,g,cs,wig){const cx=PAD+(t.x+.5)*cs,cy=PAD+(t.y+.5)*cs,sq=M
   const w=(cs-4)*t.s,h=w*sy,x=-w/2,y=w/2-h-w*.03,r=w*.24,val=t.v,col=val<10?TILE[val]:SPEC[val];if(w<1||t.a<=.01)return;
   g.save();g.translate(cx,cy);if(wig)g.rotate(wig);g.globalAlpha=Math.max(0,Math.min(1,t.a));
   rr(g,x,y+h*.07,w,h,r,col[1]);rr(g,x,y,w,h*.95,r,col[0]);rr(g,x+w*.13,y+h*.07,w*.74,h*.17,h*.085,'rgba(255,255,255,.5)');
-  if(val<10)em(g,emoOf(val),0,y+h*.5,w*.56);
+  if(val<10)em(g,typeof K!=='undefined'?KIND[val]:emoOf(val),0,y+h*.5,w*.56);
   else{g.fillStyle='rgba(255,255,255,.85)';
     if(val===BASKET)for(let k=0;k<4;k++){g.save();g.translate(0,y+h*.47);g.rotate(k*Math.PI/2);g.beginPath();g.moveTo(w*.44,0);g.lineTo(w*.33,-w*.09);g.lineTo(w*.33,w*.09);g.fill();g.restore()}
     else for(let k=0;k<8;k++){const a=k*Math.PI/4+v.t/600;g.beginPath();g.arc(Math.cos(a)*w*.37,y+h*.47+Math.sin(a)*w*.37,w*.035,0,7);g.fill()}
@@ -260,7 +260,7 @@ function draw(v){const g=v.g,cs=v.cs,cw=cs*W+2*PAD,ch=cs*H+2*PAD;g.setTransform(
 // The hut on the map is ART.puzzle, drawn by the town art (js/art_town.js).
 
 MINI.puzzle={open,
-  bubble(){const p=P();return p.round||plays()>0?'🧩':null},
+  bubble(){const p=P();return p.round||plays()>0?'ticket':null},
   // hooks for the automated tests (not used by the game itself)
   _test:{
     info:()=>{const p=P(),R=p.round;return{plays:plays(),used:p.used,wins:p.wins,lost:p.lost,best:p.best,owed:p.owed,open:!!(V&&V.cv.isConnected),busy:!!(V&&V.busy),card:V&&V.card?V.card.querySelector('h4,p').textContent:null,

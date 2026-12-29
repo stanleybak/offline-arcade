@@ -62,7 +62,7 @@ const css=document.createElement('style');css.textContent=`
 .dg-t.p{background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 2px rgba(255,224,122,.55)}.dg-t.p span{opacity:.6;filter:grayscale(.7)}
 .dg-t.f{background:linear-gradient(160deg,#fff3b8,#f2b93b);box-shadow:inset 0 -3px 0 rgba(150,90,0,.3)}
 .dg-t.f span{animation:dgfound .6s cubic-bezier(.2,1.6,.4,1)}
-.dg-t.f::after{content:'✨';position:absolute;top:-3px;right:-2px;font-size:13px;animation:dgtw 1.6s infinite}
+.dg-t.f::after{content:'';position:absolute;top:1px;right:1px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #ffe07a;animation:dgtw 1.6s infinite}
 .dg-t.brk{animation:dgbrk .28s}
 .dg-t u{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3px;border-radius:2px;background:var(--dirt);pointer-events:none;animation:dgcr .5s forwards;z-index:2}
 .dg-fl{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:19px;color:#fff;text-shadow:0 2px 0 #4a3424,0 0 6px #4a3424;pointer-events:none;white-space:nowrap;animation:dgfl 1.3s forwards;z-index:3}
@@ -82,12 +82,15 @@ const css=document.createElement('style');css.textContent=`
 `;document.head.appendChild(css);
 
 let root=null;
+// Pictures: each find has a rendered icon (img/icons); EH swaps any other symbol for its icon where one exists.
+const DI={coin:'oldcoin',pot:'pot',bone:'fossil',gem:'gem',box:'strongbox'},EH=h=>typeof emo==='function'?emo(h):h;
+const fe=k=>typeof K!=='undefined'&&K&&K.iconFiles&&K.iconFiles[DI[k]]?'<i class="ic i-'+DI[k]+'"></i>':FINDS[k].e;
 const q=s=>root&&root.querySelector(s);
-function cellHTML(g,i){if(!g.open[i])return['','' ];const t=trAt(g,i);if(t)return[t.f?'f':'p','<span>'+FINDS[t.k].e+'</span>'];const n=steps(g,i);return['o'+(n<4?' h'+n:''),n<99?''+n:'']}
+function cellHTML(g,i){if(!g.open[i])return['','' ];const t=trAt(g,i);if(t)return[t.f?'f':'p','<span>'+fe(t.k)+'</span>'];const n=steps(g,i);return['o'+(n<4?' h'+n:''),n<99?''+n:'']}
 function paintCell(g,i,anim){const b=root.querySelector('[data-i="'+i+'"]');if(!b)return;const[c,h]=cellHTML(g,i);b.className='dg-t '+c+(anim?' brk':'');b.innerHTML=h;return b}
 function paintTop(d){q('.dg-pk b').textContent=d.bank;q('.dg-top small').textContent='Layer '+d.depth;
-  q('.dg-leg').innerHTML=d.g.tr.map(t=>`<span class="${t.f?'f':''}"><b>${FINDS[t.k].e}</b>${t.f?'✓':'<i>'+'▪'.repeat(t.c.length)+'</i>'} ${worth(t.k,d.depth)}🪙</span>`).join('')}
-function msg(h){const m=q('.dg-msg');if(m)m.innerHTML=h}
+  q('.dg-leg').innerHTML=d.g.tr.map(t=>`<span class="${t.f?'f':''}"><b>${fe(t.k)}</b>${t.f?'✓':'<i>'+'▪'.repeat(t.c.length)+'</i>'} ${worth(t.k,d.depth)}${EH('🪙')}</span>`).join('')}
+function msg(h){const m=q('.dg-msg');if(m)m.innerHTML=EH(h)}
 function idle(d){msg(d.bank?'A number counts the steps to the nearest buried treasure tile.':'No picks left. Deliver an order to earn one.')}
 // The pit is sized from the height there is, so that all of it shows without scrolling. On a screen that is wide and low
 // (a phone on its side) the pit stands on the left with the picks, the list of finds and the hints beside it.
@@ -100,14 +103,14 @@ function fit(){if(!root||!root.isConnected)return;const gr=q('.dg-grid'),pane=ro
 addEventListener('resize',()=>{fit();setTimeout(fit,300)});
 function render(){const d=D(),g=d.g,[dirt,pit]=soil(d.depth);let h='';
   for(let i=0;i<g.w*g.h;i++){const[c,x]=cellHTML(g,i);h+=`<button class="dg-t ${c}" data-i="${i}">${x}</button>`}
-  root.innerHTML=`<div class="dg-top"><h2>Dig site<small></small></h2><div class="dg-pk">⛏️ <b></b></div><button class="dg-x" data-x="1">✕</button></div>
+  root.innerHTML=`<div class="dg-top"><h2>Dig site<small></small></h2><div class="dg-pk">${EH('⛏️')} <b></b></div><button class="dg-x" data-x="1">✕</button></div>
    <div class="dg-leg"></div><div class="dg-wrap"><div class="dg-grid" style="--dirt:${dirt};--pit:${pit}">${h}</div></div><div class="dg-msg"></div>`;
   paintTop(d);idle(d);fit();if(d.cleared)win(d,false)}
 function floatAt(cells,g,text){const w=q('.dg-wrap'),gr=q('.dg-grid');if(!w)return;let x=0,y=0;for(const c of cells){x+=c%g.w+.5;y+=(c/g.w|0)+.5}
-  const el=document.createElement('div');el.className='dg-fl';el.textContent=text;el.style.left=(7+(gr.clientWidth-14)*x/cells.length/g.w)+'px';el.style.top=(7+(gr.clientHeight-14)*y/cells.length/g.h)+'px';w.appendChild(el);setTimeout(()=>el.remove(),1300)}
+  const el=document.createElement('div');el.className='dg-fl';el.innerHTML=EH(text);el.style.left=(7+(gr.clientWidth-14)*x/cells.length/g.w)+'px';el.style.top=(7+(gr.clientHeight-14)*y/cells.length/g.h)+'px';w.appendChild(el);setTimeout(()=>el.remove(),1300)}
 function win(d,fresh){const w=q('.dg-wrap');if(!w||w.querySelector('.dg-win'))return;const el=document.createElement('div');el.className='dg-win';
-  el.innerHTML=`<em>🏆</em><b>Layer ${d.depth} cleared!</b><p>${fresh?'Bonus +'+bonus(d.depth)+' 🪙 · ':''}Every treasure found.</p><button class="cta" data-next="1">Dig deeper ⬇️</button>`;
-  if(fresh)for(let i=0;i<14;i++){const s=document.createElement('s');s.textContent=pick(['✨','⭐','💫']);s.style.left=rnd(20,80)+'%';s.style.top=rnd(20,70)+'%';s.style.setProperty('--x',rnd(-90,90)+'px');s.style.setProperty('--y',rnd(-110,60)+'px');s.style.animationDelay=rnd(0,.5)+'s';el.appendChild(s)}
+  el.innerHTML=EH(`<em>🏆</em><b>Layer ${d.depth} cleared!</b><p>${fresh?'Bonus +'+bonus(d.depth)+' 🪙 · ':''}Every treasure found.</p><button class="cta" data-next="1">Dig deeper</button>`);
+  if(fresh)for(let i=0;i<14;i++){const s=document.createElement('s');s.innerHTML=EH('⭐');s.style.left=rnd(20,80)+'%';s.style.top=rnd(20,70)+'%';s.style.setProperty('--x',rnd(-90,90)+'px');s.style.setProperty('--y',rnd(-110,60)+'px');s.style.animationDelay=rnd(0,.5)+'s';el.appendChild(s)}
   w.appendChild(el);msg('Deeper layers hide a little more.')}
 function dig(i){const d=D(),g=d.g;if(d.cleared||g.open[i])return;
   if(d.bank<1){sBad();const p=q('.dg-pk');p.classList.remove('no');void p.offsetWidth;p.classList.add('no');idle(d);return}
@@ -115,7 +118,7 @@ function dig(i){const d=D(),g=d.g;if(d.cleared||g.open[i])return;
   for(let n=0;n<6;n++){const u=document.createElement('u');u.style.setProperty('--x',rnd(-26,26)+'px');u.style.setProperty('--y',rnd(-30,22)+'px');b.appendChild(u);setTimeout(()=>u.remove(),500)}
   if(!t){tone(150+rnd(0,30),.09,'triangle',.13,.6);idle(d)}
   else if(t.c.every(c=>g.open[c])){t.f=1;const c=worth(t.k,d.depth);d.found++;d.coins+=c;earn(c,t.c.length);for(const k of t.c)paintCell(g,k,k===i);floatAt(t.c,g,'+'+c+' 🪙');sCoin();
-    msg('<span>You dug up '+FINDS[t.k].e+' <b>'+FINDS[t.k].n+'</b>: +'+c+' 🪙</span>')}
+    msg('<span>You dug up '+fe(t.k)+' <b>'+FINDS[t.k].n+'</b>: +'+c+' 🪙</span>')}
   else{tone(660,.08,'triangle',.12,1.5);tone(990,.1,'sine',.08,1,.06);msg('Something is buried here… keep digging around it.')}
   for(let k=0;k<g.open.length;k++)if(g.open[k]&&k!==i&&!trAt(g,k))paintCell(g,k,false);   // the step counts change as tiles come out
   if(g.tr.every(x=>x.f)){d.cleared=1;const bo=bonus(d.depth);d.coins+=bo;earn(bo,Math.min(15,5+d.depth));setTimeout(()=>{if(root&&root.isConnected&&D().cleared){win(D(),true);confetti(90);sFan()}},450)}
@@ -126,7 +129,7 @@ MINI.dig={
  open(){const el=openMini('<div class="dg"></div>');root=el.firstChild;
   root.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x){root=null;closeMini()}else if(b.dataset.next)deeper();else if(b.dataset.i!=null)dig(+b.dataset.i)});
   render()},
- bubble(){if(!S)return null;const d=D();return d.bank>0?'⛏️':null}
+ bubble(){if(!S)return null;const d=D();return d.bank>0?'pick':null}
 };
 
 // The picture on the map is ART.dig, drawn by the town art (js/art_town.js).

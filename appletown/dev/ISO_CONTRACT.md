@@ -96,7 +96,7 @@ river; birds and butterflies. Numbers scale with population. Nothing is saved.
 ## Testing
 
 A server is running at http://127.0.0.1:8769 (repo root; do not start another); the game is at `/appletown/`. Run pages with
-`WS=915,412 ~/.venv/bin/python3 /home/stan/repositories/offline-arcade/tests/drive.py OUT.png URL SECONDS "JS at end" "JS at start"`
+`WS=915,412 ~/.venv/bin/python3 tests/drive.py OUT.png URL SECONDS "JS at end" "JS at start"`
 (true viewport size; prints console errors as CONSOLE lines, ignore AudioContext, vibrate and "Banner not shown"; saves a
 screenshot you MUST view with the Read tool). `tests/appletown_play.js` is a scripted play-through that must still pass
 (it uses `window.__t`). Keep runs under 20 seconds, never leave Chrome running, use `~/.venv/bin/python3`, and keep scratch

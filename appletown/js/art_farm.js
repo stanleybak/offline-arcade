@@ -75,6 +75,15 @@
     A[type] = { variants: n, sprite: get, dyn: dyn ? (g, e, t, now) => { const v = norm(e && e.id); get(v); dyn(g, e || {}, t || 0, now == null ? Date.now() : now, ms[v], v); } : undefined };
   }
   const working = e => !!(e && e.q && e.q.length);
+  // ---- rendered sprites (js/art_render.js) --------------------------------------------------------------------------
+  // When the Blender picture of a building is on screen, its moving parts are placed from the points recorded with that
+  // picture (ART[type].points[variant], map pixels relative to the sprite's anchor, which is dyn's origin), not from the
+  // code-drawn geometry in this file. rpts(type, e) gives those points when the rendered picture of e's variant is in
+  // use, and null while the code-drawn sprite is still the one on screen (dyn then draws exactly as before).
+  const rpts = (type, e) => { const a = A[type], r = a && a._render; if (!r || !r.got) return null; const n = (a.variants | 0) || 1, v = ((((e && e.id) | 0) % n) + n) % n; return r.got[v] ? ((a.points && a.points[v]) || {}) : null; };
+  // the ground tile point [tx, ty] that lies under a map pixel: pt(tx, ty, 0) is that pixel again, so a recorded point
+  // can be handed to anything here that takes tile coordinates (with z = 0)
+  const gnd = p => [(p.x / 32 + p.y / 16) / 2, (p.y / 16 - p.x / 32) / 2];
 
   // ===================================================================================================================
   // CROPS. Each crop is its own plant, drawn at five stages: 0 sprout, 1 seedling, 2 young, 3 full grown but green
@@ -311,18 +320,22 @@
   }, (g, e, t, now) => {
     const crop = e.crop, c = DATA_C[crop]; if (!crop || !CROP[crop]) return;
     const dur = (c ? c.t : 30) * 1000, age = now - (e.t0 || 0), p = age / dur, ripe = p >= 1, q = clamp(p, 0, .9999) * 4, st = ripe ? 4 : q | 0, f = ripe ? 1 : q - st;
+    // on the rendered bed the plants stand along its four ridges (recorded as row0a/row0b .. row3a/row3b, the two ends of each)
+    const rp = rpts('field', e), rw = rp ? [0, 1, 2, 3].map(r => [rp['row' + r + 'a'], rp['row' + r + 'b']]) : null, RW = rw && rw.every(w => w[0] && w[1]) ? rw : null;
     const lay = CROP_LAY[crop], n = lay[0], id = idOf(e), M = g.getTransform(), popIn = age < 350 ? .3 + .7 * ease(clamp(age / 350, 0, 1)) : 1;
     const just = ripe ? clamp((age - dur) / 400, 0, 1) : 1, sc0 = (st ? .8 + .2 * f : 1 + .12 * f) * popIn * (ripe ? 1 + .12 * Math.sin(just * PI) : 1);
     for (let r = 0; r < ROWS; r++) for (let i = 0; i < n; i++) {
-      const k = r * 8 + i, h1 = hash(id, k), h2 = hash(id + 9, k), tx = FM + FS * (i + .5 + ((r & 1) - .5) * .34) / n + (h1 - .5) * .07, ty = rowY(r) + .02 + (h2 - .5) * .04, s = plantSpr(crop, st, h1 < .5 ? 0 : 1), a = pt(tx, ty, FZ);
+      const k = r * 8 + i, h1 = hash(id, k), h2 = hash(id + 9, k), tx = FM + FS * (i + .5 + ((r & 1) - .5) * .34) / n + (h1 - .5) * .07, ty = rowY(r) + .02 + (h2 - .5) * .04, s = plantSpr(crop, st, h1 < .5 ? 0 : 1);
+      let a; if (RW) { const w = RW[r], fr = .08 + .84 * clamp((i + .5 + ((r & 1) - .5) * .34) / n + (h1 - .5) * .035, 0, 1), d = (h2 - .5) * .04; a = { x: lerp(w[0].x, w[1].x, fr) - d * 32, y: lerp(w[0].y, w[1].y, fr) + d * 16 }; } else a = pt(tx, ty, FZ);
       const sc = sc0 * (.9 + h2 * .2), sh = (K.sway(t, tx * 3 + ty * 5 + id * .37, lay[1]) + (ripe ? Math.sin(t * 2.2 + k) * lay[1] * .25 : 0)) * (st ? 1 : .5), mir = h2 < .5 ? -1 : 1;
       g.setTransform(M.a * sc * mir, M.b * sc * mir, (M.a * sh + M.c) * sc, (M.b * sh + M.d) * sc, M.a * a.x + M.c * a.y + M.e, M.b * a.x + M.d * a.y + M.f);
       g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h);
     }
     g.setTransform(M);
-    { const s = markerSpr(crop, ripe), a = pt(1.84, 1.84, FZ), sc = popIn * (ripe ? 1.18 + .05 * Math.sin(t * 3.2 + id) : 1); g.save(); g.translate(a.x, a.y); g.scale(sc, sc); g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h); g.restore(); }   // which crop this is, readable from the day of planting
+    { const s = markerSpr(crop, ripe), a = RW ? pt(1.8, 1.8, 2) : pt(1.84, 1.84, FZ), sc = popIn * (ripe ? 1.18 + .05 * Math.sin(t * 3.2 + id) : 1); g.save(); g.translate(a.x, a.y); g.scale(sc, sc); g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h); g.restore(); }   // which crop this is, readable from the day of planting
     if (ripe) for (let i = 0; i < 4; i++) {                                        // sparkles that wander over the ripe crop
-      const per = 2.3 + i * .31, ph = t / per + i * .37, k = Math.floor(ph), u = ph - k, a = pt(FM + FS * (.12 + .76 * hash(id + i, k)), FM + FS * (.12 + .76 * hash(id + i + 5, k)), FZ + lay[2] * (.6 + .6 * hash(id + i + 11, k)));
+      const per = 2.3 + i * .31, ph = t / per + i * .37, k = Math.floor(ph), u = ph - k, up = lay[2] * (.6 + .6 * hash(id + i + 11, k));
+      let a; if (RW) { const w = RW[(hash(id + i + 5, k) * ROWS) | 0], fr = .1 + .8 * hash(id + i, k); a = { x: lerp(w[0].x, w[1].x, fr), y: lerp(w[0].y, w[1].y, fr) - up }; } else a = pt(FM + FS * (.12 + .76 * hash(id + i, k)), FM + FS * (.12 + .76 * hash(id + i + 5, k)), FZ + up);
       twinkle(g, a.x, a.y, 3 + 3.8 * Math.sin(u * PI), Math.sin(u * PI));
     }
   });
@@ -598,9 +611,30 @@
     if (e && e.marks) for (const m of marks) { const p = pt(m[0], m[1], cfg.markZ); hungryMark(g, p.x + 1, p.y, t, m[2], cfg.kind); }   // a mark over each hungry animal, only where asked for (dev pages): in the game the engine shows one bubble for the pen, with a count
     if (front) K.draw(g, front, 0, 0);
   }
+  // The rendered pens. Their pictures hold the whole yard (shelter, fences, trough with its feed, props) but no animals;
+  // the open ground the animals may use is recorded as yard0..yard3 (its corners: yard0 -> yard1 runs along +tx and
+  // yard0 -> yard3 along +ty). Cells and homes are given here as fractions (u along +tx, v along +ty) of that yard,
+  // chosen by looking at each picture: homes stand at the edge nearest the feed, cells keep clear of what lies in the yard.
+  const PEN_R = {
+    coop: { cells: [[.38, .2, .62, .46], [.66, .16, .95, .46], [.06, .52, .45, .92], [.5, .5, .68, .92]], homes: [[.48, .1, 1], [.76, .1, 1], [.14, .56, 1], [.92, .4, -1]] },            // hay heap round the yard0 corner (to u = .3), trough behind the far edge, water dish near (.78, .78)
+    pasture: { cells: [[.08, .12, .45, .45], [.5, .22, .9, .5], [.1, .56, .45, .9], [.52, .6, .9, .9]], homes: [[.78, .08, 1], [.3, .1, 1], [.12, .62, 1], [.72, .7, 1]] },              // salt lick at the yard1 corner; the homes are spread wide, a cow being a third of the yard long
+    fold: { cells: [[.12, .05, .72, .24], [.12, .3, .88, .48], [.12, .54, .88, .72], [.12, .78, .88, .95]], homes: [[.5, .06, 1], [.74, .36, 1], [.32, .6, 1], [.6, .85, 1]] }           // hay basket just outside the yard1 corner
+  };
+  const penCache = new WeakMap();
+  const penR = (type, cfg, rp) => {
+    let c = penCache.get(rp); if (c !== undefined) return c;
+    const y = [rp.yard0, rp.yard1, rp.yard2, rp.yard3], L = PEN_R[type];
+    if (!L || !y.every(Boolean)) c = Object.assign({}, cfg, { feed: null });         // no yard recorded: the old places, still without the code-drawn feed
+    else { const q = y.map(gnd), at = (u, v) => [q[0][0] + (q[1][0] - q[0][0]) * u + (q[3][0] - q[0][0]) * v, q[0][1] + (q[1][1] - q[0][1]) * u + (q[3][1] - q[0][1]) * v];
+      c = Object.assign({}, cfg, { feed: null, cells: L.cells.map(k => { const a = at(k[0], k[1]), b = at(k[2], k[3]); return [a[0], a[1], b[0], b[1]]; }), homes: L.homes.map(h => { const a = at(h[0], h[1]); return [a[0], a[1], h[2]]; }) }); }
+    penCache.set(rp, c); return c;
+  };
   function pen(type, w, h, up, cfg, back, frontFn, extra) {
     const front = () => frontFn ? memo('front|' + type, () => K.sprite(w, h, 20, frontFn)) : null;
-    def(type, 1, w, h, up, back, (g, e, t, now) => { if (extra) extra(g, e, t, now, 0); penDyn(g, e, t, now, type, cfg, front()); if (extra) extra(g, e, t, now, 1); });
+    def(type, 1, w, h, up, back, (g, e, t, now) => {
+      const rp = rpts(type, e);
+      if (rp) { if (extra) extra(g, e, t, now, 0, rp); penDyn(g, e, t, now, type, penR(type, cfg, rp), null); if (extra) extra(g, e, t, now, 1, rp); return; }   // rendered: its fences, trough and feed are in the picture
+      if (extra) extra(g, e, t, now, 0); penDyn(g, e, t, now, type, cfg, front()); if (extra) extra(g, e, t, now, 1); });
   }
   // The feed in a trough that runs along +tx, drawn by dyn. f is the share of the animals that have been fed: at 0 the
   // trough is bare boards with a few last crumbs, at 1 the feed is heaped well above the rim.
@@ -697,7 +731,9 @@
   }, g => {
     const m = .07; K.fence(g, 3 - m, m, 3 - m, 3 - m, { kind: 'rail', up: 11 }); K.fence(g, m, 3 - m, 1.5, 3 - m, { kind: 'rail', up: 11 }); K.fence(g, 2.3, 3 - m, 3 - m, 3 - m, { kind: 'rail', up: 11 }); gate(g, 1.54, 3 - m, 2.26, 3 - m, W.boardWhite);
     K.milkCan(g, 2.74, 2.7); K.milkCan(g, 2.56, 2.78, { s: .9 });
-  }, (g, e, t, now, after) => { if (after) return; for (let i = 0; i < 3; i++) { const u = (t * .22 + i * .37) % 1, a = pt(.3 + .08 * Math.sin(i * 2.1), 1.42 + u * .64, 5.4); seg(g, a.x - 2.2, a.y, a.x + 2.2, a.y + .2, K.alpha(G.foam, .75 * Math.sin(u * PI)), .8); } });
+  }, (g, e, t, now, after, rp) => { if (after) return;
+    if (rp) { const w = rp.trough; if (w) for (let i = 0; i < 3; i++) { const u = (t * .22 + i * .37) % 1, s = -7 + 14 * u, x = w.x + s, y = w.y - s / 2 + .5 * Math.sin(i * 2.1); seg(g, x - 2, y - 1, x + 2, y + 1, K.alpha(G.foam, .75 * Math.sin(u * PI)), .8); } return; }   // ripples along the rendered water trough (it runs along ty; `trough` is the middle of its water)
+    for (let i = 0; i < 3; i++) { const u = (t * .22 + i * .37) % 1, a = pt(.3 + .08 * Math.sin(i * 2.1), 1.42 + u * .64, 5.4); seg(g, a.x - 2.2, a.y, a.x + 2.2, a.y + .2, K.alpha(G.foam, .75 * Math.sin(u * PI)), .8); } });
 
   // ---- fold: the sheep ------------------------------------------------------------------------------------------------------
   pen('fold', 3, 3, 50, {
@@ -764,9 +800,13 @@
     K.flowers(g, .62, 1.82, { n: 6, r: .16, cols: [AC.sun, AC.pink, AC.white] }); K.tuft(g, 1.5, .92); K.tuft(g, .2, 1.84);
   }, (g, e, t, now) => {
     const d = DATA_B.apiary || {}, T = (d.t || 300) * 1000, an = e.a || [], id = idOf(e);
-    for (let i = 0; i < Math.min(an.length, HIVES.length); i++) {
-      const h = HIVES[i], a = an[i], rdy = a && a.t0 && now >= a.t0 + T, top = 3.4 + h[4] * 6.4 + 6;
-      if (rdy) { const b = Math.sin(t * 3 + i * 2), p = pt(h[0] + .26, h[1] + .14, 12), u = (t * .8 + i * .37) % 1; put(g, productSpr('honey'), h[0] + .26, h[1] + .14, 1 + b); twinkle(g, p.x + 3 * Math.cos(i * 2 + Math.floor(t * .8 + i * .37)), p.y - 1, 2 + 2 * Math.sin(u * PI), Math.sin(u * PI)); }
+    // rendered: hive0..hive2 are the flight holes of its three hives (about 20 px tall); the jar of honey stands on free grass
+    // beside each (offsets in map px, chosen by looking at the picture: clear of the shelter post, the bird bath and the skep)
+    const rp = rpts('apiary', e), HV = rp ? [[9, 6], [1.3, 7.5], [13.6, 6]].map((o, i) => { const p = rp['hive' + i]; if (!p) return null; const q = gnd(p), j = gnd({ x: p.x + o[0], y: p.y + o[1] }); return [q[0], q[1], j[0] - q[0], j[1] - q[1]]; }) : HIVES;
+    for (let i = 0; i < Math.min(an.length, HV.length); i++) {
+      const h = HV[i]; if (!h) continue;
+      const a = an[i], rdy = a && a.t0 && now >= a.t0 + T, top = rp ? [22, 15, 19][i] : 3.4 + h[4] * 6.4 + 6, jx = rp ? h[2] : .26, jy = rp ? h[3] : .14;
+      if (rdy) { const b = Math.sin(t * 3 + i * 2), p = pt(h[0] + jx, h[1] + jy, 12), u = (t * .8 + i * .37) % 1; put(g, productSpr('honey'), h[0] + jx, h[1] + jy, 1 + b); twinkle(g, p.x + 3 * Math.cos(i * 2 + Math.floor(t * .8 + i * .37)), p.y - 1, 2 + 2 * Math.sin(u * PI), Math.sin(u * PI)); }
       for (let j = 0; j < 6; j++) {                                                    // busy bees loop round their hive; when the honey is ready they hang lazily over it
         const sp = rdy ? .7 : 2.1, ph = t * sp * (1 + j * .13) + j * 2.3 + i * 1.7 + id, far = j % 3 === 2 && !rdy;
         const bx = h[0] + (far ? .1 + .5 * Math.sin(ph * .31 + i) : 0) + Math.cos(ph) * (far ? .16 : .26) * (1 + .3 * Math.sin(ph * .37)), by = h[1] + (far ? .5 + .2 * Math.cos(ph * .23) : .06) + Math.sin(ph * 1.31) * .2, z = (far ? 8 : top * .6) + 7 * Math.sin(ph * .9 + j);
@@ -810,6 +850,7 @@
       g.fill();
     }
   };
+  const smokeAt = (g, p, t, on, o) => { if (p) { const q = gnd(p); smokeOf(g, { smoke: [q[0], q[1], 0] }, t, on, o); } };   // the same plume from a recorded point of a rendered sprite
   const smokeOf = (g, m, t, on, o) => { if (!m.smoke) return; if (on) plume(g, m.smoke[0], m.smoke[1], m.smoke[2], t, Object.assign({ n: 11, r: 3.5, rise: 34, drift: 14, speed: .3 }, o)); else plume(g, m.smoke[0], m.smoke[1], m.smoke[2], t, { n: 7, r: 1.7, rise: 16, drift: 5, speed: .14, a: .42 }); };
 
   // ---- bakery ---------------------------------------------------------------------------------------------------------------
@@ -865,7 +906,23 @@
     K.barrel(g, 2.56, 1.68); K.pot(g, 2.8, 1.84, { flower: AC.poppy }); K.pot(g, 1.06, 1.6, { plant: 'topiary', s: .9 });
     K.signPost(g, 2.62, 1.9, { text: 'FRESH', w: 19, h: 7, col: AC.sun });
   }, (g, e, t, now, m) => {
-    const on = working(e); smokeOf(g, m, t, on);
+    const on = working(e), rp = rpts('bakery', e);
+    if (rp) {
+      // Rendered: smoke from the pot of the brick stack (`smoke`). Its shop window and dormer are lit in the picture, so
+      // no glow is laid over them. While baking, sparks fly out of the stack and a fire burns in the oven door, which is
+      // on the right-hand face of the oven block (bottom middle of the door at 61.2, 49.4 map px, read off the picture).
+      smokeAt(g, rp.smoke, t, on); if (!on) return;
+      const pulse = .5 + .5 * Math.sin(t * 3.2), o = gnd({ x: 61.2, y: 49.4 });
+      K.on(g, 'R', o[0], o[1], 0, q => {
+        const gr = q.createRadialGradient(0, -3.4, 1, 0, -3.4, 11 + 3 * pulse); gr.addColorStop(0, K.alpha(AC.orange, .6 + .22 * pulse)); gr.addColorStop(.4, K.alpha(AC.poppy, .2 + .14 * pulse)); gr.addColorStop(1, K.alpha(AC.orange, 0)); q.fillStyle = gr; q.fillRect(-14, -17, 28, 22);
+        q.fillStyle = '#8a2a1a'; q.fillRect(-3.4, -6.6, 6.8, 6.6);
+        for (const [x, k, c, s] of [[-1.5, 0, AC.orange, 1], [1.4, 2, AC.orange, .9], [0, 4, AC.sun, 1.05], [-.2, 1, '#fff6c8', .5]]) { const hh = (3 + 2.4 * Math.abs(Math.sin(t * 8.5 + k * 1.9))) * s; q.fillStyle = c; q.beginPath(); q.moveTo(x - 1.5 * s, -.3); q.quadraticCurveTo(x - 1.7 * s, -hh * .5, x + .5 * Math.sin(t * 11 + k), -hh); q.quadraticCurveTo(x + 1.7 * s, -hh * .5, x + 1.5 * s, -.3); q.fill(); }
+        q.fillStyle = K.alpha('#fff6c8', .7 + .3 * pulse); q.beginPath(); q.ellipse(0, -.5, 2.7, .8, 0, 0, TAU); q.fill();
+      });
+      if (rp.smoke) for (let k = 0; k < 5; k++) { const u = (t * .62 + k * .23) % 1, id = Math.floor(t * .62 + k * .23) * 5 + k; dot(g, rp.smoke.x + (hash(id, 3) - .4) * 9 * u + Math.sin(u * 9 + k) * 1.2, rp.smoke.y - 1 - u * 19, .55 + .5 * (1 - u), K.alpha(u < .45 ? '#fff0a8' : AC.orange, Math.min(1, (1 - u) * 1.6))); }
+      return;
+    }
+    smokeOf(g, m, t, on);
     if (!on) return;
     glowAll(g, m, t, 1);
     // Baking: the fire door of the brick oven stands open on a white-hot mouth with flames, its glow breathes over
@@ -927,14 +984,19 @@
     K.tuft(g, .2, .8); K.flowers(g, 1.0, 1.88, { n: 4, r: .1, cols: [AC.white, AC.sun] }); K.fence(g, .06, 1.94, .4, 1.94, { kind: 'rail' });
   }, (g, e, t, now, m) => {
     const on = working(e), s = mem(e), dt = s.t == null ? 0 : clamp(t - s.t, 0, .1); s.t = t; s.ang = ((s.ang == null ? .4 + t * .5 : s.ang) + dt * (on ? 2.5 : .5)) % TAU;
-    K.flag(g, m.flag[0], m.flag[1], m.flag[2], t, { w: 9, h: 5.5, col: AC.poppy, pole: 7 });
-    if (on) { glowAll(g, m, t, 2); plume(g, m.dust[0], m.dust[1], m.dust[2], t, { n: 7, r: 2.4, rise: 13, drift: -10, col: '#fff3c8', speed: .34, a: .5 }); }   // meal dust rolls out of the feed store
+    // Rendered: the picture has no sails; they turn on its wind shaft (`hub`, in the plane of the left wall, as here).
+    // Its tower is eight-sided, so no pane is in a wall plane and the window glow is left out, and it has no feed
+    // store for the meal dust to roll out of. The flag flies from the gold ball on the cap (3, -71.5 map px, read off the picture).
+    const rp = rpts('mill', e), rh = rp && rp.hub ? gnd(rp.hub) : null; if (rp && !rh) return;
+    if (rp) { const f = gnd({ x: 3, y: -71.5 }); K.flag(g, f[0], f[1], 0, t, { w: 9, h: 5.5, col: AC.poppy, pole: 7 }); }
+    else K.flag(g, m.flag[0], m.flag[1], m.flag[2], t, { w: 9, h: 5.5, col: AC.poppy, pole: 7 });
+    if (on && !rp) { glowAll(g, m, t, 2); plume(g, m.dust[0], m.dust[1], m.dust[2], t, { n: 7, r: 2.4, rise: 13, drift: -10, col: '#fff3c8', speed: .34, a: .5 }); }   // meal dust rolls out of the feed store
     // Four lattice sails with canvas, turning in the plane of the left wall and foreshortened into it. They stand out
     // from the cap on a wind shaft and have thickness (a dark back layer nearer the tower). Light runs along the plane
     // of the sails, so their shadow on the ground is a thin streak that lengthens and shortens as they turn.
     // The sailcloth is banded poppy red and warm canvas on a dark frame, so the turning wheel stands out from the
     // white tower even at phone size.
-    const hb = m.hub, L = 31.5, FX = .8, frame = K.shade(W.woodDark, -.3), y0 = 7.4, len = L - 8.4, NB = 5, bh = len / NB, sails = (q, back) => {
+    const hb = rh ? [rh[0], rh[1], 0] : m.hub, L = 31.5, FX = .8, frame = K.shade(W.woodDark, -.3), y0 = 7.4, len = L - 8.4, NB = 5, bh = len / NB, sails = (q, back) => {
       q.transform(FX, 0, 0, 1, 0, 0); q.rotate(s.ang); q.lineCap = 'butt';
       for (let i = 0; i < 4; i++) {
         q.rotate(PI / 2);
@@ -946,10 +1008,10 @@
         q.fillStyle = K.shade(W.woodPale, .05); q.fillRect(-.6, 0, .8, L - 1);
       }
     };
-    { let lo = 9, hi = -9; for (let i = 0; i < 5; i++) { const a = s.ang + i * PI / 2, u = i < 4 ? L : 0, x = hb[0] - Math.sin(a) * u * FX / 32, z = hb[2] + Math.cos(a) * u, sx = x + Math.min(1, Math.max(0, z) * .32 / 26); lo = Math.min(lo, sx); hi = Math.max(hi, sx); }
+    if (!rp) { let lo = 9, hi = -9; for (let i = 0; i < 5; i++) { const a = s.ang + i * PI / 2, u = i < 4 ? L : 0, x = hb[0] - Math.sin(a) * u * FX / 32, z = hb[2] + Math.cos(a) * u, sx = x + Math.min(1, Math.max(0, z) * .32 / 26); lo = Math.min(lo, sx); hi = Math.max(hi, sx); }
       lo = clamp(lo, .34, 1.74); hi = clamp(hi, .34, 1.74); if (hi > lo) K.face(g, [[lo, hb[1] - .05, 0], [hi, hb[1] - .05, 0], [hi + .04, hb[1] + .05, 0], [lo - .04, hb[1] + .05, 0]], K.alpha('#1d2340', .22)); }
     K.on(g, 'L', hb[0], hb[1] - .07, hb[2], q => sails(q, true));
-    K.line(g, [m.shaft, hb], K.shade(W.woodDark, -.3), 4.2); K.line(g, [[m.shaft[0], m.shaft[1], m.shaft[2] + 1], [hb[0], hb[1], hb[2] + 1]], W.wood, 1.4);
+    if (!rp) { K.line(g, [m.shaft, hb], K.shade(W.woodDark, -.3), 4.2); K.line(g, [[m.shaft[0], m.shaft[1], m.shaft[2] + 1], [hb[0], hb[1], hb[2] + 1]], W.wood, 1.4); }
     K.on(g, 'L', hb[0], hb[1], hb[2], q => { sails(q, false); q.fillStyle = K.shade(W.woodDark, -.2); q.beginPath(); q.arc(0, 0, 3.8, 0, TAU); q.fill(); q.fillStyle = T.gold; q.beginPath(); q.arc(0, 0, 1.7, 0, TAU); q.fill(); q.fillStyle = '#fff6c8'; q.beginPath(); q.arc(-.5, -.5, .6, 0, TAU); q.fill(); });
   });
 
@@ -1028,7 +1090,15 @@
     K.crate(g, 2.74, 1.84, { col: W.boardBlue }); { const p = pt(2.74, 1.84, 8.5); for (const [dx, dy] of [[-2.2, -.6], [0, .5], [2.2, -.5], [-.2, -1.6]]) { g.fillStyle = '#fffdf5'; g.fillRect(p.x + dx - 1, p.y + dy - 4, 2, 4); g.fillStyle = AC.sky; g.fillRect(p.x + dx - 1, p.y + dy - 4.8, 2, 1); } }
     K.tuft(g, 2.9, 1.3); K.flowers(g, 2.9, 1.1, { n: 3, r: .06, cols: [AC.white, AC.sky] }); K.fence(g, 2.95, 1.2, 2.95, 1.95, { kind: 'picket' });
   }, (g, e, t, now, m) => {
-    const on = working(e); smokeOf(g, m, t, on, { r: 3, rise: 26 });
+    const on = working(e), rp = rpts('dairy', e);
+    if (rp) {
+      // Rendered: this dairy has no flue, belt, gauge, ventilator or churn, and its dormer window is lit in the picture.
+      // What moves is the cold mist over the blocks of ice on the porch (`cold` is their near foot): thin while idle,
+      // thicker while the dairy works.
+      const c = rp.cold; if (c) { const q = gnd({ x: c.x + 4, y: c.y - 6 }); plume(g, q[0], q[1], 0, t, on ? { n: 8, r: 2.2, rise: 17, drift: 6, speed: .22, a: .55, col: '#eef8ff' } : { n: 6, r: 1.5, rise: 10, drift: 3, speed: .12, a: .36, col: '#eef8ff' }); }
+      return;
+    }
+    smokeOf(g, m, t, on, { r: 3, rise: 26 });
     if (on) glowAll(g, m, t, 3);
     { // The bottling belt. Idle: three bottles and a cheese stand on the counter. Working: the belt runs and a line of
       // full bottles rides along it, caps blue and red in turn, each giving a little hop as it is capped.
@@ -1091,7 +1161,18 @@
     K.box(g, { x: 1.14, y: 1.8, w: .2, h: .1, up: 11, col: '#3b3550', shadow: true }); K.sign(g, 'L', 1.24, 1.9, 2, { w: 6.6, h: 8.6, col: '#3b3550', frame: W.woodPale, draw: q => { q.fillStyle = '#fffdf5'; q.fillRect(-2, -2.6, 4, .7); q.fillRect(-2, -1, 3, .7); q.fillRect(-2, .6, 3.6, .7); q.fillStyle = AC.sun; q.fillRect(-2, 2.2, 2.4, .7); } });
     K.planter(g, 1.5, 1.93, 1.96, 1.93, { flower: red }); K.pot(g, 1.03, 1.47, { plant: 'topiary', s: .85 }); K.lampPost(g, 2.88, 1.9);
   }, (g, e, t, now, m) => {
-    const on = working(e); smokeOf(g, m, t, on, { r: 3.2 });
+    const on = working(e), rp = rpts('diner', e);
+    if (rp) {
+      // Rendered: smoke from the steel flue (`smoke`). There is no griddle outside, and the windows sit under the awnings,
+      // so the steam, the pancake and the window glow are left out. The roof sign carries seven bulbs along its top edge
+      // (first at .6, -34.3 map px, then every 4.18, 2.07: read off the picture); while the diner works they chase and the
+      // board (its face: 28.4 x 13.75 from the bottom left corner at -1.7, -20) flushes warm in time with them.
+      smokeAt(g, rp.smoke, t, on, { r: 3.2 }); if (!on) return;
+      const o = gnd({ x: -1.7, y: -20 }); K.on(g, 'L', o[0], o[1], 0, q => { q.fillStyle = K.alpha(AC.sun, .12 + .08 * Math.sin(t * 3.5)); q.fillRect(0, -13.75, 28.4, 13.75); });
+      for (let i = 0; i < 7; i++) { if (((i - Math.floor(t * 7)) % 4 + 4) % 4 >= 2) continue; const x = .6 + i * 4.18, y = -34.3 + i * 2.07; dot(g, x, y, 2.6, K.alpha(AC.glow, .5)); dot(g, x, y, 1.3, '#fffbe6'); }
+      return;
+    }
+    smokeOf(g, m, t, on, { r: 3.2 });
     if (on) { glowAll(g, m, t, 4);
       const G0 = m.griddle; plume(g, G0[0], G0[1], G0[2], t, { n: 7, r: 1.8, rise: 13, drift: 4, speed: .5, a: .5 });
       const u = (t * .9) % 1; if (u < .5) { const f = u / .5, p = pt(G0[0] - .05, G0[1] - .1, G0[2] + Math.sin(f * PI) * 11); g.save(); g.translate(p.x, p.y); g.rotate(f * TAU); ell(g, 0, 0, 2.6, 1.2 + Math.abs(Math.cos(f * TAU)) * .6, '#e9b25a'); g.restore(); } }   // a pancake tossed from the griddle
@@ -1154,6 +1235,24 @@
     m.wheel = [1.55, 1.64, 12.6]; m.bobbin = [1.55, 1.9, 11.2];
     K.pot(g, 1.15, 1.52, { flower: AC.violet, s: .8 }); K.tuft(g, 1.94, .3); K.tuft(g, .2, 1.52, { s: .8 });
   }, (g, e, t, now, m) => {
+    const rp = rpts('loom', e);
+    if (rp) {
+      // Rendered: the washing line with its cloth and the spinning wheel are in the picture, and there is no chimney, so
+      // none of them is drawn here. While weaving, the two panes of the right-hand wall are lit (bottom middles at
+      // 19.7, 24.4 and 32.7, 17.9 map px, 9 wide) and the loom on the porch works: its fell (where warp meets cloth) runs
+      // in the plane of the left wall from -15, 25.8 for 11.7 px; the shuttle flies along it, the reed beats, the heddles shift.
+      if (!working(e)) return;
+      for (const [x, y, sd] of [[19.7, 24.4, 3], [32.7, 17.9, 9]]) { const q = gnd({ x, y }); paneGlow(g, 'R', q[0], q[1], 0, 8.4, 10.6, t, 5 + sd, .6); }
+      const o = gnd({ x: -15, y: 25.8 }), Wl = 11.7;
+      K.on(g, 'L', o[0], o[1], 0, q => {
+        const hd = Math.sin(t * 5.2) * 1.2; q.fillStyle = W.woodPale; q.fillRect(.4, -7.2 + hd, Wl - .8, .55); q.fillStyle = K.shade(W.woodPale, -.2); q.fillRect(.4, -5 - hd, Wl - .8, .55);
+        const u = (t * 1.65) % 2, f = u < 1 ? u : 2 - u, x = 1.6 + ease(f) * (Wl - 3.2), c = DYES[Math.floor(t * 1.65 / 2) % 6];
+        q.strokeStyle = c; q.lineWidth = .7; q.beginPath(); q.moveTo(u < 1 ? .4 : Wl - .4, -.9); q.lineTo(x, -.9); q.stroke();
+        q.fillStyle = '#fffbe6'; q.beginPath(); q.moveTo(x - 2.2, -.9); q.quadraticCurveTo(x, -2.3, x + 2.2, -.9); q.quadraticCurveTo(x, .3, x - 2.2, -.9); q.fill(); q.fillStyle = c; q.fillRect(x - .8, -1.3, 1.6, .8);
+        q.fillStyle = W.wood; q.fillRect(.4, -.4 - Math.abs(Math.sin(t * 1.65 * PI)) * 2, Wl - .8, 1);
+      });
+      return;
+    }
     const on = working(e), s = mem(e), dt = s.t == null ? 0 : clamp(t - s.t, 0, .1); s.t = t; s.ang = ((s.ang == null ? .5 : s.ang) + dt * (on ? 5.5 : 0)) % TAU;   // the wheel stands still when nobody is spinning
     smokeOf(g, m, t, on, { r: 3 });
     if (on) { glowAll(g, m, t, 5);
@@ -1268,6 +1367,15 @@
     K.bush(g, 2.7, 2.7, { r: 6.5, flower: AC.sun }); K.tuft(g, 1.3, 2.8); K.tuft(g, .9, 2.92); K.flowers(g, 2.3, 2.76, { n: 4, r: .1, cols: [AC.white, AC.pink] });
   }, (g, e, t, now, m) => {
     // the weathervane swings in the wind; a bale hangs from the hoist and turns a little
+    const rp = rpts('barn', e);
+    if (rp) {
+      // Rendered: the weathervane is modelled on the cupola, so it is not drawn again. The hoist beam over the loft door
+      // ends in a rope and a hook (hook at -42.7, 8.6 map px, read off the picture); the bale hangs from that hook.
+      const sw = K.sway(t, 3, 1), hx = -42.7, hy = 8.6, by = hy + 5;
+      seg(g, hx, hy, hx + sw, by, K.shade(W.woodPale, -.2), .8);
+      g.fillStyle = K.shade(R.straw, -.2); g.fillRect(hx + sw - 3.6, by, 7.2, 5); g.fillStyle = R.straw; g.fillRect(hx + sw - 3.6, by, 5.4, 5); g.fillStyle = K.shade(R.straw, .25); g.fillRect(hx + sw - 3.6, by, 7.2, 1); g.fillStyle = K.shade(R.straw, -.45); g.fillRect(hx + sw - 1.7, by, .6, 5); g.fillRect(hx + sw + 1.2, by, .6, 5);
+      return;
+    }
     const V = m.vane, a = .9 + .7 * Math.sin(t * .45) + .22 * Math.sin(t * 1.9), c = Math.cos(a), s = Math.sin(a), L = .2;
     K.line(g, [[V[0] - c * L, V[1] - s * L, V[2]], [V[0] + c * L, V[1] + s * L, V[2]]], T.iron, 1.3);
     K.face(g, [[V[0] + c * L * 1.25, V[1] + s * L * 1.25, V[2]], [V[0] + c * L * .7, V[1] + s * L * .7, V[2] + 2.6], [V[0] + c * L * .7, V[1] + s * L * .7, V[2] - 2.6]], T.gold);
