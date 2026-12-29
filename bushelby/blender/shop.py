@@ -4,9 +4,9 @@
 #   env PATH=/usr/bin:/bin ~/.local/bin/memcap 8G blender -b -P bushelby/blender/shop.py -- [name prefix ...]
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bk import *
-SW, SH, WH = 12.0, 9.6, 2.3                  # floor size and wall height
+SW, SH, WH = 17.0, 12.0, 2.3                 # floor size and wall height
 STOCK = 1.95                                  # the stockroom strip along the left wall is this wide
-DOOR = (10.15, 11.45)                         # the customers' door in the back wall, along x
+DOOR = (13.6, 14.9)                           # the customers' door in the back wall, along x
 TEAL = '#2fa69a'; CREAM = '#fff3d6'; WOODD = 'wood:#8f5a2e'; WOODP = 'wood:#dca96a'
 def room():
     y = 0
@@ -33,9 +33,9 @@ def room():
         with at(x, .08, 0, rot=r): box(.3, 0, .04, .6, .06, 1.7, 'paint:' + TEAL, .015); box(.3, 0, .9, .4, .07, .66, 'glass:#ffffff', .0); sph(.5, .06, .85, .035, Gold(), sub=2)
     box((DOOR[0] + DOOR[1]) / 2, .75, 0, 1.2, .8, .025, 'cloth:#e2603a', .01); box((DOOR[0] + DOOR[1]) / 2, .75, .025, 1.0, .6, .006, 'cloth:#ffd98a', .004)
     # bunting along the back wall
-    cols = ['#e4572e', '#ffd23f', TEAL, '#ef6f9a', '#5b86cf']; n = 30
+    cols = ['#e4572e', '#ffd23f', TEAL, '#ef6f9a', '#5b86cf']; n = 40
     for i in range(n):
-        x = .3 + (DOOR[0] - .6) * (i + .5) / n; z = 2.08 - .09 * sin(pi * ((i + .5) / n * 5 % 1))
+        x = .3 + (DOOR[0] - .6) * (i + .5) / n; z = 2.08 - .09 * sin(pi * ((i + .5) / n * 7 % 1))
         prism([(x - .13, .03, z), (x + .13, .03, z), (x, .03, z - .26)], (0, .015, 0), 'cloth:' + cols[i % 5])
     # the delivery shutter and a clock on the left wall
     for k in range(12): box(.03, 5.5, .08 + k * .15, .05, 3.0, .13, Metal('#aeb6c6'), .012)
@@ -45,8 +45,8 @@ def room():
         with tf(ry=90): lathe([(0, 0), (.24, 0), (.26, .03), (.22, .05), (0, .05)], G('#e4572e'), n=20); lathe([(0, .04), (.2, .04), (.2, .055), (0, .055)], Mt('#fffdf5'), n=20)
         limb((.06, 0, 0), (.06, .0, .13), .012, .012, Mt('#3a2620'), 4); limb((.06, 0, 0), (.06, .1, .04), .012, .012, Mt('#3a2620'), 4)
     # a potted plant in the far corner by the door, and a broom for the stockroom
-    with at(11.6, .5, 0, s=2.6): pot(0, 0, r=.085, plant='bush')
-    limb((.25, 8.9, 0), (.1, 9.1, 1.2), .025, .025, WOODP, 6); box(.26, 8.88, 0, .3, .1, .14, 'straw:#e3ba55', .02)
+    with at(SW - .4, .5, 0, s=2.6): pot(0, 0, r=.085, plant='bush')
+    limb((.25, SH - .7, 0), (.1, SH - .5, 1.2), .025, .025, WOODP, 6); box(.26, SH - .72, 0, .3, .1, .14, 'straw:#e3ba55', .02)
 def shelf():
     "Shelf unit along x, 1.8 long, open towards +y. Goods stand at z = .22 and z = .68."
     c = 'paint:#fff8e6'; t = 'paint:' + TEAL
@@ -68,7 +68,7 @@ def till():
         for i in range(3):
             for j in range(2): sph(-.1 + i * .1, -.13 + j * .06, .185, .022, Mt('#3d4a5c'), 1, 1, .5, sub=1)
         limb((.24, 0, .12), (.3, 0, .2), .015, .015, Metal(), 5); sph(.3, 0, .21, .03, Mt('#3a2620'), sub=2)
-S = dict(room=(room, dict(scale=2)), shelf=(shelf, {}), pallet=(pallet, {}), till=(till, {}))
+S = dict(room=(room, dict(scale=1.5)), shelf=(shelf, {}), pallet=(pallet, {}), till=(till, {}))
 for name, (fn, o) in S.items():
     if not want(name): continue
     reset(sum(map(ord, name))); fn(); shot('shop', name, **o)

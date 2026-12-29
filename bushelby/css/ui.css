@@ -8,7 +8,7 @@ body{position:fixed;left:0;top:0;width:100%;height:var(--vh,100dvh)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;padding:0;background:none}
 #hud{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;pointer-events:none;
-  padding:calc(env(safe-area-inset-top) + 9px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 10px)}
+  padding:calc(env(safe-area-inset-top) + 9px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 62px)}
 .pill{display:flex;align-items:center;gap:5px;height:38px;padding:0 13px 0 5px;border-radius:19px;background:linear-gradient(#fffdf6,#f8e8c6);
   box-shadow:0 3px 0 #cfae7f,0 6px 12px rgba(50,60,20,.25),inset 0 1px 0 #fff;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .pill img{width:30px;height:30px;display:block}
@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 #toast,#hint{position:absolute;z-index:2;left:50%;pointer-events:none;opacity:0;max-width:min(92%,460px);width:max-content;text-align:center;font-weight:800;line-height:1.25;
   transition:opacity .3s,transform .35s cubic-bezier(.2,1.5,.4,1)}
-#toast{top:calc(env(safe-area-inset-top) + 62px);transform:translate(-50%,-10px);background:rgba(60,36,20,.9);color:#fff6dc;font-size:15px;padding:9px 17px;border-radius:18px;box-shadow:0 6px 16px rgba(40,30,10,.3)}
+#toast{top:calc(env(safe-area-inset-top) + 94px);transform:translate(-50%,-10px);background:rgba(60,36,20,.9);color:#fff6dc;font-size:15px;padding:9px 17px;border-radius:18px;box-shadow:0 6px 16px rgba(40,30,10,.3)}
 #hint{bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translate(-50%,10px);background:rgba(255,250,240,.95);color:var(--ink);font-size:16px;padding:10px 18px;border-radius:20px;
   box-shadow:0 3px 0 #cfae7f,0 8px 18px rgba(40,50,10,.3)}
 #toast.show,#hint.show{opacity:1;transform:translate(-50%,0)}
@@ -47,5 +47,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .btn.off{opacity:.7}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .row{display:flex;gap:10px}.row .btn{flex:1}
-#back,#back2{display:block;margin-top:12px;font-size:14.5px;font-weight:800;color:var(--ink2);text-decoration:none;padding:6px}
+#back2{display:block;margin-top:12px;font-size:14.5px;font-weight:800;color:var(--ink2);text-decoration:none;padding:6px}
 @media(max-height:460px){#hero{height:70px}.card{padding:10px 18px 8px;max-width:420px}.card h1{font-size:28px}.btn{min-height:42px;margin-top:7px}.btn.pri{min-height:46px;font-size:19px}#hint{bottom:calc(env(safe-area-inset-bottom) + 10px);font-size:15px;padding:8px 16px}}
+#goal{padding:0 11px 0 6px;font-size:15px}#goal img{width:28px;height:28px;object-fit:contain}#goal b img{width:20px;height:20px;display:block}
+#toast,#hint{display:flex;align-items:center;justify-content:center;gap:5px}
+#toast span,#hint span{padding:0 3px}
+.pi{width:30px;height:30px;object-fit:contain}.pb{width:42px;height:42px;object-fit:contain}
+.pa{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+#cups .card{max-width:380px}
+.cr{display:flex;align-items:center;gap:7px;margin:7px 0}.ci{width:32px;height:32px;object-fit:contain;flex:none}
+.cb{flex:1;position:relative;height:22px;border-radius:11px;background:#e9d5ad;overflow:hidden;box-shadow:inset 0 1px 2px rgba(80,50,10,.25)}
+.cb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd96a,#f6b831);border-radius:11px}
+.cb b{position:relative;font-size:12.5px;line-height:22px;font-variant-numeric:tabular-nums}
+.cc{width:24px;height:28px;object-fit:contain;flex:none;filter:grayscale(1) brightness(1.25);opacity:.32}.cc.on{filter:none;opacity:1}
+@media(max-width:520px){#place{display:none}#hud{gap:6px}#hud::after{content:"";flex:1;order:3}#bmenu{order:4}.pill{padding:0 10px 0 4px;font-size:16px}}
+@media(max-height:460px){#cups .card{max-width:560px}#cuplist{columns:2;column-gap:18px}.cr{break-inside:avoid;margin:4px 0}}

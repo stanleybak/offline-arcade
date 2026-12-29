@@ -20,6 +20,7 @@
 <div id="hud">
   <div class="pill" id="coins"><img src="img/icons/coin.webp" alt="Coins"><b id="ncoins">0</b></div>
   <div class="pill" id="carry"><img src="img/icons/storage.webp" alt="Carrying"><b id="ncarry">0/6</b></div>
+  <div class="pill" id="goal"><img id="gimg" alt="Goal"><b id="ngoal"></b></div>
   <span id="place"></span>
   <button class="ib" id="bmenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
@@ -29,23 +30,31 @@
 <div class="ov show" id="home"><div class="card">
   <canvas id="hero" width="10" height="10"></canvas>
   <h1>Bushelby</h1>
-  <p>Pick it, carry it, sell it. A garden first, then a little grocery of your own.</p>
+  <p>Pick it, carry it, sell it. Five places round the green, one gate at a time.</p>
   <button class="btn pri" id="play" disabled>Loading</button>
   <button class="btn" id="bsaves" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved games</button>
-  <a id="back" href="../">&larr; Offline Arcade</a>
 </div></div>
 
 <div class="ov" id="menu"><div class="card">
   <h2>Bushelby</h2>
   <p id="mstats"></p>
   <button class="btn pri" id="bresume">Keep going</button>
+  <button class="btn" id="bcups">Cups</button>
   <div class="row"><button class="btn" id="bsound">Sound is on</button><button class="btn" id="fs">Full screen</button></div>
   <button class="btn quiet" id="breset">Start over</button>
   <a id="back2" href="../">&larr; Save and leave for the Offline Arcade</a>
 </div></div>
 
-<script>window.ARCADE_SAVES={game:'bushelby',prefixes:['bushelby.save.v1'],accent:'#2f9a66',label:function(g){try{var o=JSON.parse(g('bushelby.save.v1')||'null');return o?((o.coins||0)+' coins \u00b7 '+(o.place==='shop'?'grocery':'garden')):''}catch(e){return ''}}}</script>
+<div class="ov" id="cups"><div class="card">
+  <h2>Cups</h2>
+  <div id="cuplist"></div>
+  <button class="btn pri" id="bcupsx">Back</button>
+</div></div>
+
+<script>window.ARCADE_SAVES={game:'bushelby',prefixes:['bushelby.save.v1'],accent:'#2f9a66',label:function(g){try{var o=JSON.parse(g('bushelby.save.v1')||'null');return o?((o.coins||0)+' coins \u00b7 '+({hub:'green',shop:'grocery',orchard:'orchard',barn:'barnyard',cafe:'cafe'}[o.place]||'garden')):''}catch(e){return ''}}}</script>
 <script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){return !!(window.__bBack&&window.__bBack())}}</script>
+<script src="../shared/home.js"></script>
 <script src="js/data.js"></script>
 <script src="js/game.js"></script>
 </body>

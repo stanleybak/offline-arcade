@@ -134,7 +134,7 @@ function build(){
 build();addEventListener('pageshow',e=>{if(e.persisted)build()});
 // Every few seconds one tile, picked in turn, plays its scene.
 let fxI=0;setInterval(()=>{if(document.hidden||document.body.classList.contains('leaving'))return;const ts=document.querySelectorAll('.game');if(!ts.length)return;const t=ts[(fxI=(fxI+3)%ts.length)];t.classList.remove('show');void t.offsetWidth;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)},3200);
-const VERSION='20'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='21'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
