@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7FD6D4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<title>Nibbleton</title>
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="tags"></div>
+
+  <div id="hud" class="hide">
+    <div class="hud-top">
+      <button id="b-pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.2 5.5v13M15.8 5.5v13"/></svg></button>
+      <div id="timer" class="pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.4l2.8 1.8M9.5 2.8h5"/></svg><b id="time">1:30</b></div>
+      <div id="scorebox" class="pill"><span>Score</span><b id="score">0</b></div>
+    </div>
+    <div id="goal" class="pill">
+      <span id="goal-label">Grow</span>
+      <div id="goal-bar"><i id="goal-fill"></i><em class="gs" id="gs0"></em><em class="gs" id="gs1"></em><em class="gs" id="gs2"></em></div>
+      <b id="goal-val"></b>
+    </div>
+    <ol id="ranks"></ol>
+    <div id="combo"></div>
+    <div id="banner"></div>
+    <div id="meter">
+      <div id="tiers"></div>
+      <div id="grow"><i id="grow-fill"></i></div>
+      <div id="meter-text"><b id="size">0.6 m</b><span id="eats"></span></div>
+    </div>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="title-box">
+      <div id="nib-title" class="nib"></div>
+      <h1 class="logo"><span>Nibble</span><span>ton</span></h1>
+      <p class="tagline">A hungry little burrow in a seaside town</p>
+      <button id="b-play" class="btn pri">Play</button>
+      <button id="b-map" class="btn">Level map</button>
+      <div class="row">
+        <button id="b-sound" class="round" aria-label="Sound"></button>
+        <button id="b-set" class="round" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M5.500 18.500l2.100-2.100M16.400 7.600l2.100-2.100"/></svg></button>
+        <button id="b-full" class="round" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      </div>
+      <a id="back" href="../">← Offline Arcade</a>
+      <div id="loadnote"></div>
+    </div>
+  </section>
+
+  <section id="map" class="screen hide">
+    <header class="map-head">
+      <button id="b-map-back" class="round" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19.500 12h-14M11 6l-6 6 6 6"/></svg></button>
+      <h2>Nibbleton</h2>
+      <div id="star-total" class="pill"></div>
+    </header>
+    <div id="districts"></div>
+  </section>
+
+  <section id="card" class="overlay hide"><div class="panel">
+    <div class="card-top"><div id="nib-card" class="nib small"></div><div><small id="card-district"></small><h2 id="card-name"></h2></div></div>
+    <p id="card-goal"></p>
+    <ul id="card-stars"></ul>
+    <p id="card-info"></p>
+    <div class="row"><button id="b-card-back" class="btn">Back</button><button id="b-start" class="btn pri">Start</button></div>
+  </div></section>
+
+  <section id="pause" class="overlay hide"><div class="panel">
+    <h2>Paused</h2>
+    <p id="pause-goal"></p>
+    <button id="b-resume" class="btn pri">Carry on</button>
+    <button id="b-retry-p" class="btn">Start again</button>
+    <button id="b-quit" class="btn">Level map</button>
+    <div class="row"><button id="b-sound-p" class="round" aria-label="Sound"></button><button id="b-full-p" class="round" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  </div></section>
+
+  <section id="settings" class="overlay hide"><div class="panel">
+    <h2>Settings</h2>
+    <label class="opt"><span>Sound and music</span><button id="t-sound" class="toggle" role="switch"></button></label>
+    <label class="opt"><span>Rival Nibbles<small>Computer-run. Off gives a calm solo town.</small></span><button id="t-rivals" class="toggle" role="switch"></button></label>
+    <button id="b-set-close" class="btn pri">Done</button>
+  </div></section>
+
+  <section id="tally" class="hide">
+    <h2 id="tally-title">The haul</h2>
+    <div id="tally-list"></div>
+    <div id="tally-total"></div>
+    <small id="tally-skip">Tap to skip</small>
+  </section>
+
+  <section id="result" class="overlay hide"><div class="panel">
+    <div class="card-top"><div id="nib-result" class="nib small"></div><div><small id="res-level"></small><h2 id="res-title"></h2></div></div>
+    <div id="res-stars"></div>
+    <p id="res-goal"></p>
+    <div id="res-score"><div><small>Score</small><b id="res-s"></b></div><div><small>Best</small><b id="res-b"></b></div><div><small>Swallowed</small><b id="res-n"></b></div></div>
+    <div class="row"><button id="b-res-map" class="btn">Map</button><button id="b-res-retry" class="btn">Retry</button><button id="b-res-next" class="btn pri">Next</button></div>
+  </div></section>
+</div>
+<script type="module" src="js/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('../sw.js').catch(function () {});
+  /* A first visit straight to this page loads its files before the arcade's worker is in charge, so they would not
+     be saved for offline play. Once the worker has the page, ask for each file again: the worker saves what it
+     fetches. The models are asked for from models.json, so the list cannot fall behind the model set. */
+  var FILES = ['./', 'css/ui.css', 'js/main.js', 'js/game.js', 'js/world.js', 'js/levels.js', 'js/ui.js', 'js/audio.js',
+               'vendor/three.module.js', 'vendor/GLTFLoader.js', 'vendor/BufferGeometryUtils.js', 'models/models.json'];
+  var kept = false;
+  var keep = function () {
+    if (kept || !navigator.serviceWorker.controller) return;
+    kept = true;
+    FILES.forEach(function (f) { try { fetch(f).catch(function () {}); } catch (e) { /* no fetch */ } });
+    try {
+      fetch('models/models.json').then(function (r) { return r.json(); }).then(function (j) {
+        Object.keys(j.models || {}).forEach(function (k) { var f = j.models[k] && j.models[k].file; if (typeof f === 'string') fetch('models/' + f).catch(function () {}); });
+      }).catch(function () {});
+    } catch (e) { /* no fetch */ }
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', keep);
+  navigator.serviceWorker.ready.then(keep).catch(function () {});
+}
+</script>
+</body>
+</html>
