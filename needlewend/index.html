@@ -21,9 +21,9 @@
 
 <div id="game">
   <div id="top">
-    <button class="ib" id="bmenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    <span class="hsp" aria-hidden="true"></span>
     <div id="ttl"><b id="lvl">Quilt 1</b><span id="sub"></span></div>
-    <button class="ib" id="bsnd" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <button class="ib" id="bmenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
   </div>
   <div id="mid"></div>
   <div id="legend"></div>
@@ -66,7 +66,6 @@
       <button class="lnk" id="hsnd">Sound on</button>
       <button class="lnk" id="fs">Full screen</button>
     </div>
-    <a id="back" href="../">&larr; Offline Arcade</a>
     <div id="note"></div>
   </div>
 </div>
@@ -77,8 +76,6 @@
   <button class="btn" id="mlist">All quilts</button>
   <button class="btn" id="mhow">How to play</button>
   <div class="row"><button class="btn" id="msnd">Sound on</button><button class="btn" id="mvib">Buzz on</button></div>
-  <button class="btn quiet" id="mhome">Front page</button>
-  <a href="../">&larr; Offline Arcade</a>
 </div></div>
 
 <div class="ov" id="how"><div class="card wide">
@@ -105,13 +102,15 @@
 </div></div>
 
 <div id="levels">
-  <div id="lhead"><button class="ib" id="lback" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>All quilts</h2><span id="lcount"></span></div>
+  <div id="lhead"><span class="hsp" aria-hidden="true"></span><h2>All quilts</h2><span id="lcount"></span></div>
   <div id="lscroll"><div id="lgrid"></div></div>
 </div>
 <canvas id="fxc" aria-hidden="true"></canvas>
 
 <script>window.ARCADE_SAVES={game:'needlewend',prefixes:['needlewend.save.v1'],accent:'#2e2a6b',label:function(g){try{var o=JSON.parse(g('needlewend.save.v1')||'null');return o?('Quilt '+((o.done||0)+1)):''}catch(e){return ''}}}</script>
 <script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){return !!(window.__nwBack&&window.__nwBack())}}</script>
+<script src="../shared/home.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/game.js"></script>
 </body>
