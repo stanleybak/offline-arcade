@@ -6,9 +6,11 @@
 //   start    the knot patch where the line must begin, or -1 for any patch
 //   end      the button patch where the line must finish, or -1
 //   wr[c], wd[c]  1 if a piped seam closes the edge between c and its right / lower neighbour
+//   rib[c]   0, or 1 / 2 for a corduroy patch whose ribs run up-down / across: the line may only pass along the ribs
 //   sol      one full solution (cell indices; a crossover appears twice), kept for hints
 // Levels come from the level number alone, with whole-number arithmetic, so every device builds the same ones.
-(function (root) {
+// The whole file is one function so that the hint search can be handed, as text, to a background worker.
+function NWLIB(root) {
   'use strict';
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -34,9 +36,11 @@
     if (x < 0 || y < 0 || x >= w || y >= L.h) return -1;
     const t = y * w + x, ty = L.type[t]; if (!ty || walled(L, h, d)) return -1;
     if (L.type[h] === 2 && stepDir(L, p[n - 2], h) !== d) return -1;            // a crossover is passed straight through
+    if (L.rib[h] && L.rib[h] - 1 !== (d & 1)) return -1;                         // corduroy is left along its ribs
     if (ty === 1) {
       if (st.cnt[t]) return -1;
       if (L.way[t] >= 0 && L.way[t] !== d) return -1;
+      if (L.rib[t] && L.rib[t] - 1 !== (d & 1)) return -1;                       // and entered along them
       if (L.pin[t] && L.pin[t] !== st.pins + 1) return -1;
       if (t === L.end && st.left !== 1) return -1;                               // the button is sewn on last
       return t;
@@ -47,6 +51,7 @@
     const u = y2 * w + x2;
     if (L.type[u] !== 1 || st.cnt[u] || walled(L, t, d)) return -1;
     if (L.way[u] >= 0 && L.way[u] !== d) return -1;
+    if (L.rib[u] && L.rib[u] - 1 !== (d & 1)) return -1;
     if (L.pin[u] && L.pin[u] !== st.pins + 1) return -1;
     if (u === L.end && st.left !== 2) return -1;
     return t;
@@ -259,7 +264,7 @@
   }
 
   // ---------------- level plan ----------------
-  const INTRO = { 8: 'knot', 16: 'button', 27: 'chev', 42: 'pins', 58: 'cross', 75: 'seam' };
+  const INTRO = { 8: 'knot', 16: 'button', 27: 'chev', 42: 'pins', 58: 'cross', 75: 'seam', 105: 'cord' };
   const SIZES = [[2, 3, 3], [5, 3, 4], [9, 4, 4], [15, 4, 5], [24, 5, 5], [36, 5, 6], [50, 6, 6], [70, 6, 7], [100, 6, 8], [140, 7, 8], [190, 7, 9], [250, 8, 9], [1e9, 8, 10]];
   function sizeIndex(n) { let i = 0; while (SIZES[i][0] < n) i++; return i; }
   function pickOps(rng, w, h) {
@@ -272,16 +277,16 @@
   }
   function levelSpec(n) {
     n = Math.max(1, Math.floor(n));
-    const seed = hash32(Math.imul(n, 0x9E3779B1) ^ 0x51ed270b), rng = RNG(seed), tw = { knot: 0, button: 0, chev: 0, pins: 0, cross: 0, seam: 0 };
+    const seed = hash32(Math.imul(n, 0x9E3779B1) ^ 0x51ed270b), rng = RNG(seed), tw = { knot: 0, button: 0, chev: 0, pins: 0, cross: 0, seam: 0, cord: 0 }, pos = (n - 1) % 10 + 1;
     let w, h, ops = null, intro = INTRO[n] || '', easy = n <= 3 || !!intro;
     if (n === 1) { w = 3; h = 3; ops = ['ring3']; }
     else if (n === 2) { w = 3; h = 3; ops = ['corner']; }
     else if (n === 3) { w = 3; h = 3; ops = []; }
-    else if (intro) { w = 4; h = intro === 'cross' ? 5 : 4; ops = intro === 'cross' ? [] : ['corner']; tw[intro] = intro === 'chev' ? 2 : intro === 'pins' || intro === 'seam' ? 3 : 1; }
+    else if (intro) { w = 4; h = intro === 'cross' ? 5 : 4; ops = intro === 'cross' ? [] : ['corner']; tw[intro] = intro === 'chev' || intro === 'cord' ? 2 : intro === 'pins' || intro === 'seam' ? 3 : 1; }
     else {
-      let si = sizeIndex(n); if (si > 3 && rng() < .22) si -= 1 + rng.int(2);            // a smaller one now and then
+      let si = sizeIndex(n); if (si > 3 && pos <= 2) si -= 3 - pos;                        // each ten starts small and builds to a showpiece
       w = SIZES[si][1]; h = SIZES[si][2];
-      if (w >= 5 && w < 8 && h - w >= 2 && rng() < .3) { w++; h--; }
+      if (w >= 5 && w < 8 && h - w >= 2 && pos < 10 && rng() < .3) { w++; h--; }
       ops = pickOps(rng, w, h);
       const A = w * h, on = k => n > +Object.keys(INTRO).find(q => INTRO[q] === k);
       const up = Math.max(0, Math.min(.16, (n - 100) / 900));                              // twists come a little more often as the numbers climb
@@ -291,30 +296,34 @@
       if (on('pins') && rng() < (n === 43 ? 1 : .28 + up)) tw.pins = 2 + rng.int(A >= 36 ? 3 : 2);
       if (on('cross') && rng() < (n === 59 ? 1 : .26 + up)) tw.cross = 1 + (A >= 40 && rng() < .5 ? 1 : 0);
       if (on('seam') && rng() < (n === 76 ? 1 : .34 + up)) tw.seam = 2 + rng.int(A >= 40 ? 5 : 3);
-      for (let k = ['chev', 'pins', 'cross', 'seam'].filter(q => tw[q]); k.length > 2;) { const q = rng.pick(k); tw[q] = 0; k.splice(k.indexOf(q), 1); }   // never more than two of these at once
+      if (on('cord') && rng() < (n === 106 ? 1 : .3 + up)) tw.cord = 2 + rng.int(A >= 40 ? 4 : 2);
+      if (pos === 10 && n >= 30 && !tw.knot && !tw.button) tw[rng() < .5 ? 'knot' : 'button'] = 1;
+      for (let k = ['chev', 'pins', 'cross', 'seam', 'cord'].filter(q => tw[q]); k.length > 2;) { const q = rng.pick(k); tw[q] = 0; k.splice(k.indexOf(q), 1); }   // never more than two of these at once
     }
-    return { n, seed, w, h, ops, tw, intro, easy, grade: n };
+    return { n, seed, w, h, ops, tw, intro, easy, grade: n, pos };
   }
   function ymdOf(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
   function dailySpec(ymd) {
-    const seed = hash32(Math.imul(ymd, 0x2545F491) ^ 0x1b873593), rng = RNG(seed), tw = { knot: 0, button: 0, chev: 0, pins: 0, cross: 0, seam: 0 };
+    const seed = hash32(Math.imul(ymd, 0x2545F491) ^ 0x1b873593), rng = RNG(seed), tw = { knot: 0, button: 0, chev: 0, pins: 0, cross: 0, seam: 0, cord: 0 };
     const [w, h] = rng.pick([[6, 6], [6, 7], [5, 7], [6, 7], [6, 8], [7, 7]]), ops = pickOps(rng, w, h);
     if (rng() < .45) tw.knot = 1; if (rng() < .4) tw.button = 1;
     const k = rng.int(5); if (k === 0) tw.chev = 2 + rng.int(3); else if (k === 1) tw.pins = 2 + rng.int(3); else if (k === 2) tw.cross = 1 + rng.int(2); else if (k === 3) tw.seam = 3 + rng.int(3);
-    if (k !== 3 && rng() < .3) tw.seam = 2 + rng.int(3);
-    return { n: 0, ymd, seed, w, h, ops, tw, intro: '', easy: false, grade: 120 };
+    if (k !== 3 && rng() < .3) tw.seam = 2 + rng.int(3); else if (rng() < .3) tw.cord = 2 + rng.int(3);
+    return { n: 0, ymd, seed, w, h, ops, tw, intro: '', easy: false, grade: 120, pos: 7 };
   }
 
   // ---------------- building a level from its plan ----------------
   function makeLevel(spec, w, h, built, rng) {
-    const N = w * h, sol = built.sol, type = built.type, way = new Int8Array(N).fill(-1), pin = new Uint8Array(N), wr = new Uint8Array(N), wd = new Uint8Array(N), tw = spec.tw;
-    const L = { n: spec.n, ymd: spec.ymd || 0, w, h, type, way, pin, wr, wd, start: tw.knot ? sol[0] : -1, end: tw.button ? sol[sol.length - 1] : -1, sol, total: sol.length, tw: [], intro: spec.intro, seed: spec.seed, cells: 0 };
+    const N = w * h, sol = built.sol, type = built.type, way = new Int8Array(N).fill(-1), pin = new Uint8Array(N), wr = new Uint8Array(N), wd = new Uint8Array(N), rib = new Uint8Array(N), tw = spec.tw;
+    const L = { n: spec.n, ymd: spec.ymd || 0, w, h, type, way, pin, wr, wd, rib, start: tw.knot ? sol[0] : -1, end: tw.button ? sol[sol.length - 1] : -1, sol, total: sol.length, tw: [], intro: spec.intro, seed: spec.seed, cells: 0 };
     for (let c = 0; c < N; c++) if (type[c]) L.cells++;
     const plain = []; for (let i = 1; i < sol.length - 1; i++) if (type[sol[i]] === 1) plain.push(i);
     rng.shuffle(plain);
     let nChev = Math.min(tw.chev, plain.length >> 2), nPin = Math.min(tw.pins, plain.length >> 2);
     const chev = plain.splice(0, nChev); for (const i of chev) way[sol[i]] = stepDir(L, sol[i - 1], sol[i]);
     if (nPin >= 2) { const ps = plain.splice(0, nPin).sort((a, b) => a - b); ps.forEach((i, k) => { pin[sol[i]] = k + 1; }); } else nPin = 0;
+    let nCord = 0;                                              // corduroy goes where the stored line runs straight through a plain patch
+    if (tw.cord) for (let k = 0; k < plain.length && nCord < tw.cord; k++) { const i = plain[k]; if (sol[i] - sol[i - 1] === sol[i + 1] - sol[i]) { rib[sol[i]] = (stepDir(L, sol[i - 1], sol[i]) & 1) + 1; nCord++; } }
     let nSeam = 0;
     if (tw.seam) {                                              // piped seams go on edges the stored line does not cross, and never beside a crossover
       const used = new Set(), key = (a, b) => Math.min(a, b) * N + Math.max(a, b), edges = [];
@@ -323,7 +332,7 @@
       rng.shuffle(edges);
       for (const [c, v] of edges.slice(0, tw.seam)) { (v ? wd : wr)[c] = 1; nSeam++; }
     }
-    if (L.start >= 0) L.tw.push('knot'); if (L.end >= 0) L.tw.push('button'); if (nChev) L.tw.push('chev'); if (nPin) L.tw.push('pins'); if (built.nBr) L.tw.push('cross'); if (nSeam) L.tw.push('seam');
+    if (L.start >= 0) L.tw.push('knot'); if (L.end >= 0) L.tw.push('button'); if (nChev) L.tw.push('chev'); if (nPin) L.tw.push('pins'); if (built.nBr) L.tw.push('cross'); if (nSeam) L.tw.push('seam'); if (nCord) L.tw.push('cord');
     L.nPins = nPin;
     return L;
   }
@@ -356,50 +365,59 @@
     const w = L.w, h = L.h; let x0 = w, x1 = -1, y0 = h, y1 = -1;
     for (let c = 0; c < w * h; c++) if (L.type[c]) { const x = c % w, y = c / w | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const nw = x1 - x0 + 1, nh = y1 - y0 + 1; if (nw === w && nh === h) return L;
-    const M = nw * nh, map = c => ((c / w | 0) - y0) * nw + c % w - x0, type = new Uint8Array(M), way = new Int8Array(M).fill(-1), pin = new Uint8Array(M), wr = new Uint8Array(M), wd = new Uint8Array(M);
-    for (let c = 0; c < w * h; c++) if (L.type[c]) { const k = map(c); type[k] = L.type[c]; way[k] = L.way[c]; pin[k] = L.pin[c]; wr[k] = L.wr[c]; wd[k] = L.wd[c]; }
+    const M = nw * nh, map = c => ((c / w | 0) - y0) * nw + c % w - x0, type = new Uint8Array(M), way = new Int8Array(M).fill(-1), pin = new Uint8Array(M), wr = new Uint8Array(M), wd = new Uint8Array(M), rib = new Uint8Array(M);
+    for (let c = 0; c < w * h; c++) if (L.type[c]) { const k = map(c); type[k] = L.type[c]; way[k] = L.way[c]; pin[k] = L.pin[c]; wr[k] = L.wr[c]; wd[k] = L.wd[c]; rib[k] = L.rib[c]; }
     L.sol = L.sol.map(map); if (L.start >= 0) L.start = map(L.start); if (L.end >= 0) L.end = map(L.end);
-    L.w = nw; L.h = nh; L.type = type; L.way = way; L.pin = pin; L.wr = wr; L.wd = wd; return L;
+    L.w = nw; L.h = nh; L.type = type; L.way = way; L.pin = pin; L.wr = wr; L.wd = wd; L.rib = rib; return L;
   }
   function fallback(spec) {                                    // always works: a simple back-and-forth strip with one corner off
     const w = spec.w, h = spec.h, type = new Uint8Array(w * h).fill(1), sol = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sol.push(y * w + (y & 1 ? w - 1 - x : x));
     type[sol.pop()] = 0;
-    const L = makeLevel({ n: spec.n, ymd: spec.ymd, seed: spec.seed, intro: '', tw: { knot: 1, button: 0, chev: 0, pins: 0, cross: 0, seam: 0 } }, w, h, { type, sol, nBr: 0 }, RNG(spec.seed));
+    const L = makeLevel({ n: spec.n, ymd: spec.ymd, seed: spec.seed, intro: '', tw: { knot: 1, button: 0, chev: 0, pins: 0, cross: 0, seam: 0, cord: 0 } }, w, h, { type, sol, nBr: 0 }, RNG(spec.seed));
     L.fallback = true; L.m = measure(L); return crop(L);
   }
-  const needTrapsFor = (g, total) => Math.min(1 + Math.floor(g / 16), 16, Math.max(1, total >> 2));   // wrong turns that are not obvious: more of them as the numbers climb
-  const TRIES = 14, SAFETY_MS = 4000;                          // the count decides; the clock is only a guard against a hang
-  function genLevel(spec) {
-    const t0 = now(), w = spec.w, h = spec.h; let best = null, bestScore = -1, tries = 0;
-    for (let a = 0; a < TRIES; a++) {
-      if (now() - t0 > SAFETY_MS) break;
-      tries++;
-      const rng = RNG(hash32(spec.seed + Math.imul(a + 1, 0x632BE5AB)));
-      const ops = a < 9 ? spec.ops : pickOps(rng, w, h);       // a shape that keeps failing is swapped for another
-      const mk = makeMask(rng, w, h, ops);
-      if (mk.n < Math.max(6, Math.ceil(w * h * .6))) continue;
-      const built = buildWalk(rng, w, h, mk.m, spec.tw.cross);
-      if (!built) continue;
-      const L = makeLevel(spec, w, h, built, rng);
-      if (spec.tw.cross && !built.nBr) continue;
-      if (!replayOk(L)) continue;
-      crop(L);
-      const m = measure(L); L.m = m;
-      const g = spec.grade || 0, plainBox = L.cells === L.w * L.h && !spec.easy && g > 12;
-      const needDec = spec.easy ? 0 : Math.max(2, Math.round(L.total / 7)), okTurns = spec.easy || (m.turnRatio >= .3 && m.maxRun <= Math.max(4, Math.max(w, h) - 1));
-      const needTraps = spec.easy || g < 6 ? 0 : needTrapsFor(g, L.total);
-      const score = Math.min(m.traps, needTraps + 3) * 5 + m.dec * .25 + m.turnRatio * 4 + (okTurns ? 100 : 0) - (plainBox ? 60 : 0);
-      if (score > bestScore) { best = L; bestScore = score; }
-      if (m.dec >= needDec && okTurns && m.traps >= needTraps && !plainBox) break;
+  // Wrong turns that are not obvious: more of them as the numbers climb, and within each ten from a gentle first quilt to a showpiece.
+  const needTrapsFor = (g, total, pos) => Math.max(1, Math.min(Math.round(Math.min(1 + Math.floor(g / 16), 16) * (pos === 10 ? 1.25 : .5 + .055 * (pos || 9))), total >> 2));
+  // One numbered try at a level: a shape, a walk over it, the twists. Null if the walk failed.
+  function attempt(spec, a) {
+    const w = spec.w, h = spec.h, rng = RNG(hash32(spec.seed + Math.imul(a + 1, 0x632BE5AB)));
+    const ops = a < 9 ? spec.ops : pickOps(rng, w, h);         // a shape that keeps failing is swapped for another
+    const mk = makeMask(rng, w, h, ops);
+    if (mk.n < Math.max(6, Math.ceil(w * h * .6))) return null;
+    const built = buildWalk(rng, w, h, mk.m, spec.tw.cross);
+    if (!built || (spec.tw.cross && !built.nBr)) return null;
+    const L = makeLevel(spec, w, h, built, rng);
+    if ((spec.intro && !L.tw.includes(spec.intro)) || !replayOk(L)) return null;
+    return crop(L);
+  }
+  // Looks at tries 0..pool-1 and says which to keep: the one whose count of traps is nearest above the target, or failing that the most.
+  // Only counts decide, never the clock, so every device chooses the same.
+  function choose(spec, pool) {
+    let best = null, bestKey = -1e9;
+    for (let a = 0; a < pool; a++) {
+      const L = attempt(spec, a); if (!L) continue;
+      const m = measure(L), g = spec.grade || 0, plainBox = L.cells === L.w * L.h && !spec.easy && g > 12;
+      const okTurns = spec.easy || (m.turnRatio >= .3 && m.maxRun <= Math.max(4, Math.max(spec.w, spec.h) - 1)), okDec = spec.easy || m.dec >= Math.max(2, Math.round(L.total / 7));
+      const need = spec.easy || g < 6 ? 0 : needTrapsFor(g, L.total, spec.pos), met = m.traps >= need;
+      const key = (okTurns && okDec && !plainBox ? 1000 : 0) + (met ? 500 - Math.min(m.traps - need, 400) : m.traps * 5 - need * 5) + m.turnRatio * 2 + Math.min(m.dec, 40) * .02;
+      if (key > bestKey) { bestKey = key; best = { a, L, m, need, met }; }
+      if (pool <= 14 && met && okTurns && okDec && !plainBox && m.traps <= need + 2) break;
     }
-    if (!best) best = fallback(spec);
-    best.tries = tries;
     return best;
+  }
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  // Which try to keep for quilts 1 to TABLE.length, found ahead of time from 64 tries each by dev/table.js. One letter per quilt.
+  const TABLE = 'T/fQDSWvUb/488cJVXuOIjf0xa4rPYKpcRn1ceJumEPsyNenXMpb1LYrF8hMK+lfsM7U3SlBc2o7sgO2z4qtS2kdaWmbnVTJVdZfoZQPbXbSMChyx3cMYi0LhzvlzMkw8gtfuymCpaKbsXuOcL1zrI0j3fJry8GgMoVw8041/EnskqMutBqWu5i8PT693kbkBWAosPQOatu4P2RxK7nrvuKoC0NpYm6/0xUMLt95VbCr0ie6lusa5smXVL60DDpdV7rLSZIX6FLBzlSlc3ThW/QSmrLPMNttVkPBlGMTnGw0Ukckp/d4at/H2338ZIVw1OHIHvcapTJv8xzX/1FlyrEF9dY0ZibsqN4P7kQP+OtVxbOpRIQ333l0gjc9CwqnmKwkuYtMoaZWVG7BTkr1l99twbMNusDm3WziQ7TEsNRac5/Yea4XNItkzjJg4Ttsx21wjGCONbVA8oOHjKEUwuMLeMcdTdSZleDAin1C4bJnFU7fX1V6ivSoTdvm/Zr4hqr8I6EAF5E3GwyrcFWscVCNz4Ij2oqFKt9jC6FN0AH9SyVOrPtvZdFzhzkOSfpR+N1WlUcymFpt9K4bUlGuAALlMO4zIVdqZiDWJWDg6Yb9ZhmsAbDWG6SGxp6Yddov3J/drNY5QWPvX3wDfjlebXbXtF9l2zwq+ckP8MNk9WfCX6FxLz425+kgmjshSfY2cbSG5mF4G50CUIq6uy5ME1WXbtDOePqW/xaR7B9hcKOMenLK8WYS1UXqyIJIE8gt2OY1fkuRGo26BhJeRLt0aH2+S011bwnFJqVeZ9z9EKskX1zJrbai+tK16XkVBQafSDA9BtDj95D+PUU/Q/B/WM+TfJvFE6azH6wysnGx5qimAJ+YPXGRYoIknz3/TyUMtjYEcWqltpYJSg7iqv5Au/Be2AMyFNmVOVj4zezWfzb22XkM24P8up0OFrkBcev0JV5MLne1FUIGFeG+n5XH6jLmV6GaRhXIde1Co9jn';
+  function genLevel(spec) {
+    if (spec.n >= 1 && spec.n <= TABLE.length && !spec.live) { const L = attempt(spec, B64.indexOf(TABLE[spec.n - 1])); if (L) { L.tries = 1; return L; } }
+    const c = choose(spec, 14); if (!c) return fallback(spec);
+    c.L.m = c.m; c.L.tries = c.a + 1; return c.L;
   }
   const cache = new Map();
   function level(n) { if (!cache.has(n)) { if (cache.size > 40) cache.clear(); cache.set(n, genLevel(levelSpec(n))); } return cache.get(n); }
   function daily(ymd) { const k = 'd' + ymd; if (!cache.has(k)) cache.set(k, genLevel(dailySpec(ymd))); return cache.get(k); }
 
-  root.NW = { DX, DY, RNG, hash32, newState, stateFrom, stepDir, canStart, target, push, pop, moves, feasible, solve, hint, levelSpec, dailySpec, genLevel, level, daily, ymdOf, measure, replayOk, INTRO, fallback, walled, needTrapsFor };
-})(typeof window !== 'undefined' ? window : globalThis);
+  root.NW = { DX, DY, RNG, hash32, newState, stateFrom, stepDir, canStart, target, push, pop, moves, feasible, solve, hint, levelSpec, dailySpec, genLevel, level, daily, ymdOf, measure, replayOk, INTRO, fallback, walled, needTrapsFor, attempt, choose, B64, tableSize: TABLE.length };
+}
+NWLIB(typeof window !== 'undefined' ? window : self);

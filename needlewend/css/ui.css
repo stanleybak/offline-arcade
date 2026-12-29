@@ -6,7 +6,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--linen);color:var
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
 body{position:fixed;left:0;top:0;width:100%;height:var(--vh,100dvh)}
 #bgc,#c,#fxc{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
-#bgc{pointer-events:none}#fxc{z-index:8;pointer-events:none}
+#bgc{pointer-events:none}#fxc{pointer-events:none}#fxc.top{z-index:8}
+#tint{position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:multiply;background-color:#fff;transition:background-color 1.6s}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;padding:0;background:none}
 svg{display:block}
 h2{font-family:var(--serif);font-weight:700;margin:0}
@@ -58,7 +59,7 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
 .seal.on svg{color:#fff8ea;background:var(--thr);border:2px solid var(--thr);box-shadow:0 0 0 2px #fff8ea inset,0 3px 0 var(--thrd),0 6px 10px rgba(40,22,30,.25);animation:stamp .4s cubic-bezier(.2,1.6,.4,1) backwards}
 @keyframes stamp{from{transform:scale(2.4) rotate(-18deg);opacity:0}}
 #legend{transition:opacity .3s}#game.won #legend{opacity:0}
-#ptxt{display:block;font-family:var(--serif);font-size:25px;text-shadow:0 1px 0 rgba(255,255,255,.6);font-weight:700;white-space:nowrap}
+#ptxt{display:block;font-family:var(--serif);font-size:29px;color:#2a1c29;text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 14px rgba(255,250,236,.9);font-weight:700;white-space:nowrap}
 #game.won #brestart,#game.won #bhint,#game.won #left{opacity:0;pointer-events:none}
 #game.won #done{display:flex;animation:rise .5s cubic-bezier(.2,1.35,.4,1)}
 #done .btn{width:auto;margin:0;min-height:56px;padding:6px 16px 6px 22px;font-size:19px}
@@ -68,11 +69,16 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
   background:rgba(59,43,58,.92);color:#fff6e3;font-size:14.5px;font-weight:700;padding:9px 16px;border-radius:17px;max-width:min(92%,420px);width:max-content;line-height:1.3;text-align:center;
   transition:opacity .3s,transform .35s cubic-bezier(.2,1.5,.4,1);box-shadow:0 6px 16px rgba(40,25,30,.3)}
 #tip.show{opacity:1;transform:translate(-50%,0)}
-#undo{position:absolute;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom) + 112px);transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:7px;
-  background:var(--ink);color:#fff6e3;font-size:15px;font-weight:800;padding:9px 18px 9px 13px;border-radius:22px;box-shadow:0 4px 0 #1f141e,0 9px 16px rgba(40,25,30,.3);transition:opacity .25s,transform .3s cubic-bezier(.2,1.5,.4,1)}
+#undo{position:absolute;z-index:3;left:50%;top:calc(50% - 4px);transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;display:flex;align-items:center;gap:7px;
+  background:var(--ink);color:#fff6e3;font-size:16px;font-weight:800;padding:11px 20px 11px 14px;border-radius:24px;box-shadow:0 4px 0 #1f141e,0 9px 16px rgba(40,25,30,.3);transition:opacity .2s,transform .3s cubic-bezier(.2,1.5,.4,1)}
 #undo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-#undo.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#undo:active{transform:translate(-50%,3px);box-shadow:0 1px 0 #1f141e}
+#game #undo.show{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+#undo:active{filter:brightness(1.3)}
+#bot.undo #left{opacity:0}
+#bhint.busy svg{animation:think .7s linear infinite}
+@keyframes think{50%{transform:translateY(-3px) rotate(-8deg)}}
+#game.measure #done{display:flex;visibility:hidden;animation:none}
+#game.winning #legend{opacity:0}
 
 /* ---------- buttons, cards ---------- */
 .btn{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;border-radius:17px;font-size:17px;font-weight:800;letter-spacing:.01em;color:var(--ink);
@@ -101,8 +107,10 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
 .card p{margin:5px 0;font-size:15.5px;font-weight:600;color:var(--ink2);line-height:1.35}
 .card p.over{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--thr);margin-bottom:2px}
 .card a{display:inline-block;margin-top:12px;font-size:14px;font-weight:700;color:var(--ink2);text-decoration:none;padding:6px 10px}
-#introic{width:162px;height:162px;margin:-4px auto 4px;display:block}
-#howlist{text-align:left;margin:8px 2px 2px}
+#introic{width:100%;height:auto;margin:-6px auto 2px;display:block}
+#how .card{display:flex;flex-direction:column;overflow:hidden}
+#howlist{text-align:left;margin:8px 2px 2px;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-mask:linear-gradient(#000 calc(100% - 22px),transparent);mask:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:14px}
+#how .card .btn{flex:none;margin-top:4px}
 #howlist .hw{display:flex;align-items:center;gap:11px;padding:5px 0;font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.3}
 #howlist .hw img{width:44px;height:44px;flex:none}
 #howlist .hw b{font-weight:800}
@@ -122,9 +130,8 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
 @keyframes tailin{from{transform:scaleY(.1);opacity:0}}
 #fetetxt{text-align:left}#fetetxt h2{margin:0}#fetesub{margin:2px 0 0}
 #minis,#fetep,#bundle,#feteok{grid-column:1/3}
-#minis{position:relative;display:flex;justify-content:space-between;align-items:center;margin:8px 2px 4px;padding:5px 4px;border-radius:12px;background:rgba(120,95,70,.1)}
-#minis::before{content:"";position:absolute;left:8px;right:8px;top:50%;border-top:2px dashed var(--thr);opacity:.55}
-#minis canvas{position:relative;width:9%;height:auto;aspect-ratio:1;animation:lgin .45s backwards cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 2px 0 rgba(40,22,30,.25))}
+#minis{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px 6px;margin:8px 0 4px;padding:8px;border-radius:14px;background:rgba(120,95,70,.12);box-shadow:inset 0 1px 3px rgba(60,40,30,.2)}
+#minis canvas{position:relative;width:100%;max-width:64px;margin:0 auto;height:auto;aspect-ratio:1;animation:lgin .45s backwards cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 2px 1px rgba(40,22,30,.3))}
 #fetep{margin:4px 0 0;text-align:center}
 #bundle{position:relative;height:78px;margin:6px 0 0}
 #bundle img{position:absolute;left:50%;top:10px;width:60px;height:60px;margin-left:-30px;transition:transform .8s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 3px 0 rgba(40,22,30,.25))}
@@ -146,9 +153,9 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
 #logo path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 #logo .lab{fill:#fbf4e2;stroke:none}#logo .labsh{fill:rgba(60,40,30,.25);stroke:none}
 #logo .labst{stroke:rgba(150,120,85,.6);stroke-width:2;stroke-dasharray:7 5}
-#logo .un{stroke:var(--thrd);stroke-width:10.5}#logo .mn{stroke:var(--thr);stroke-width:9.5}
-#logo .ply{stroke:var(--thr2);stroke-width:6.5;stroke-dasharray:1.6 3.6;stroke-linecap:butt;opacity:.75}
-#logo .hl{stroke:rgba(255,255,255,.35);stroke-width:1.6}
+#logo .un{stroke:var(--thrd);stroke-width:7.6}#logo .mn{stroke:var(--thr);stroke-width:6.6}
+#logo .ply{stroke:var(--thr2);stroke-width:4.4;stroke-dasharray:1.2 2.7;stroke-linecap:butt;opacity:.8}
+#logo .hl{stroke:rgba(255,255,255,.35);stroke-width:1.1}#logo .kn{fill:var(--thr);stroke:var(--thrd);stroke-width:1.5}
 #logo .sw{stroke:var(--thr);stroke-width:4;stroke-dasharray:11 7;animation:sew 30s linear infinite}
 @keyframes sew{to{stroke-dashoffset:-360}}
 #logo .nd{fill:#e9edf2;stroke:#5f6672;stroke-width:1.2}#logo .eye{fill:#4a505c;stroke:none}
@@ -216,13 +223,13 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
   #nleft{font-size:42px}
   #done{top:0;justify-content:center;padding:8px 10px 8px 4px;gap:9px}
   #ptxt{white-space:normal;font-size:19px;text-align:center;line-height:1.1}
-  #seals{gap:5px}.seal{width:44px}.seal svg{width:34px;height:34px;padding:6px}.seal i{font-size:8.5px;white-space:normal;text-align:center;line-height:1.05;letter-spacing:0}
+  #seals{gap:6px}.seal svg{width:36px;height:36px;padding:7px}
   #dbtns{flex-direction:column-reverse;gap:9px}#bnext{flex:none}
   #done .btn{width:100%;padding:6px 8px 6px 12px;font-size:17px;min-height:48px}#done .tb{height:46px}
   #tip{left:calc(env(safe-area-inset-left) + 10px);top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);width:150px;max-width:150px;transform:translate(0,10px);font-size:12.5px;padding:8px 10px;text-align:left}
   #tip.show{transform:none}
-  #undo{left:auto;right:calc(env(safe-area-inset-right) + 168px);bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translate(0,16px)}#undo.show{transform:none}#undo:active{transform:translateY(3px)}
-  #fete{align-items:center;justify-content:flex-end}#fete .card{max-width:380px;padding:12px 16px}#fete #rosette{width:70px;height:82px}#bundle{height:66px}#bundle img{width:50px;height:50px;margin-left:-25px}#bundle .band{height:62px}
+  .seal i{display:none}.seal{width:38px}
+  #fete{align-items:center;justify-content:flex-end}#fete .card{max-width:400px;padding:10px 14px}#minis canvas{max-width:38px}#minis{padding:4px;margin:4px 0 2px}#fetep{margin:2px 0 0}#fete .card .btn{min-height:42px;margin-top:6px}#fete #rosette{width:70px;height:82px}#bundle{height:66px}#bundle img{width:50px;height:50px;margin-left:-25px}#bundle .band{height:62px}
   #home{display:none;flex-direction:column;flex-wrap:wrap;align-content:space-between;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 10px)}
   #home.show{display:flex}
   #mark{width:44%;max-width:360px}
@@ -234,7 +241,7 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
   #demo{order:3;width:50%;height:100%;flex:none}
   .grp .cells{grid-template-columns:repeat(10,1fr)}
   .card{padding:16px 18px 14px}.card h2{font-size:23px}
-  #introic{width:96px;height:96px}
+  #intro .card{max-width:560px;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left}#introic{grid-row:1/5;width:190px;margin:0}#intro .card p.over{margin-top:0}
   .card .btn{min-height:46px;margin-top:8px}
   #menu .card{max-width:520px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:start}
   #menu .card h2,#menu .card a,#menu .card .quiet{grid-column:1/3}
@@ -242,7 +249,12 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
   #how .card{max-width:860px}#howlist{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}#howlist .hw{font-size:13.5px}
 }
 @media(max-height:700px) and (orientation:portrait){#bot{min-height:80px;padding-bottom:8px}.tb{height:58px}#nleft{font-size:38px}}
-@media(max-width:380px){#seals{gap:8px}.seal{width:74px}#undo{bottom:calc(env(safe-area-inset-bottom) + 98px)}}
+@media(max-height:700px) and (orientation:portrait){
+  #done{flex-direction:row;justify-content:center;gap:8px;padding:0 10px 8px}#ptxt{display:none}
+  #seals{gap:5px}.seal{width:auto}.seal i{display:none}.seal svg{width:34px;height:34px;padding:6px}
+  #dbtns{width:auto;flex:1;gap:8px;justify-content:flex-end}#done .btn{min-height:50px;font-size:17px;padding:4px 10px 4px 16px}#done .tb{width:52px;height:50px}
+  #how .card{padding:16px 14px 12px}#howlist .hw{font-size:13px;padding:3px 0;gap:9px}#howlist .hw img{width:36px;height:36px}
+}
 @media(min-width:700px) and (min-height:900px){
   #lvl{font-size:34px}#sub{font-size:15px}.ib{width:56px;height:56px;border-radius:18px}.ib svg{width:29px;height:29px}
   #top{padding:18px 22px 6px}#bot{min-height:126px;padding-bottom:26px;max-width:640px}.tb{width:96px;height:84px;border-radius:22px}.tb i{font-size:14.5px}.tb svg{width:32px;height:32px}
@@ -252,7 +264,7 @@ h2{font-family:var(--serif);font-weight:700;margin:0}
   #howlist .hw{font-size:17.5px;gap:14px;padding:7px 0}#howlist .hw img{width:56px;height:56px}
   .btn{min-height:62px;font-size:20px}.btn.pri{min-height:68px;font-size:23px}.btn.big{min-height:82px;font-size:29px}#hbtns .row .btn{min-height:72px;font-size:19.5px}.btn span em{font-size:14.5px}.btn svg{width:28px;height:28px}
   .lnk{font-size:16.5px;padding:10px 15px}#back{font-size:16px}.card a{font-size:16px}
-  #fete .card{max-width:520px;padding:22px 26px}#rosette{width:120px;height:141px}#bundle{height:96px}#bundle img{width:76px;height:76px;margin-left:-38px}#bundle .band{height:90px}#introic{width:216px;height:216px}
+  #fete .card{max-width:520px;padding:22px 26px}#rosette{width:120px;height:141px}#bundle{height:96px}#bundle img{width:76px;height:76px;margin-left:-38px}#bundle .band{height:90px}
   .seal{width:104px}.seal svg{width:52px;height:52px;padding:10px}.seal i{font-size:13px}#undo{bottom:calc(env(safe-area-inset-bottom) + 150px);font-size:18px}
   #lhead h2{font-size:34px}.grp h3{font-size:24px}.lv{font-size:25px}
   #ptxt{font-size:30px}#done .btn{min-height:70px;font-size:23px;padding-left:30px}#done .tb{width:76px;height:70px}

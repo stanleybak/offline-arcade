@@ -23,14 +23,35 @@
     { name: 'Meadow', mat: '#5a864b', fab: ['#bde297', '#fff2a6', '#f5abc4'], pat: ['sprig', 'gingham', 'dots'], thr: '#3a256e', acc: '#ff4d6d' },
     { name: 'Harbour', mat: '#52647a', fab: ['#8bbce1', '#f6bc72', '#9fd4c6'], pat: ['stripes', 'checks', 'gingham'], thr: '#7a1f1f', acc: '#ffae00' },
     { name: 'Damson', mat: '#684769', fab: ['#d9a0e4', '#f7c974', '#94cbea'], pat: ['dots', 'sprig', 'stripes'], thr: '#3d1247', acc: '#ff7a1a' },
-    { name: 'Midsummer', mat: '#3a8480', fab: ['#66d4c9', '#ffd670', '#ffa487'], pat: ['gingham', 'dots', 'checks'], thr: '#233a7a', acc: '#ff3d5a' }];
+    { name: 'Midsummer', mat: '#3a8480', fab: ['#66d4c9', '#ffd670', '#ffa487'], pat: ['gingham', 'dots', 'checks'], thr: '#233a7a', acc: '#ff3d5a' },
+    // from quilt 101 on: twenty more bundles, with prints the first hundred do not have
+    { name: 'Bramble', mat: '#6b4a5a', fab: ['#cf8fb6', '#9fc9a2', '#f2d08a'], pat: ['leaf', 'plaid', 'plus'], thr: '#2f1f4a', acc: '#ff8a00' },
+    { name: 'Lighthouse', mat: '#3f6f8f', fab: ['#f2a08c', '#9bd0e8', '#f7e3a4'], pat: ['zigzag', 'stripes', 'scallop'], thr: '#5a1420', acc: '#ffd000' },
+    { name: 'Hayloft', mat: '#96763a', fab: ['#f3c766', '#e79a6e', '#b8d6a0'], pat: ['plaid', 'diamond', 'leaf'], thr: '#4a2a10', acc: '#1fa3c8' },
+    { name: 'Frost', mat: '#6f8aa0', fab: ['#bcd7ee', '#d9c8ee', '#f6c9c0'], pat: ['diamond', 'plus', 'scallop'], thr: '#1f3e6e', acc: '#ff5d8f' },
+    { name: 'Tearoom', mat: '#8a5a52', fab: ['#f4b6a6', '#c9dca8', '#f6dfa0'], pat: ['scallop', 'sprig', 'plaid'], thr: '#6a1f2a', acc: '#12a594' },
+    { name: 'Larkspur', mat: '#5d5aa0', fab: ['#a9a6f0', '#f0b6d8', '#bfe6cf'], pat: ['leaf', 'dots', 'zigzag'], thr: '#2a1f6a', acc: '#ffb300' },
+    { name: 'Saltmarsh', mat: '#5a7f72', fab: ['#9ccfbf', '#e9d6a4', '#c7b6dc'], pat: ['zigzag', 'plus', 'checks'], thr: '#134a44', acc: '#ff6b4a' },
+    { name: 'Ember', mat: '#8a4a34', fab: ['#f28a5c', '#f6cf6a', '#d9a0b4'], pat: ['diamond', 'gingham', 'leaf'], thr: '#5a1a0a', acc: '#18b5d0' },
+    { name: 'Willow', mat: '#6a8a56', fab: ['#c4dc98', '#f4e2a2', '#a8d0d8'], pat: ['leaf', 'stripes', 'plus'], thr: '#23401c', acc: '#ff5a7a' },
+    { name: 'Tidepool', mat: '#2f7a8a', fab: ['#7fd6d8', '#f6b89a', '#f4e6a0'], pat: ['scallop', 'dots', 'diamond'], thr: '#0f3a5a', acc: '#ff7a00' },
+    { name: 'Mulberry', mat: '#7a3f6a', fab: ['#e0a0cc', '#f4cf8a', '#a8c8ee'], pat: ['plus', 'zigzag', 'sprig'], thr: '#45113f', acc: '#2ac08a' },
+    { name: 'Pebble', mat: '#77716a', fab: ['#e6b99a', '#a9c6d6', '#d6d08e'], pat: ['plaid', 'scallop', 'dots'], thr: '#3a2f2a', acc: '#ff4f6a' },
+    { name: 'Clementine', mat: '#b56a2a', fab: ['#fbb05a', '#f6e08a', '#9fd8c0'], pat: ['dots', 'leaf', 'diamond'], thr: '#6a2a08', acc: '#2a8fe0' },
+    { name: 'Thistle', mat: '#6a5a8a', fab: ['#c8b0e8', '#a8d8b0', '#f6c0b0'], pat: ['zigzag', 'plaid', 'scallop'], thr: '#3a1f5e', acc: '#ffc21a' },
+    { name: 'Gooseberry', mat: '#5f8a3a', fab: ['#cfe08a', '#f4b8c8', '#f6e6a8'], pat: ['plus', 'checks', 'leaf'], thr: '#2a4a10', acc: '#ff5a3c' },
+    { name: 'Kiln', mat: '#9a5a44', fab: ['#eea888', '#e8d49a', '#a8c8b8'], pat: ['diamond', 'stripes', 'plus'], thr: '#5e2212', acc: '#1aa8a0' },
+    { name: 'Skylark', mat: '#4f84b0', fab: ['#a6d2f6', '#f8dc9a', '#f4aeb8'], pat: ['scallop', 'leaf', 'gingham'], thr: '#1a3f7a', acc: '#ff8f1a' },
+    { name: 'Fernery', mat: '#3f7a5a', fab: ['#98d6a8', '#e6e6a0', '#e8b0d0'], pat: ['leaf', 'zigzag', 'dots'], thr: '#0f4a2a', acc: '#ff4f8a' },
+    { name: 'Sloe', mat: '#4a4a7a', fab: ['#a0a6e6', '#d8b0e0', '#f4d8a0'], pat: ['plaid', 'plus', 'scallop'], thr: '#1f1f55', acc: '#ff9a2a' },
+    { name: 'Harvest', mat: '#a87a2a', fab: ['#f6c85a', '#ee9a6a', '#c8d890'], pat: ['gingham', 'diamond', 'zigzag'], thr: '#5a3208', acc: '#2a9ad8' }];
   COLL.forEach((c, i) => { c.id = i; });
   const collOf = n => COLL[Math.floor((Math.max(1, n) - 1) / 10) % COLL.length];
   const MUSLIN = '#f7efdd';
 
   // ---------- saving ----------
   const KEY = 'needlewend.save.v1', BAK = KEY + '.bak', BAD = KEY + '.bad';
-  function defSave() { return { v: 1, done: 0, snd: true, vib: true, daily: { last: 0, count: 0, streak: 0, best: 0 }, seal: '', prog: null }; }
+  function defSave() { return { v: 1, done: 0, snd: true, vib: true, daily: { last: 0, count: 0, streak: 0, best: 0 }, seal: '', prog: null, owed: 0 }; }
   function cInt(v, a, b, d) { v = Math.floor(+v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }
   // Copies what is usable out of a stored save, field by field, so a partly broken save keeps what it can.
   function sanitize(o) {
@@ -39,6 +60,7 @@
     if (typeof o.snd === 'boolean') s.snd = o.snd; if (typeof o.vib === 'boolean') s.vib = o.vib;
     if (o.daily && typeof o.daily === 'object') { s.daily.last = cInt(o.daily.last, 0, 99991231, 0); s.daily.count = cInt(o.daily.count, 0, 99999, 0); s.daily.streak = cInt(o.daily.streak, 0, 99999, 0); s.daily.best = cInt(o.daily.best, 0, 99999, s.daily.streak); }
     if (typeof o.seal === 'string') s.seal = o.seal.slice(0, s.done).replace(/[^0-3]/g, '0');     // one digit per quilt: 1 no hints, 2 no unpicking
+    s.owed = cInt(o.owed, 0, s.done, 0); if (s.owed % 10) s.owed = 0;                             // a ten-quilt ceremony earned but not yet seen
     const p = o.prog;                                                                              // the line being sewn; checked against the quilt when it is picked up again
     if (p && typeof p === 'object' && (p.m === 'l' || p.m === 'd') && Array.isArray(p.p) && p.p.length && p.p.length <= 200) s.prog = { m: p.m, n: cInt(p.n, 0, 99991231, 0), p: p.p.map(v => cInt(v, 0, 999, 0)), h: cInt(p.h, 0, 9999, 0), u: cInt(p.u, 0, 9999, 0) };
     return s;
@@ -75,7 +97,8 @@
   const SCALE = [0, 2, 4, 7, 9], ROOT = 165;
   // Short lines climb one note a stitch; long ones climb slowly with a little up-and-down figure, so no note is struck twice running.
   function noteFreq(k, total) {
-    const i = total <= 13 ? k - 1 : Math.round((k - 1) * 9 / (total - 1)) + [0, 2, 1, 3][(k - 1) % 4];
+    const fig = [[0, 2, 1, 3], [0, 1, 3, 2], [1, 3, 2, 0], [0, 3, 1, 2]][((k - 1) >> 2) % 4];                    // the figure changes every four stitches, so a long line does not tick like a clock
+    const i = total <= 13 ? k - 1 : Math.round((k - 1) * 9 / (total - 1)) + fig[(k - 1) % 4];
     let f = ROOT * Math.pow(2, (keySemi + 12 * Math.floor(i / 5) + SCALE[i % 5]) / 12); while (f > 1400) f /= 2; return f;
   }
   function pluck(f, vol, when, dur) {
@@ -96,16 +119,21 @@
     src.connect(f); f.connect(f2); f2.connect(g); g.connect(master); src.start(t); src.stop(t + dur + .02);
   }
   const key = s => Math.pow(2, (keySemi + s) / 12);
+  function thud(f0, f1, vol, dur, when) {                           // a soft knock with an octave on top, so small speakers still give it
+    if (!AC || !S.snd) return; const t = AC.currentTime + (when || 0);
+    for (const [m, a, ty] of [[1, 1, 'sine'], [2, .45, 'triangle']]) { const o = AC.createOscillator(), g = AC.createGain(); o.type = ty; o.frequency.setValueAtTime(f0 * m, t); o.frequency.exponentialRampToValueAtTime(f1 * m, t + dur * .8); g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); }
+  }
   const sfx = {
-    stitch(k, total, when) { const f = noteFreq(k, total); pluck(f, .2, when); if (k % 5 === 0) pluck(f / 2, .09, when, .7); noise(.035, when, .03, 2500); },
-    unpick(k, total) { pluck(noteFreq(Math.max(1, k), total), .09, 0, .16); },
-    deny() { if (!AC || !S.snd) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(392, t); o.frequency.exponentialRampToValueAtTime(262, t + .07); g.gain.setValueAtTime(.14, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); o.connect(g); g.connect(master); o.start(t); o.stop(t + .11); noise(.07, 0, .03, 1200, 2500); },
+    // scale: one over the root of the number of stitches sewn at once, so a long run is no louder than a short one
+    stitch(k, total, when, scale) { const f = noteFreq(k, total) * Math.pow(2, (Math.random() - .5) / 100), v = .2 * (scale || 1) * (.82 + Math.random() * .3); pluck(f, v, when); if (k % 5 === 0) pluck(f / 2, v * .45, when, .7); noise(.035 * (scale || 1), when, .03, 2500); },
+    unpick() { noise(.07, 0, .05, 1800, 5200); thud(520, 380, .06, .06); },                                    // a little rip
+    deny() { thud(208, 150, .2, .11); noise(.06, 0, .03, 1200, 2500); },
     snip() { noise(.1, 0, .035, 3800); noise(.12, .07, .045, 3000); },
     soft() { pluck(330 * key(0), .08, 0, .3); pluck(440 * key(0), .08, .09, .4); },
     win(n, dur) { const m = Math.min(n, 13), k = Math.min(n, 10); for (let i = 0; i < k; i++) pluck(noteFreq(1 + Math.round(i * (m - 1) / Math.max(1, k - 1)), m), .11, i * dur / k, .4); pluck(110 * key(0), .22, dur, 1.2); noise(.05, dur - .1, .9, 500, 3500, true);[0, 4, 7, 12].forEach((s, i) => bell(440 * key(s), .15, dur + .05 + i * .07, 1.6)); bell(880 * key(4), .09, dur + .38, 2); },
     stamp(i) { pluck(440 * key([0, 4, 7][i]), .13, 0, .35); noise(.06, 0, .04, 900, 3000); },
     fete() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(330 * key(s), .14, i * .09, 1.8)); [0, 7, 16].forEach(s => bell(660 * key(s), .09, .8, 2.4)); pluck(110 * key(0), .2, 0, 1.4); },
-    tap() { pluck(660, .06, 0, .12); }
+    tap() { thud(760, 520, .07, .05); noise(.035, 0, .015, 2500, 7000); }                                     // a thimble tap, for buttons
   };
   function buzz(p) { if (S.vib && navigator.vibrate && (!G || G.mode !== 'demo') && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(p); } catch (e) { } } }
 
@@ -116,6 +144,12 @@
     else if (pat === 'gingham') { c.fillStyle = rgba('#ffffff', .24); const sp = u * .25, bw = sp * .5; for (let xx = x + sp * .2; xx < x + w; xx += sp) c.fillRect(xx, y, bw, h); for (let yy = y + sp * .2; yy < y + h; yy += sp) c.fillRect(x, yy, w, bw); }
     else if (pat === 'stripes') { c.strokeStyle = hi; c.lineWidth = u * .075; const sp = u * .22; for (let k = -h; k < w + h; k += sp) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); } c.strokeStyle = lo; c.lineWidth = u * .018; for (let k = -h + sp / 2; k < w + h; k += sp) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); } }
     else if (pat === 'checks') { c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(PI / 4); c.fillStyle = rgba('#ffffff', .3); const q = u * .17, n = Math.ceil(w / q) + 2; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if ((i + j) & 1) c.fillRect(i * q, j * q, q, q); c.restore(); }
+    else if (pat === 'zigzag') { c.lineJoin = 'miter'; const sp = u * .2, a = u * .07; for (let k = 0, yy = y + sp * .5; yy < y + h + sp; yy += sp, k++) { c.strokeStyle = k & 1 ? lo : hi; c.lineWidth = u * (k & 1 ? .022 : .05); c.beginPath(); for (let i = 0, xx = x - a; xx < x + w + a * 2; xx += a * 1.6, i++) c.lineTo(xx, yy + (i & 1 ? a : -a)); c.stroke(); } }
+    else if (pat === 'plaid') { const sp = u * .3; for (let k = x + sp * .3; k < x + w; k += sp) { c.fillStyle = rgba('#ffffff', .26); c.fillRect(k, y, u * .09, h); c.fillStyle = lo; c.fillRect(k + u * .13, y, u * .018, h); } for (let k = y + sp * .3; k < y + h; k += sp) { c.fillStyle = rgba('#ffffff', .26); c.fillRect(x, k, w, u * .09); c.fillStyle = lo; c.fillRect(x, k + u * .13, w, u * .018); } }
+    else if (pat === 'scallop') { c.strokeStyle = hi; c.lineWidth = u * .04; const r = u * .11; for (let j = 0, yy = y + r; yy < y + h + r * 2; yy += r * 1.25, j++) for (let xx = x + (j & 1 ? r : 0); xx < x + w + r * 2; xx += r * 2) { c.beginPath(); c.arc(xx, yy, r, PI, TAU); c.stroke(); } }
+    else if (pat === 'leaf') { const sp = u * .27; for (let j = 0, yy = y + sp * .4; yy < y + h + sp; yy += sp * .85, j++) for (let i = 0, xx = x + (j & 1 ? sp * .7 : sp * .2); xx < x + w + sp; xx += sp, i++) { c.save(); c.translate(xx, yy); c.rotate((i + j) & 1 ? .7 : -.7); c.fillStyle = hi; c.beginPath(); c.ellipse(0, 0, u * .075, u * .034, 0, 0, TAU); c.fill(); c.strokeStyle = lo; c.lineWidth = u * .012; c.beginPath(); c.moveTo(-u * .075, 0); c.lineTo(u * .075, 0); c.stroke(); c.restore(); } }
+    else if (pat === 'plus') { c.strokeStyle = hi; c.lineWidth = u * .034; c.lineCap = 'round'; const sp = u * .21, a = u * .042; c.beginPath(); for (let j = 0, yy = y + sp * .5; yy < y + h + sp; yy += sp, j++) for (let xx = x + (j & 1 ? sp : sp * .5); xx < x + w + sp; xx += sp) { c.moveTo(xx - a, yy); c.lineTo(xx + a, yy); c.moveTo(xx, yy - a); c.lineTo(xx, yy + a); } c.stroke(); }
+    else if (pat === 'diamond') { const sp = u * .26, a = sp * .34; for (let j = 0, yy = y + sp * .3; yy < y + h + sp; yy += sp * .5, j++) for (let xx = x + (j & 1 ? sp * .5 : 0); xx < x + w + sp; xx += sp) { c.beginPath(); c.moveTo(xx, yy - a); c.lineTo(xx + a * .7, yy); c.lineTo(xx, yy + a); c.lineTo(xx - a * .7, yy); c.closePath(); c.fillStyle = j & 2 ? rgba('#ffffff', .3) : lo; c.fill(); } }
     else if (pat === 'sprig') {
       const sp = u * .34; for (let j = 0, yy = y + sp * .45; yy < y + h + sp; yy += sp * .8, j++) for (let xx = x + (j & 1 ? sp * .75 : sp * .25); xx < x + w + sp; xx += sp) {
         c.fillStyle = hi; for (let k = 0; k < 5; k++) { const a = k * TAU / 5 - PI / 2; c.beginPath(); c.arc(xx + Math.cos(a) * u * .05, yy + Math.sin(a) * u * .05, u * .038, 0, TAU); c.fill(); }
@@ -132,6 +166,11 @@
     if (pat) drawPattern(c, pat, base, g, g, bw, bh);
     c.globalAlpha = o.muslin ? .07 : .045; c.strokeStyle = '#3a2a20'; c.lineWidth = 1; const wv = Math.max(2.5, px / 30);
     c.beginPath(); for (let yy = g; yy < g + bh; yy += wv) { c.moveTo(g, yy + .5); c.lineTo(g + bw, yy + .5); } for (let xx = g; xx < g + bw; xx += wv) { c.moveTo(xx + .5, g); c.lineTo(xx + .5, g + bh); } c.stroke(); c.globalAlpha = 1;
+    if (o.rib) {                                                     // corduroy: raised ribs, up-down (1) or across (2)
+      const n = 6, st = (o.rib === 1 ? bw : bh) / n; for (let k = 0; k < n; k++) { const a = (o.rib === 1 ? g : g) + k * st;
+        c.fillStyle = o.muslin ? 'rgba(120,92,58,.34)' : rgba(dark(base, .5), .34); if (o.rib === 1) c.fillRect(a + st * .62, g, st * .38, bh); else c.fillRect(g, a + st * .62, bw, st * .38);
+        c.fillStyle = 'rgba(255,255,255,.42)'; if (o.rib === 1) c.fillRect(a + st * .06, g, st * .2, bh); else c.fillRect(g, a + st * .06, bw, st * .2); }
+    }
     if (o.cross) {                                                   // two ribbons woven across: this patch is sewn in both directions
       const m = o.mat, rw = bw * .32, cx = g + bw / 2, cy = g + bh / 2, lw = Math.max(1.2, px * .02), edge = rgba(dark(m, .45), .85);
       c.fillStyle = rgba(dark(m, .12), .62); c.fillRect(g, cy - rw / 2, bw, rw);
@@ -148,18 +187,18 @@
     c.restore();
     rr(c, g + 1, g + 1, bw - 2, bh - 2, r); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1, px * .016); c.stroke();
     rr(c, g, g, bw, bh, r); c.strokeStyle = rgba(dark(base, .55), o.muslin ? .4 : .5); c.lineWidth = Math.max(1, px * .012); c.stroke();
-    if (!o.cross) {
+    if (!o.cross && !o.rib) {
       const ins = bw * .09; c.setLineDash([px * .062, px * .05]); c.lineCap = 'round'; c.lineWidth = Math.max(1.2, px * .022);
       rr(c, g + ins, g + ins + px * .012, bw - 2 * ins, bh - 2 * ins, r * .6); c.strokeStyle = o.muslin ? 'rgba(255,255,255,.7)' : rgba(dark(base, .5), .3); c.stroke();
       rr(c, g + ins, g + ins, bw - 2 * ins, bh - 2 * ins, r * .6); c.strokeStyle = o.muslin ? 'rgba(160,138,100,.75)' : 'rgba(255,255,255,.88)'; c.stroke(); c.setLineDash([]);
     }
-    if (o.muslin && !o.cross && !o.bare) { c.fillStyle = 'rgba(96,130,165,.34)'; c.beginPath(); c.arc(px / 2, g + bh / 2, Math.max(1.3, px * .028), 0, TAU); c.fill(); }   // a tailor's-chalk dot: still to sew
+    if (o.muslin && !o.cross && !o.bare && !o.rib) { c.fillStyle = 'rgba(96,130,165,.34)'; c.beginPath(); c.arc(px / 2, g + bh / 2, Math.max(1.3, px * .028), 0, TAU); c.fill(); }   // a tailor's-chalk dot: still to sew
     return cv;
   }
   const spriteCache = new Map();
-  function sprite(coll, kind, px, cross, bare) {                     // kind: 'm' muslin, or 0..2 a print of the collection
-    const k = coll.id + '|' + kind + '|' + px + '|' + (cross ? 1 : 0) + (bare ? 1 : 0); let s = spriteCache.get(k);
-    if (!s) { if (spriteCache.size > 110) spriteCache.clear(); s = kind === 'm' ? makeTile(px, MUSLIN, '', { muslin: true, cross, bare, mat: coll.mat }) : makeTile(px, coll.fab[kind], coll.pat[kind], { cross, mat: coll.mat }); spriteCache.set(k, s); }
+  function sprite(coll, kind, px, cross, bare, rib) {                // kind: 'm' muslin, or 0..2 a print of the collection
+    const k = coll.id + '|' + kind + '|' + px + '|' + (cross ? 1 : 0) + (bare ? 1 : 0) + (rib || 0); let s = spriteCache.get(k);
+    if (!s) { if (spriteCache.size > 140) spriteCache.clear(); s = kind === 'm' ? makeTile(px, MUSLIN, '', { muslin: true, cross, bare, rib, mat: coll.mat }) : makeTile(px, coll.fab[kind], rib ? '' : coll.pat[kind], { cross, rib, mat: coll.mat }); spriteCache.set(k, s); }
     return s;
   }
   let puckerSpr = null;
@@ -215,12 +254,12 @@
     rr(c, x0, y0, w, h, h / 2); c.fillStyle = '#fff8ea'; c.fill(); c.save(); c.clip(); c.fillStyle = '#3b2b3a'; if (n > 0) c.fillRect(x0, y0, w * (n > 1 ? 1 : .5), h); c.restore();
     rr(c, x0, y0, w, h, h / 2); c.strokeStyle = '#3b2b3a'; c.lineWidth = Math.max(1.2, s * .022); c.stroke(); c.beginPath(); c.moveTo(x0 + w / 2, y0); c.lineTo(x0 + w / 2, y0 + h); c.strokeStyle = n > 1 ? '#fff8ea' : '#3b2b3a'; c.stroke();
   }
-  function mWall(c, x, y, s, upright) {                              // piping in the gutter between two patches: the thread cannot cross it
-    const len = s * .84, th = Math.max(5, s * .13); c.save(); c.translate(x, y); if (upright) c.rotate(PI / 2);
-    rr(c, -len / 2, -th / 2 + s * .045, len, th, th / 2); c.fillStyle = 'rgba(25,10,20,.38)'; c.fill();
-    const g = c.createLinearGradient(0, -th / 2, 0, th / 2); g.addColorStop(0, '#fffdf4'); g.addColorStop(.55, '#ead9b5'); g.addColorStop(1, '#b59d70');
-    rr(c, -len / 2, -th / 2, len, th, th / 2); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.strokeStyle = 'rgba(96,62,40,.6)'; c.lineWidth = Math.max(1.2, th * .2); c.beginPath(); for (let k = -len / 2 - th; k < len / 2 + th; k += th * .75) { c.moveTo(k, th / 2); c.lineTo(k + th * .7, -th / 2); } c.stroke(); c.restore();
-    rr(c, -len / 2, -th / 2, len, th, th / 2); c.strokeStyle = 'rgba(58,36,40,.85)'; c.lineWidth = Math.max(1.2, s * .022); c.stroke();
+  function mWall(c, x, y, s, upright, acc) {                         // piping in the gutter between two patches, in the bundle's one loud colour: the thread cannot cross it
+    acc = acc || '#ff5a3c'; const len = s * .86, th = Math.max(7, s * .15); c.save(); c.translate(x, y); if (upright) c.rotate(PI / 2);
+    rr(c, -len / 2, -th / 2 + Math.max(2, s * .05), len, th, th / 2); c.fillStyle = 'rgba(25,10,20,.42)'; c.fill();
+    const g = c.createLinearGradient(0, -th / 2, 0, th / 2); g.addColorStop(0, lite(acc, .45)); g.addColorStop(.5, acc); g.addColorStop(1, dark(acc, .4));
+    rr(c, -len / 2, -th / 2, len, th, th / 2); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(1.3, th * .22); c.beginPath(); for (let k = -len / 2 - th; k < len / 2 + th; k += th * .85) { c.moveTo(k, th / 2); c.lineTo(k + th * .7, -th / 2); } c.stroke(); c.restore();
+    rr(c, -len / 2, -th / 2, len, th, th / 2); c.strokeStyle = 'rgba(40,20,30,.95)'; c.lineWidth = Math.max(1.6, s * .03); c.stroke();
     c.restore();
   }
   function drawNeedle(c, x, y, ang, s, a) {
@@ -245,8 +284,21 @@
     tracePts(c, pts, s * .3); c.strokeStyle = dark(col, .42); c.lineWidth = Wd; c.stroke();
     c.strokeStyle = col; c.lineWidth = Wd * .74; c.stroke();
     c.save(); c.translate(0, -Wd * .14); tracePts(c, pts, s * .3); c.strokeStyle = rgba(lite(col, .45), .55); c.lineWidth = Wd * .26; c.stroke(); c.restore();
-    tracePts(c, pts, s * .3); c.setLineDash([Wd * .42, Wd * .62]); c.strokeStyle = rgba(lite(col, .7), .8); c.lineWidth = Wd * .3; c.stroke();
-    c.setLineDash([]);
+    ply(c, pts, Wd, s * .3, Wd * .3, rgba(dark(col, .5), .5), Wd * .12); ply(c, pts, Wd, s * .3, 0, rgba(lite(col, .72), .7), Wd * .15);   // the twist of the strands
+  }
+  // Short slanted marks across the thread at even steps along it, so it reads as twisted floss. Corners follow the same rounding as the line.
+  function ply(c, pts, Wd, rad, phase, style, lw) {
+    const d = Wd * .6, hw = Wd * .27, sl = Wd * .2; let acc = d * .5 + phase; c.beginPath();
+    const line = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-3) return; const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L; while (acc <= L) { const x = a[0] + tx * acc, y = a[1] + ty * acc; c.moveTo(x + ty * hw - tx * sl, y - tx * hw - ty * sl); c.lineTo(x - ty * hw + tx * sl, y + tx * hw + ty * sl); acc += d; } acc -= L; };
+    let prev = pts[0];
+    for (let i = 1; i < pts.length; i++) {
+      const b = pts[i]; if (i === pts.length - 1) { line(prev, b); break; }
+      const a = pts[i - 1], e = pts[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(e[0] - b[0], e[1] - b[1]); if (l1 < 1e-3 || l2 < 1e-3) continue;
+      if (Math.abs((b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0])) < 1e-3) continue;              // straight on: no corner here
+      const r = Math.min(rad, l2 * .98, l1 * .5), pi = [b[0] - (b[0] - a[0]) / l1 * r, b[1] - (b[1] - a[1]) / l1 * r], po = [b[0] + (e[0] - b[0]) / l2 * r, b[1] + (e[1] - b[1]) / l2 * r];
+      line(prev, pi); let q0 = pi; for (let k = 1; k <= 5; k++) { const t = k / 5, u = 1 - t, q = [u * u * pi[0] + 2 * t * u * b[0] + t * t * po[0], u * u * pi[1] + 2 * t * u * b[1] + t * t * po[1]]; line(q0, q); q0 = q; } prev = po;
+    }
+    c.strokeStyle = style; c.lineWidth = lw; c.lineCap = 'round'; c.stroke();
   }
   function startKnot(c, p0, Wd, col, s) {
     c.fillStyle = 'rgba(30,12,24,.3)'; c.beginPath(); c.arc(p0[0], p0[1] + s * .04, Wd * .82, 0, TAU); c.fill(); const kg = c.createRadialGradient(p0[0] - Wd * .25, p0[1] - Wd * .3, 1, p0[0], p0[1], Wd * .8); kg.addColorStop(0, lite(col, .45)); kg.addColorStop(.6, col); kg.addColorStop(1, dark(col, .45)); c.fillStyle = kg; c.beginPath(); c.arc(p0[0], p0[1], Wd * .78, 0, TAU); c.fill(); c.strokeStyle = rgba(lite(col, .7), .8); c.lineWidth = Wd * .16; c.beginPath(); c.arc(p0[0], p0[1], Wd * .38, .4, 4.6); c.stroke();
@@ -254,7 +306,8 @@
   // A still picture of one rule on a patch, for the legend and the how-to list.
   function iconURL(kind, coll, px) {
     px = px || 96; const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), s = px, m = px / 2, cy = px * .47;
-    if (kind === 'seam') { c.drawImage(sprite(coll, 'm', px, false, true), -px * .52, 0); c.drawImage(sprite(coll, 0, px, false, true), px * .52, 0); mWall(c, m, cy, s * 1.05, true); return cv.toDataURL(); }
+    if (kind === 'seam') { c.drawImage(sprite(coll, 'm', px, false, true), -px * .52, 0); c.drawImage(sprite(coll, 0, px, false, true), px * .52, 0); mWall(c, m, cy, s * 1.05, true, coll.acc); return cv.toDataURL(); }
+    if (kind === 'cord') { c.drawImage(sprite(coll, 'm', px, false, true, 2), 0, 0); c.lineCap = 'round'; strokeThread(c, [[s * .08, cy], [s * .92, cy]], s * .15, coll.thr, s * .5); return cv.toDataURL(); }
     c.drawImage(sprite(coll, kind === 'drag' || kind === 'back' ? 0 : 'm', px, kind === 'cross', true), 0, 0);
     if (kind === 'knot') mKnot(c, m, cy, s * 1.25, coll.thr);
     else if (kind === 'button') mButton(c, m, cy, s * 1.15, false, coll.thr);
@@ -311,24 +364,57 @@
     const r = len * .13, g = c.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r); g.addColorStop(0, lite(col, .6)); g.addColorStop(.6, col); g.addColorStop(1, dark(col, .4)); c.fillStyle = 'rgba(50,28,20,.25)'; c.beginPath(); c.arc(2, 4, r, 0, TAU); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
     c.restore();
   }
+  function rosetteProp(c, x, y, z, col, num) {                       // the last ten-quilt rosette, kept on the table
+    c.save(); c.translate(x, y); c.rotate(-.12);
+    c.fillStyle = 'rgba(50,28,20,.25)'; c.beginPath(); c.arc(z * .06, z * .1, z * .62, 0, TAU); c.fill();
+    c.fillStyle = dark(col, .25); c.beginPath(); c.moveTo(-z * .34, z * .3); c.lineTo(-z * .52, z * 1.25); c.lineTo(-z * .26, z * 1.05); c.lineTo(-z * .08, z * 1.28); c.lineTo(z * .04, z * .3); c.fill();
+    c.fillStyle = lite(col, .12); c.beginPath(); c.moveTo(z * .34, z * .3); c.lineTo(z * .52, z * 1.25); c.lineTo(z * .26, z * 1.05); c.lineTo(z * .08, z * 1.28); c.lineTo(-z * .04, z * .3); c.fill();
+    for (let i = 0; i < 14; i++) { const a = i * TAU / 14; c.fillStyle = i & 1 ? lite(col, .25) : col; c.beginPath(); c.arc(Math.cos(a) * z * .5, Math.sin(a) * z * .5, z * .16, 0, TAU); c.fill(); }
+    c.fillStyle = col; c.beginPath(); c.arc(0, 0, z * .5, 0, TAU); c.fill(); c.fillStyle = '#fff8ea'; c.beginPath(); c.arc(0, 0, z * .34, 0, TAU); c.fill();
+    c.strokeStyle = '#fff8ea'; c.lineWidth = Math.max(1, z * .03); c.setLineDash([z * .07, z * .06]); c.beginPath(); c.arc(0, 0, z * .42, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#3b2b3a'; c.font = `700 ${Math.round(z * (num > 99 ? .26 : .34))}px Georgia,serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(num), 0, z * .02);
+    c.restore();
+  }
+  let doneHk = '', doneHv = 0;
+  function doneH() {                                                 // how tall the win bar will be, so the quilt and the props are laid out clear of it
+    const k = W + 'x' + H; if (k !== doneHk) { const g = $('game'); g.classList.add('measure'); doneHv = $('done').offsetHeight; g.classList.remove('measure'); doneHk = k; } return doneHv;
+  }
+  function outline() {                                               // the edge of the quilt as closed loops, for the binding stitch
+    const L = G.L, s = B.s, has = (c, r) => { if (c < 0 || r < 0 || c >= B.cols || r >= B.rows) return false; return !!L.type[(B.tr ? c : r) * L.w + (B.tr ? r : c)]; };
+    const E = new Map(), add = (a, b, c, d) => { const k = a + ',' + b; if (!E.has(k)) E.set(k, []); E.get(k).push([c, d]); };
+    for (let r = 0; r < B.rows; r++) for (let c = 0; c < B.cols; c++) { if (!has(c, r)) continue; if (!has(c, r - 1)) add(c, r, c + 1, r); if (!has(c + 1, r)) add(c + 1, r, c + 1, r + 1); if (!has(c, r + 1)) add(c + 1, r + 1, c, r + 1); if (!has(c - 1, r)) add(c, r + 1, c, r); }
+    const p = new Path2D(); let len = 0;
+    for (const [k, list] of E) while (list.length) {
+      const st = k.split(',').map(Number); let pts = [st], cur = list.pop();
+      for (let guard = 0; guard < 2000; guard++) { pts.push(cur); if (cur[0] === st[0] && cur[1] === st[1]) break; const l = E.get(cur[0] + ',' + cur[1]); if (!l || !l.length) break; cur = l.pop(); }
+      pts.pop(); const n0 = pts.length; pts = pts.filter((q, i) => { const a = pts[(i + n0 - 1) % n0], b = pts[(i + 1) % n0]; return (q[0] - a[0]) * (b[1] - q[1]) !== (q[1] - a[1]) * (b[0] - q[0]); });
+      const n = pts.length, P = q => [B.x0 + q[0] * s, B.y0 + q[1] * s - s * .03]; if (n < 3) continue;
+      const a = P(pts[0]), b = P(pts[1]); p.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      for (let i = 1; i <= n; i++) { const v = P(pts[i % n]), nx = P(pts[(i + 1) % n]); p.arcTo(v[0], v[1], nx[0], nx[1], s * .2); len += Math.abs(pts[i % n][0] - pts[i - 1][0]) + Math.abs(pts[i % n][1] - pts[i - 1][1]); }
+      p.closePath();
+    }
+    return { path: p, len: len * s };
+  }
   function decor(c) {
     const s = B.s, coll = G.coll, grow = s * (B.mg - .06) + s * .5, land = W > H && H <= 600;
     const mx0 = B.x0 - grow, my0 = B.y0 - grow, mx1 = B.x0 + B.cols * s + grow, my1 = B.y0 + B.rows * s + grow;
     let R0;
     if (homeOn || fitOver) { const e = fitOver || $('demo').getBoundingClientRect(); R0 = { l: e.left, t: e.top, r: e.left + e.width, b: e.top + e.height }; }
     else if (land) R0 = { l: $('top').getBoundingClientRect().right + 6, t: 6, r: $('bot').getBoundingClientRect().left - 6, b: H - 6 };
-    else { const lg = $('legend'), lb = lg.children.length ? lg.getBoundingClientRect().top : $('bot').getBoundingClientRect().top; R0 = { l: 6, t: $('top').getBoundingClientRect().bottom + 56, r: W - 6, b: lb - 8 }; }   // the strip under the title is kept clear for tips
+    else { const lg = $('legend'), lb = lg.children.length ? lg.getBoundingClientRect().top : $('bot').getBoundingClientRect().top; R0 = { l: 6, t: $('top').getBoundingClientRect().bottom + 56, r: W - 6, b: Math.min(lb, H - doneH()) - 8 }; }   // the strip under the title is kept clear for tips, and the foot of the table for the win bar
     const bands = [[R0.l, R0.t, R0.r - R0.l, my0 - R0.t], [R0.l, my1, R0.r - R0.l, R0.b - my1], [R0.l, R0.t, mx0 - R0.l, R0.b - R0.t], [mx1, R0.t, R0.r - mx1, R0.b - R0.t]]
       .filter(b => b[2] >= 56 && b[3] >= 56).sort((a, b) => Math.min(b[2], b[3]) - Math.min(a[2], a[3])).slice(0, 2);
     bands.forEach((b, i) => {
-      const z = clamp(Math.min(b[2], b[3]) * .52, 28, Math.max(70, s * .85)), wide = b[2] >= b[3], at = f => wide ? [b[0] + b[2] * f, b[1] + b[3] * .5] : [b[0] + b[2] * .5, b[1] + b[3] * f];
+      const big = Math.min(W, H) >= 700, z = clamp(Math.min(b[2], b[3]) * (big ? .8 : .52), 28, Math.max(70, s * (big ? 1.5 : .85))), wide = b[2] >= b[3];
+      const near = wide ? (b[1] < my0 ? b[1] + b[3] - z * .62 : b[1] + z * .62) : (b[0] < mx0 ? b[0] + b[2] - z * .75 : b[0] + z * .75);   // on a big table things lie close to the quilt, not out at the edge
+      const at = f => wide ? [b[0] + b[2] * f, big ? near : b[1] + b[3] * .5] : [big ? near : b[0] + b[2] * .5, b[1] + b[3] * f];
       const room = (wide ? b[2] : b[3]) >= z * 3.6;
       if (i === 0) { const p = at(room ? .22 : .5); spool(c, p[0] - z * .15, p[1] - z * .05, z, coll.thr); if (room) { const q = at(.76); loosePin(c, q[0] - z * .3, q[1] - z * .1, z * .8, -.12, coll.fab[0]); loosePin(c, q[0] - z * .1, q[1] + z * .08, z * .8, .5, coll.fab[2]); } }
-      else { const p = at(room ? .74 : .5); looseButton(c, p[0] - z * .2, p[1] + z * .05, z * .26, coll.fab[0]); looseButton(c, p[0] + z * .38, p[1] + z * .18, z * .19, coll.fab[1]); looseButton(c, p[0] + z * .05, p[1] - z * .32, z * .15, coll.fab[2]); if (room) { const q = at(.2); loosePin(c, q[0] - z * .4, q[1] + z * .1, z * .8, -.3, coll.fab[1]); } }
+      else { const p = at(room ? .74 : .5); looseButton(c, p[0] - z * .2, p[1] + z * .05, z * .26, coll.fab[0]); looseButton(c, p[0] + z * .38, p[1] + z * .18, z * .19, coll.fab[1]); looseButton(c, p[0] + z * .05, p[1] - z * .32, z * .15, coll.fab[2]); if (room) { const q = at(.2), won = Math.floor(S.done / 10) * 10; if (won && !homeOn) rosetteProp(c, q[0], q[1] - z * .1, z * .62, collOf(won).thr, won); else loosePin(c, q[0] - z * .4, q[1] + z * .1, z * .8, -.3, coll.fab[1]); } }
     });
   }
   function paintBg() {
-    const key = [W, H, DPR, G ? G.id : 0, B ? B.s + ',' + B.x0 + ',' + B.y0 + ',' + B.tr : '', $('legend').children.length].join('|'); if (key === bgKey) return; bgKey = key;
+    const key = [W, H, DPR, G ? G.id : 0, B ? B.s + ',' + B.x0 + ',' + B.y0 + ',' + B.tr : '', $('legend').children.length, homeOn ? 0 : Math.floor(S.done / 10)].join('|'); if (key === bgKey) return; bgKey = key;
     bgc.width = Math.round(W * DPR); bgc.height = Math.round(H * DPR); const c = bgx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (!linen) { linen = weave(240, '#e8dbc0', .1, 11); felt = weave(120, '#808080', .2, 5); }
     c.fillStyle = c.createPattern(linen, 'repeat'); c.fillRect(0, 0, W, H);
@@ -352,14 +438,15 @@
     DPR = Math.min(3, Math.max(1, +new URLSearchParams(location.search).get('dpr') || window.devicePixelRatio || 1));
     const pw = Math.round(W * DPR), ph = Math.round(H * DPR); for (const k of [cv, fxc]) if (k.width !== pw || k.height !== ph) { k.width = pw; k.height = ph; }
     if (!G) return;
-    const L = G.L, lg = $('legend'), cap = Math.min(W, H) >= 700 ? 118 : 92, hcap = homeOn ? (cap > 100 ? 112 : 76) : 999;
-    const rect = () => { if (fitOver) return fitOver; const e = (homeOn ? $('demo') : $('mid')).getBoundingClientRect(); return { left: e.left, top: e.top, width: e.width, height: e.height }; };
-    const geom = (r, mg) => { let best = null; for (const tr of [false, true]) { const cols = tr ? L.h : L.w, rows = tr ? L.w : L.h, s = Math.floor(Math.min((r.width - 8) / (cols + 2 * mg), (r.height - (W > H ? 18 : 8)) / (rows + 2 * mg), cap, hcap)); if (!best || s > best.s) best = { s, cols, rows, tr, mg, r }; } return best; };
+    const L = G.L, lg = $('legend'), cap = Math.min(W, H) >= 700 ? 118 : 92, hcap = homeOn ? (cap > 100 ? 112 : 86) : 999, land = W > H && H <= 600, keep = fitOver && B && B.id === G.id ? B.tr : null;
+    const rect = () => { if (fitOver) return fitOver; const e = (homeOn ? $('demo') : $('mid')).getBoundingClientRect(), bot = homeOn || land ? e.bottom : Math.min(e.bottom, H - doneH() - 4); return { left: e.left, top: e.top, width: e.width, height: bot - e.top }; };   // room is kept for the win bar, so nothing has to move when it comes
+    const geom = (r, mg) => { let best = null; for (const tr of keep === null ? [false, true] : [keep]) { const cols = tr ? L.h : L.w, rows = tr ? L.w : L.h, s = Math.floor(Math.min((r.width - 8) / (cols + 2 * mg), (r.height - (W > H ? 18 : 8)) / (rows + 2 * mg), cap, hcap)); if (!best || s > best.s) best = { s, cols, rows, tr, mg, r }; } return best; };
     lg.classList.remove('mini'); let b = geom(rect(), .36);
     if (b.s < 44 && !homeOn) { if (lg.children.length) lg.classList.add('mini'); b = geom(rect(), .2); }       // a small screen: the legend shrinks to pictures and the quilt gets the room
     b.s = Math.max(18, b.s);
-    B = { s: b.s, cols: b.cols, rows: b.rows, tr: b.tr, mg: b.mg, x0: Math.round(b.r.left + (b.r.width - b.cols * b.s) / 2), y0: Math.round(b.r.top + (b.r.height - b.rows * b.s) / 2 - b.s * .03) };
-    const o = B.s * (B.mg - .06); B.paths = { outer: boardPath(o, B.s * .34), inner: boardPath(o - B.s * .12, B.s * .24), rim: boardPath(o - B.s * .12 + Math.max(1.5, B.s * .03), B.s * .27), tiles: boardPath(-B.s * .035, B.s * .18) };
+    B = { id: G.id, s: b.s, cols: b.cols, rows: b.rows, tr: b.tr, mg: b.mg, x0: Math.round(b.r.left + (b.r.width - b.cols * b.s) / 2), y0: Math.round(b.r.top + (b.r.height - b.rows * b.s) / 2 - b.s * .03) };
+    const o = B.s * (B.mg - .06); B.paths = { outer: boardPath(o, B.s * .34), inner: boardPath(o - B.s * .12, B.s * .24), rim: boardPath(o - B.s * .12 + Math.max(1.5, B.s * .03), B.s * .27), tiles: boardPath(-B.s * .035, B.s * .18) }; B.bind = outline();
+    const hw = B.cols * B.s / 2 + o, free = Math.min(B.x0 - o, W - B.x0 - B.cols * B.s - o); B.liftK = clamp(free / hw - .012, 0, .06);   // the lift never carries the quilt off the screen
     paintBg(); wake(.3);
   }
   function cellPos(c) { const L = G.L, x = c % L.w, y = c / L.w | 0; return [B.x0 + ((B.tr ? y : x) + .5) * B.s, B.y0 + ((B.tr ? x : y) + .5) * B.s]; }
@@ -368,23 +455,24 @@
 
   // ---------- the game in progress ----------
   let G = null, T = 0, gid = 0, parts = [], disp = { cells: [], t: 0 }, needleAng = -PI / 4, drag = null, tipTimer = 0, blocked = true, wakeUntil = 0, progTimer = 0;
-  const wake = s => { wakeUntil = Math.max(wakeUntil, T + (s || .6)); };
+  const wake = s => { wakeUntil = Math.max(wakeUntil, T + (s || .6)); };   // anything that changes what is on the screen calls this
   function syncBlocked() { blocked = homeOn || !!document.querySelector('.ov.show') || $('levels').classList.contains('show'); wake(); }
   const show = id => { $(id).classList.add('show'); syncBlocked(); }, close = id => { $(id).classList.remove('show'); syncBlocked(); };
   function newGame(mode, L, n, ymd) {
     const N = L.w * L.h, coll = mode === 'daily' ? COLL[ymd % COLL.length] : collOf(n);
     G = { id: ++gid, mode, n, ymd, L, coll, st: R.newState(L), t0: T, popT: new Float32Array(N).fill(-9), denyT: new Float32Array(N).fill(-9), va: new Float32Array(N), ent: new Int8Array(N).fill(-1), scl: new Float32Array(N), lift: new Float32Array(N), ord: new Int16Array(N),
-      won: false, wonT: 0, bar: false, hint: null, ghost: null, tut: null, stuckT: 0, stuckSaid: false, fabK: 1 + (L.seed & 1), fabO: (L.seed >>> 3) % 3, demoT: 0, hints: 0, unpicks: 0, freeze: 0, pulseT: T, moving: false };
+      won: false, wonT: 0, bar: false, hint: null, ghost: null, tut: null, stuckT: 0, stuckSaid: false, fabK: 1 + (L.seed & 1), fabO: (L.seed >>> 3) % 3, demoT: 0, hints: 0, unpicks: 0, freeze: 0, pulseT: T, moving: false, freeUnpick: false, thinking: false };
     disp = { cells: [], t: 0 }; parts = []; drag = null; setGhost(null);
-    setThread(coll); keySemi = [0, 2, 4, 5, 7, 9][coll.id % 6]; bright = [7, 5.5, 8.5, 6, 9, 6.5, 7.5, 5, 8, 6][coll.id];
+    setThread(coll); keySemi = [0, 2, 4, 5, 7, 9][coll.id % 6]; bright = [7, 5.5, 8.5, 6, 9, 6.5, 7.5, 5, 8, 6][coll.id % 10];
     fit(); hud(true);
   }
-  function setThread(coll) { const st = document.documentElement.style; st.setProperty('--thr', coll.thr); st.setProperty('--thr2', lite(coll.thr, .28)); st.setProperty('--thrd', dark(coll.thr, .45)); }
+  function setThread(coll) { $('tint').style.backgroundColor = tintOf(coll); const st = document.documentElement.style; st.setProperty('--thr', coll.thr); st.setProperty('--thr2', lite(coll.thr, .28)); st.setProperty('--thrd', dark(coll.thr, .45)); }
   const fabOf = c => { const L = G.L; return ((c % L.w) + G.fabK * (c / L.w | 0) + G.fabO) % 3; };
   const marked = c => { const L = G.L; return L.way[c] >= 0 || L.pin[c] > 0 || c === L.start || c === L.end; };
+  const ribOf = c => { const r = G.L.rib[c]; return r && B.tr ? 3 - r : r; };
   function tip(text, ms) { const t = $('tip'); t.textContent = text; t.classList.add('show'); clearTimeout(tipTimer); if (ms !== 0) tipTimer = setTimeout(() => t.classList.remove('show'), ms || 2600); }
   function clearTip() { clearTimeout(tipTimer); $('tip').classList.remove('show'); }
-  const LEG = { knot: ['Knot', 'start here'], button: ['Button', 'finish here'], chev: ['Chevrons', 'enter only the way they point'], pins: ['Pins', 'pass in order'], cross: ['Crossover', 'sew straight through, twice'], seam: ['Piped seam', 'cannot be crossed'] };
+  const LEG = { knot: ['Knot', 'start here'], button: ['Button', 'finish here'], chev: ['Chevrons', 'enter only the way they point'], pins: ['Pins', 'pass in order'], cross: ['Crossover', 'sew straight through, twice'], seam: ['Piped seam', 'cannot be crossed'], cord: ['Corduroy', 'sew along the ribs'] };
   function hud(fresh) {
     if (!G || G.mode === 'demo') return; const st = G.st, el = $('nleft');
     if (el.textContent !== String(st.left)) { el.textContent = st.left; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
@@ -392,7 +480,7 @@
     if (!fresh) return;
     $('lvl').textContent = G.mode === 'daily' ? 'Daily quilt' : 'Quilt ' + G.n; $('sub').textContent = G.mode === 'daily' ? dateText(G.ymd) : G.coll.name;
     $('legend').innerHTML = G.L.tw.map((k, i) => `<div class="lg" data-k="${k}" style="animation-delay:${.25 + i * .08}s"><img alt="" src="${iconURL(k, G.coll)}"><span><b>${LEG[k][0]}:</b> ${LEG[k][1]}</span></div>`).join('');
-    $('game').classList.remove('won'); fit();
+    $('game').classList.remove('won', 'winning'); fit();
   }
   $('legend').addEventListener('click', e => { const l = e.target.closest('.lg'); if (l) tip(LEG[l.dataset.k][0] + ': ' + LEG[l.dataset.k][1], 3000); });
   function storeProg() { clearTimeout(progTimer); progTimer = 0; if (!G || G.mode === 'demo') return; const p = G.st.path, m = G.mode === 'daily' ? 'd' : 'l', n = G.mode === 'daily' ? G.ymd : G.n;
@@ -411,10 +499,11 @@
     }
     if (!quiet) sfx.soft();
     const first = mode === 'level' && n > S.done && !restored;
-    if (L.intro && first && !quiet) showIntro(L.intro);
+    if (S.owed && mode === 'level' && !quiet) showFete(S.owed);    // a ceremony that was earned but never seen
+    else if (L.intro && first && !quiet) showIntro(L.intro);
     else if (first && n === 1) { tip('Press a patch, then drag one line through them all', 0); G.hint = { kind: 'go', steps: L.sol.slice(0, 4), fresh: true, t: T + .5 }; G.tut = { cells: L.sol.slice(), t: T + .6 }; }
     else if (first && n === 2) {                                     // three stitches into a dead end, to be unpicked
-      const d = deadEnd(L); if (d) { G.st = R.stateFrom(L, d); disp.cells = d.slice(); disp.t = d.length - 1; for (const c of d) G.va[c] = 1; tip('This line is stuck. Drag back along it to unpick.', 0); G.tut = { cells: d.slice().reverse(), t: T + .6, back: true }; hud(); }
+      const d = deadEnd(L); if (d) { G.st = R.stateFrom(L, d); disp.cells = d.slice(); disp.t = d.length - 1; for (const c of d) G.va[c] = 1; tip('This line is stuck. Drag back along it to unpick.', 0); G.tut = { cells: d.slice().reverse(), t: T + .6, back: true }; G.freeUnpick = true; hud(); }   // unpicking these does not cost the seal
     }
   }
   function deadEnd(L) {
@@ -424,14 +513,14 @@
   const playing = () => G && G.mode !== 'demo' && !G.won && !blocked;
 
   function burst(c, n) { const [x, y] = cellPos(c), s = B.s; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = s * (1.2 + Math.random() * 1.6); parts.push({ k: 'lint', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - s * .6, rot: a, vr: (Math.random() - .5) * 8, t: T, life: .4 + Math.random() * .25, col: Math.random() < .5 ? G.coll.thr : '#fff8ea', sz: s * (.05 + Math.random() * .05) }); } }
-  function setGhost(g) { if (G) G.ghost = g; $('undo').classList.toggle('show', !!g); }
+  function setGhost(g) { if (G) G.ghost = g; $('undo').classList.toggle('show', !!g); $('bot').classList.toggle('undo', !!g); }
   function changed() {
     const st = G.st; hud(); G.stuckT = 0; wake();
     if (G.mode !== 'demo') { touchProg(); if (!G.won && st.path.length && st.left > 0 && !R.moves(G.L, st).length) G.stuckT = T; else G.stuckSaid = false; }
   }
-  function doStep(t, k, quiet) {
-    const st = G.st, prev = st.path.length ? st.path[st.path.length - 1] : -1; R.push(st, t); G.popT[t] = T + (k || 0) * .03; G.ent[t] = prev < 0 || st.cnt[t] > 1 ? -1 : R.stepDir(G.L, prev, t);
-    if (!quiet) { burst(t, 2); if (G.mode !== 'demo') { sfx.stitch(st.path.length, G.L.total, (k || 0) * .035); if (!k) buzz(6); } }
+  function doStep(t, k, quiet, silent) {
+    const st = G.st, prev = st.path.length ? st.path[st.path.length - 1] : -1; R.push(st, t); G.popT[t] = T + (k || 0) * .03; G.ent[t] = prev < 0 || st.cnt[t] > 1 ? -1 : R.stepDir(G.L, prev, t); G.freeUnpick = false;
+    if (!quiet) { burst(t, 2); if (G.mode !== 'demo' && !silent) { sfx.stitch(st.path.length, G.L.total, 0); buzz(6); } }
     if (G.tut && !G.tut.back) { G.tut = null; clearTip(); }
     const h = G.hint; if (h) { if (h.kind === 'go' && h.steps[0] === t && h.steps.length > 1) { h.steps.shift(); h.fresh = false; } else G.hint = null; }
     const g = G.ghost; if (g && (g.cells[st.path.length - 1] !== t || st.path.length >= g.cells.length)) setGhost(null);
@@ -439,9 +528,9 @@
   }
   function startAt(c) { G.st = R.newState(G.L); G.hint = G.hint && G.hint.fresh && G.hint.steps[0] === c ? G.hint : null; doStep(c); }
   function afterUnpick() { const h = G.hint, st = G.st; if (G.tut && G.tut.back) { G.tut = null; clearTip(); } if (h) { if (h.kind === 'back' && st.path.length <= h.keep) G.hint = st.path.length === h.keep && h.steps.length ? { kind: 'go', steps: h.steps.slice(), t: T, fresh: !h.keep } : null; else if (h.kind === 'go') G.hint = null; } changed(); }
-  function popOne() { const st = G.st; if (st.path.length < 2) return; R.pop(st); G.unpicks++; setGhost(null); sfx.unpick(st.path.length, G.L.total); afterUnpick(); }
+  function popOne() { const st = G.st; if (st.path.length < 2) return; R.pop(st); if (!G.freeUnpick) G.unpicks++; setGhost(null); sfx.unpick(st.path.length, G.L.total); afterUnpick(); }
   // Cuts the line back to its j-th patch. With keepGhost the cut-off tail stays chalked for a few seconds and can be put back.
-  function cutTo(j, keepGhost) { const st = G.st; if (j >= st.path.length - 1) return; const old = st.path.slice(), u0 = G.unpicks; while (st.path.length > j + 1) R.pop(st); G.unpicks++; setGhost(keepGhost ? { cells: old, keep: j + 1, t: T, u0 } : null); sfx.snip(); afterUnpick(); }
+  function cutTo(j, keepGhost) { const st = G.st; if (j >= st.path.length - 1) return; const old = st.path.slice(), u0 = G.unpicks; while (st.path.length > j + 1) R.pop(st); if (!G.freeUnpick) G.unpicks++; setGhost(keepGhost ? { cells: old, keep: j + 1, t: T, u0 } : null); sfx.snip(); afterUnpick(); }
   function undo() {
     const g = G && G.ghost, st = G && G.st; if (!g || G.won) return false;
     if (st.path.length > g.cells.length || st.path.some((c, i) => c !== g.cells[i])) { setGhost(null); return false; }
@@ -456,8 +545,9 @@
       const h = st.path[st.path.length - 1], dx = tx - h % L.w, dy = ty - (h / L.w | 0); if (!dx && !dy) break;
       const hd = dx > 0 ? 1 : 3, vd = dy > 0 ? 2 : 0, order = Math.abs(dx) >= Math.abs(dy) ? [dx ? hd : -1, dy ? vd : -1] : [dy ? vd : -1, dx ? hd : -1];
       let t = -1; for (const d of order) { if (d >= 0 && (t = R.target(L, st, d)) >= 0) break; }
-      if (t < 0) break; doStep(t, n); n++;
+      if (t < 0) break; doStep(t, n, false, true); n++;
     }
+    if (n && G.mode !== 'demo') { const len = st.path.length, sc = 1 / Math.sqrt(n); for (let i = 0; i < n; i++) sfx.stitch(len - n + 1 + i, L.total, i * .035, sc); buzz(6); }   // a run of n stitches is no louder than one
     return n;
   }
   function press(px, py) {
@@ -472,7 +562,7 @@
   function why(c) {                                                  // a short word on why a neighbouring patch refused the needle
     const L = G.L, st = G.st, h = st.path[st.path.length - 1], d = R.stepDir(L, h, c); if (d < 0 || Math.abs(h % L.w - c % L.w) > 1) return;
     clearTip();
-    if (R.walled(L, h, d)) tip('A piped seam: go round it'); else if (c === L.end && st.left > 1) tip('The button is sewn on last'); else if (L.way[c] >= 0 && L.way[c] !== d) tip('Chevrons: enter the way they point'); else if (L.pin[c] && L.pin[c] !== st.pins + 1) tip('Pin ' + (st.pins + 1) + ' comes first'); else if (L.type[c] === 2 || L.type[h] === 2) tip('A crossover is sewn straight through');
+    if (R.walled(L, h, d)) tip('A piped seam: go round it'); else if ((L.rib[c] && L.rib[c] - 1 !== (d & 1)) || (L.rib[h] && L.rib[h] - 1 !== (d & 1))) tip('Corduroy: sew along the ribs'); else if (c === L.end && st.left > 1) tip('The button is sewn on last'); else if (L.way[c] >= 0 && L.way[c] !== d) tip('Chevrons: enter the way they point'); else if (L.pin[c] && L.pin[c] !== st.pins + 1) tip('Pin ' + (st.pins + 1) + ' comes first'); else if (L.type[c] === 2 || L.type[h] === 2) tip('A crossover is sewn straight through');
   }
   function moveTo(px, py) {
     const L = G.L, st = G.st, p = cellAt(px, py), c = p.c;
@@ -506,14 +596,35 @@
     if (!G || G.mode === 'demo') return; const old = G.st.path.slice(), u0 = G.unpicks, wasWon = G.won;
     G.st = R.newState(G.L); G.hint = null; G.tut = null; clearTip();
     if (wasWon) { G.won = false; G.bar = false; $('game').classList.remove('won'); G.t0 = T; parts = []; G.hints = 0; G.unpicks = 0; setGhost(null); }
-    else if (old.length) { G.unpicks++; setGhost({ cells: old, keep: 0, t: T, u0 }); }
-    if (old.length) sfx.snip(); else sfx.tap(); changed(); hud();
+    else if (old.length) { if (!G.freeUnpick) G.unpicks++; setGhost({ cells: old, keep: 0, t: T, u0 }); }
+    if (old.length) sfx.snip(); changed(); hud();
+  }
+  // The hint search runs in a background worker, built from the text of levels.js, so a hard one never freezes the screen.
+  let hintW = null, hintSeq = 0; const pend = new Map();
+  function hintWorker() {
+    if (hintW !== null) return hintW;
+    try {
+      const src = '(' + window.NWLIB.toString() + ')(self);onmessage=function(e){var d=e.data,L=d.ymd?NW.daily(d.ymd):NW.level(d.n);postMessage({id:d.id,h:NW.hint(L,NW.stateFrom(L,d.path),d.ms)})}';
+      hintW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      hintW.onmessage = e => { const f = pend.get(e.data.id); if (f) { pend.delete(e.data.id); f(e.data.h); } };
+      hintW.onerror = () => { hintW = false; for (const f of pend.values()) f(null); pend.clear(); };
+    } catch (e) { hintW = false; }
+    return hintW;
   }
   function doHint() {
-    if (!playing()) return null; const h = R.hint(G.L, G.st, 300); h.t = T; G.hint = h; G.hints++; G.tut = null; sfx.soft(); touchProg(); wake();
-    if (h.kind === 'go') tip(h.fresh ? 'Start on the ringed patch' : 'Chalked: the next ' + (h.steps.length > 1 ? h.steps.length + ' stitches' : 'stitch'), 2200);
-    else { const n = G.st.path.length - h.keep; tip(h.keep ? (h.sure ? 'This line is sewn into a corner. ' : 'A way on from here is hard to find. ') + 'Unpick ' + n + (n > 1 ? ' stitches' : ' stitch') + ' to the ringed patch' : 'This start cannot finish. Try the ringed patch', 4200); }
-    return h;
+    if (!playing() || G.thinking) return Promise.resolve(null);
+    const id = ++hintSeq, gid = G.id, at = G.st.path.join(); G.hints++; G.tut = null; touchProg();
+    const apply = h => {
+      if (!G || G.id !== gid) return null; G.thinking = false; $('bhint').classList.remove('busy');
+      if (G.won || G.st.path.join() !== at) return null;            // the line moved on while the search ran
+      if (!h) h = R.hint(G.L, G.st, 300); h.t = T; G.hint = h; sfx.soft(); wake();
+      if (h.kind === 'go') tip(h.fresh ? 'Start on the ringed patch' : 'Chalked: the next ' + (h.steps.length > 1 ? h.steps.length + ' stitches' : 'stitch'), 2200);
+      else { const n = G.st.path.length - h.keep; tip(h.keep ? (h.sure ? 'This line is sewn into a corner. ' : 'A way on from here is hard to find. ') + 'Unpick ' + n + (n > 1 ? ' stitches' : ' stitch') + ' to the ringed patch' : 'This start cannot finish. Try the ringed patch', 4200); }
+      return h;
+    };
+    const w = G.st.path.length ? hintWorker() : false; if (!w) return Promise.resolve(apply(null));
+    G.thinking = true; $('bhint').classList.add('busy');
+    return new Promise(res => { pend.set(id, h => res(apply(h))); w.postMessage({ id, n: G.n, ymd: G.ymd, path: G.st.path.slice(), ms: 900 }); });
   }
   const PRAISE = ['Neatly sewn', 'Not a patch missed', 'Fine needlework', 'Snug as a quilt', 'Tidy stitching', 'Sewn up nicely', 'A handsome quilt', 'Every patch in place'];
   const HS = .08;                                                    // the beat the game holds on the last stitch
@@ -521,31 +632,33 @@
     const L = G.L, st = G.st; G.won = true; G.wonT = T; G.hint = null; G.tut = null; drag = null; setGhost(null); G.rip = Math.min(.6, .03 * L.total); G.freeze = T + HS; G.burst = false;
     G.ord.fill(0); st.path.forEach((c, i) => { if (!G.ord[c]) G.ord[c] = i + 1; });
     if (G.mode === 'demo') return;
-    clearTip(); sfx.win(L.total, G.rip + HS); buzz([18, 50, 18, 50, 60]);
+    clearTip(); sfx.win(L.total, G.rip + HS); buzz([18, 50, 18, 50, 60]); $('game').classList.add('winning');
     G.fete = 0; G.earn = [true, G.hints === 0, G.unpicks === 0];
     if (G.mode === 'level') {
-      if (G.n > S.done) { S.done = G.n; if (G.n % 10 === 0) G.fete = G.n; }
+      if (G.n > S.done) { S.done = G.n; if (G.n % 10 === 0) { G.fete = G.n; S.owed = G.n; } }
       const bits = (G.earn[1] ? 1 : 0) | (G.earn[2] ? 2 : 0), a = S.seal.padEnd(S.done, '0').split(''); a[G.n - 1] = String(+a[G.n - 1] | bits); S.seal = a.join('');
     } else if (S.daily.last !== G.ymd) { S.daily.streak = S.daily.last === dayBefore(G.ymd) ? S.daily.streak + 1 : 1; S.daily.best = Math.max(S.daily.best, S.daily.streak); S.daily.last = G.ymd; S.daily.count++; }
     S.prog = null; clearTimeout(progTimer); progTimer = 0; save();
     $('ptxt').textContent = G.mode === 'daily' ? (S.daily.streak > 1 ? S.daily.streak + ' days running' : 'Daily quilt sewn') : PRAISE[(L.seed >>> 5) % PRAISE.length];
     $('nexttxt').textContent = G.mode === 'daily' ? 'Front page' : 'Next quilt';
+    if (window.matchMedia && matchMedia('(max-height:700px) and (orientation:portrait)').matches) $('sub').textContent = $('ptxt').textContent;   // a short screen has no room for the line of praise in the bar
     for (let i = 0; i < 3; i++) $('seal' + i).classList.remove('on');
   }
   function showBar() {
     if (!G || !G.won || G.bar) return; G.bar = true; const id = G.id; $('game').classList.add('won'); wake(3);
     G.earn.forEach((e, i) => { if (e) setTimeout(() => { if (G && G.id === id && G.bar) { $('seal' + i).classList.add('on'); sfx.stamp(i); buzz(12); } }, 220 + i * 190); });
-    if (G.fete) setTimeout(() => { if (G && G.id === id && G.bar) showFete(G.fete); }, 1100);
+    if (G.fete) setTimeout(() => { if (G && G.id === id && G.bar && S.owed) showFete(S.owed); }, 1100);
+    if (G.mode === 'level') { const n = G.n + 1; setTimeout(() => R.level(n), 400); }   // the next quilt is made ready while the seals stamp
   }
-  function next() { if (!G) return; if (G.mode === 'daily') showHome(); else startLevel('level', G.n + 1); }
+  function next() { if (!G) return; if (S.owed && G.mode === 'level') { showFete(S.owed); return; } if (G.mode === 'daily') showHome(); else startLevel('level', G.n + 1); }
 
   // ---------- frame ----------
   function confetti(light) {
     const s = B.s, n = RM ? 6 : light ? 20 : 34, cols = [G.coll.thr, '#fff8ea', G.coll.acc], z = clamp(s * .34, 13, 28);
     for (const side of [0, 1]) {
-      const ox = side ? W + 10 : -10, oy = H * .98, aim = -PI / 2 + (side ? -1 : 1) * .5;
-      for (let i = 0; i < n; i++) { const a = aim + (Math.random() - .5) * .75, v = H * (.75 + Math.random() * .8); parts.push({ k: ['sq', 'tri', 'btn'][i % 3], x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: H * 1.25, drag: .7, rot: Math.random() * TAU, vr: (Math.random() - .5) * 12, t: T + Math.random() * .18, life: 1.9 + Math.random() * 1.2, col: cols[i % 3], sz: z * (.75 + Math.random() * .6) }); }
-      if (!RM) for (let i = light ? 2 : 0; i < 4; i++) { const a = aim + (Math.random() - .5) * .6, v = H * (.7 + Math.random() * .6); parts.push({ k: 'rib', x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: H * .7, drag: 1.5, rot: Math.random() * TAU, vr: (Math.random() - .5) * 3, t: T + Math.random() * .2, life: 2.4 + Math.random() * 1, col: i === 3 ? G.coll.acc : G.coll.thr, sz: Math.max(46, s * (1.3 + Math.random())), ph: Math.random() * 6 }); }
+      const ox = side ? W + 10 : -10, oy = H * .04, aim = side ? PI - .55 : .55;
+      for (let i = 0; i < n; i++) { const a = aim + (Math.random() - .5) * 1.1, v = Math.max(W, H * .6) * (.35 + Math.random() * .75); parts.push({ k: ['sq', 'tri', 'btn'][i % 3], x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: H * .75, drag: .9, rot: Math.random() * TAU, vr: (Math.random() - .5) * 12, t: T + Math.random() * .18, life: 1.7 + Math.random() * 1.0, col: cols[i % 3], sz: z * (.75 + Math.random() * .6) }); }
+      if (!RM) for (let i = light ? 2 : 0; i < 4; i++) { const a = aim + (Math.random() - .5) * .8, v = Math.max(W, H * .6) * (.5 + Math.random() * .6); parts.push({ k: 'rib', x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: H * .45, drag: 1.5, rot: Math.random() * TAU, vr: (Math.random() - .5) * 3, t: T + Math.random() * .2, life: 1.5 + Math.random() * .7, col: i === 3 ? G.coll.acc : G.coll.thr, sz: Math.max(46, s * (1.3 + Math.random())), ph: Math.random() * 6 }); }
     }
   }
   function update(dt) {
@@ -586,7 +699,7 @@
       c.save(); c.translate(0, s * (.09 + up * .24)); c.fillStyle = `rgba(18,8,20,${.3 + up * .12})`; c.fill(B.paths.tiles); c.restore();
     }
     c.save();
-    if (G.won && kl > 0 && kl < 1 && !RM) { const k = 1 + .06 * up; c.translate(bcx, bcy - up * s * .1); c.rotate(-2 * PI / 180 * up); c.scale(k, k); c.translate(-bcx, -bcy); }
+    if (G.won && kl > 0 && kl < 1 && !RM) { const k = 1 + B.liftK * up; c.translate(bcx, bcy - up * s * .1); c.rotate(-2 * PI / 180 * up * B.liftK / .06); c.scale(k, k); c.translate(-bcx, -bcy); }
     for (let pass = 0; pass < 2; pass++) for (let cl = 0; cl < N; cl++) {
       if (!L.type[cl]) continue; const [x, y] = cellPos(cl);
       if (!pass) {
@@ -599,15 +712,15 @@
         continue;
       }
       const k = scl[cl]; if (k <= .02) continue;
-      let dxk = 0; const dp = (T - G.denyT[cl]) / .32; if (dp > 0 && dp < 1) dxk = Math.sin(dp * 26) * s * .055 * (1 - dp);
+      let dxk = 0; const dp = (T - G.denyT[cl]) / .32; if (dp > 0 && dp < 1) dxk = Math.sin(dp * 26) * s * .09 * (1 - dp);
       const sz = s * k, tx = x - sz / 2 + dxk, ty = y - sz / 2 - lift[cl] * s, va = G.va[cl], cross = L.type[cl] === 2, sewn = st.cnt[cl] > 0, pw = (T - G.popT[cl]) / .13, d = G.ent[cl];
-      const mus = sprite(G.coll, 'm', px, cross, marked(cl)), prt = sprite(G.coll, fabOf(cl), px, cross);
+      const rb = ribOf(cl), mus = sprite(G.coll, 'm', px, cross, marked(cl), rb), prt = sprite(G.coll, fabOf(cl), px, cross, false, rb);
       if (sewn && pw < 1 && d >= 0) {                                  // the print wipes in from the side the needle came in
         c.drawImage(mus, tx, ty, sz, sz); const p = clamp(pw), sd = shownDir(d), n = prt.width;
         if (p > .03) { if (sd === 1) c.drawImage(prt, 0, 0, n * p, n, tx, ty, sz * p, sz); else if (sd === 3) c.drawImage(prt, n * (1 - p), 0, n * p, n, tx + sz * (1 - p), ty, sz * p, sz); else if (sd === 2) c.drawImage(prt, 0, 0, n, n * p, tx, ty, sz, sz * p); else c.drawImage(prt, 0, n * (1 - p), n, n * p, tx, ty + sz * (1 - p), sz, sz * p); }
       } else { if (va < .995) c.drawImage(mus, tx, ty, sz, sz); if (va > .005) { c.globalAlpha = va; c.drawImage(prt, tx, ty, sz, sz); c.globalAlpha = 1; } }
       const my = y - lip / 2 - lift[cl] * s, mx = x + dxk, ms = s * k;
-      if (va > .2 && !cross) { c.globalAlpha = va; c.drawImage(pucker(), mx - ms * .34, my - ms * .34, ms * .68, ms * .68); c.globalAlpha = 1; }   // the pucker where the thread pulls the cloth down
+      if (va > .2 && !cross && !rb) { c.globalAlpha = va; c.drawImage(pucker(), mx - ms * .34, my - ms * .34, ms * .68, ms * .68); c.globalAlpha = 1; }   // the pucker where the thread pulls the cloth down
       if (L.way[cl] >= 0 && va < .6) mChev(c, mx, my, ms, shownDir(L.way[cl]), 1 - va);
       if (cross) mSeg(c, mx, my, ms, st.cnt[cl]);
       if (cl === L.start && !st.path.length) { const pu = T - G.pulseT < 6 ? .5 + .5 * Math.sin(T * 4.2) : .3; c.strokeStyle = rgba(col, .75 - pu * .45); c.lineWidth = s * .04; c.beginPath(); c.arc(mx, my, ms * (.25 + pu * .09), 0, TAU); c.stroke(); mKnot(c, mx, my, ms, col); }
@@ -616,9 +729,15 @@
       if (!L.type[cl]) continue; const a = cellPos(cl), k = Math.min(1, scl[cl]);
       for (const [nb, wall] of [[cl + 1, L.wr[cl]], [cl + L.w, L.wd[cl]]]) {
         if (nb >= N || !L.type[nb] || (nb === cl + 1 && cl % L.w === L.w - 1)) continue; const b = cellPos(nb), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - lip / 2, upright = Math.abs(b[0] - a[0]) > 1;
-        if (wall) { if (k > .5) mWall(c, mx, my, s * k, upright); }
+        if (wall) { if (k > .5) mWall(c, mx, my, s * k, upright, G.coll.acc); }
         else if (G.won && w > G.rip) { c.strokeStyle = `rgba(35,15,28,${.5 * clamp((w - G.rip) / .3)})`; c.lineWidth = Math.max(1.5, s * .04); c.lineCap = 'round'; c.beginPath(); if (upright) { c.moveTo(mx, my - s * .33); c.lineTo(mx, my + s * .33); } else { c.moveTo(mx - s * .36, my + lip * .4); c.lineTo(mx + s * .36, my + lip * .4); } c.stroke(); }
       }
+    }
+    if (G.won && w > 1.2) {                                           // last of all a binding is stitched round the edge: the quilt is finished
+      const pr = clamp((w - 1.2) / 1.1), bl = B.bind.len, bp = B.bind.path; c.lineCap = 'butt'; c.lineJoin = 'round';
+      c.setLineDash([bl * pr, bl * 2]); c.strokeStyle = rgba(dark(G.coll.mat, .5), .9); c.lineWidth = s * .16; c.stroke(bp); c.strokeStyle = lite(G.coll.mat, .3); c.lineWidth = s * .11; c.stroke(bp);
+      const a = s * .09, b2 = s * .075, pat = []; if (pr < 1) { for (let q = 0; q + a + b2 < bl * pr && pat.length < 900; q += a + b2) pat.push(a, b2); pat.push(0, bl * 2); } else pat.push(a, b2);
+      c.setLineDash(pat); c.strokeStyle = col; c.lineWidth = Math.max(1.5, s * .04); c.stroke(bp); c.setLineDash([]);
     }
     const h = G.hint, yo = -lip / 2 - s * .03, Wd = Math.max(6, s * .2) * (G.won && w > 0 && w < .35 ? 1 - .15 * Math.sin(w / .35 * PI) : 1);
     const full = disp.cells.map(cl => { const p = cellPos(cl); return [p[0], p[1] + yo]; }), pts = ptsUpTo(full, disp.t);
@@ -634,7 +753,7 @@
     for (let cl = 0; cl < N; cl++) {                                   // marks that stay readable above the thread
       if (!L.type[cl] || scl[cl] < .05) continue; const [x, y] = cellPos(cl), my = y - lip / 2 - lift[cl] * s, ms = s * Math.min(1.1, scl[cl]);
       if (L.way[cl] >= 0 && G.va[cl] >= .6) mChev(c, x, my, ms, shownDir(L.way[cl]), .6 * G.va[cl], true);
-      if (L.pin[cl]) mPin(c, x, my, ms, L.pin[cl], st.cnt[cl] > 0);
+      if (L.pin[cl]) mPin(c, x, my, scl[cl] > .9 ? Math.max(ms, 44) : ms, L.pin[cl], st.cnt[cl] > 0);   // never too small to read its number
       if (cl === L.end) mButton(c, x, my, ms, st.cnt[cl] > 0 && disp.t >= st.path.length - 1.2, col);
     }
     if (h && (h.kind === 'go' || !st.path.length || h.keep === 0)) {   // chalked stitches ahead
@@ -684,11 +803,15 @@
       c.restore();
     }
   }
-  let lastT = performance.now(), lastDraw = 0, introKind = '';
+  let lastT = performance.now(), introKind = '', dirty = true, frameN = 0, demoDt = 0;
   function busy() { return G.mode === 'demo' || parts.length > 0 || G.moving || !!G.hint || !!G.ghost || !!G.tut || (G.won && T - G.wonT < 4.2) || T < wakeUntil || T - G.t0 < 1.4 || (G.L.start >= 0 && !G.st.path.length && T - G.pulseT < 6) || (G.stuckT && T - G.stuckT < 2.3); }
   function frame(now) {
     const dt = Math.min(.05, Math.max(0, (now - lastT) / 1000)); lastT = now; T += dt;
-    if (G && B && (busy() || now - lastDraw > 125)) { lastDraw = now; update(dt); draw(); drawFx(); }       // nothing moving: a few frames a second is plenty
+    if (G && B) {
+      const b = busy();
+      if (b && G.mode === 'demo' && (frameN++ & 1) && !G.won) { demoDt += dt; }                               // the front-page quilt sews itself at half the frame rate
+      else if (b || dirty) { update(dt + demoDt); demoDt = 0; draw(); drawFx(); dirty = b; }                  // nothing moving: one last frame, then nothing is drawn at all
+    }
     if (introKind) introAnim();
     requestAnimationFrame(frame);
   }
@@ -707,14 +830,17 @@
     setSnd(); nextDemo();
   }
   function setSnd() { const t = S.snd ? 'Sound on' : 'Sound off'; $('hsnd').textContent = t; $('msnd').textContent = t; $('bsnd').classList.toggle('mute', !S.snd); $('mvib').textContent = S.vib ? 'Buzz on' : 'Buzz off'; if (master && AC) { master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(master.gain.value, AC.currentTime); master.gain.linearRampToValueAtTime(S.snd ? .9 : 0, AC.currentTime + .03); } }
-  function toggleSnd() { S.snd = !S.snd; save(); setSnd(); if (S.snd) { audio(); sfx.tap(); } }
-  // The name, embroidered: each letter is a line of satin stitch on a sewn-on label.
+  function toggleSnd() { S.snd = !S.snd; save(); setSnd(); if (S.snd) audio(); }
+  // The name is one unbroken line of stitching through all ten letters, from a knot to the needle: the game in a word.
   function buildLogo() {
-    const G0 = { N: [x => `M${x} 82V20L${x + 34} 82V20`, 46], e: [x => `M${x} 64H${x + 34}A17 17 0 1 0 ${x + 29} 76`, 44], d: [x => `M${x + 34} 64A17 17 0 1 0 ${x} 64A17 17 0 1 0 ${x + 34} 64M${x + 34} 20V82`, 47], l: [x => `M${x} 20V82`, 13], w: [x => `M${x} 48L${x + 10} 82L${x + 20} 54L${x + 30} 82L${x + 40} 48`, 50], n: [x => `M${x} 48V82M${x} 63A15 15 0 0 1 ${x + 30} 63V82`, 42] };
-    let x = 25, d = ''; for (const ch of 'Needlewend') { d += G0[ch][0](x); x += G0[ch][1]; }
-    $('logo').innerHTML = `<g transform="rotate(-1.6 235 60)"><rect class="labsh" x="6" y="7" width="458" height="100" rx="18"/><rect class="lab" x="4" y="2" width="458" height="100" rx="18"/><path class="labst" d="M24 10H442A12 12 0 0 1 454 22V82A12 12 0 0 1 442 94H24A12 12 0 0 1 12 82V22A12 12 0 0 1 24 10z"/>`
-      + `<path class="un" transform="translate(0 2.6)" d="${d}"/><path class="mn" d="${d}"/><path class="ply" d="${d}"/><path class="hl" transform="translate(-1.6 -1.8)" d="${d}"/></g>`
-      + `<path class="sw" d="M30 128c70 18 120-14 180-4s110 16 170-6"/><g transform="translate(378 119) rotate(-30)"><path class="nd" d="M-6 0C8-3.6 34-2.3 50 0C34 2.3 8 3.6-6 0z"/><ellipse cx="3" cy="0" rx="4.5" ry="1.2" class="eye"/></g>`;
+    const E = 'c8,-3 16,-11 16,-19c0,-9 -12,-8 -12,4c0,9 5,15 12,15c4,0 7,-1 10,0', EH = 'c6,3 14,6 16,1c0,-9 -12,-8 -12,4c0,9 5,15 12,15c4,0 7,-1 10,0';
+    const D = 'c6,0 14,0 18,-10c0,-12 -18,-14 -18,6c0,6 12,6 18,-6l0,-44l0,48c0,5 3,6 8,6', L = 'c6,-4 12,-30 12,-46c0,-10 -8,-10 -8,0c0,14 0,34 0,40c0,5 3,6 8,6';
+    const Wg = 'c2,-8 3,-18 3,-26c0,16 2,26 8,26c6,0 8,-14 8,-26c0,16 2,26 8,26c6,0 8,-14 8,-26c1,6 5,8 9,6', Ng = 'c2,-8 3,-18 3,-26l0,26c0,-14 5,-26 12,-26c8,0 8,10 8,20c0,5 3,6 8,6';
+    const d = 'M0,-50l0,50c0,-30 8,-50 20,-50c12,0 13,18 13,50c0,0 3,0 6,0' + E + E + D + L + E + Wg + EH + Ng + D + 'c20,2 38,-4 52,-18', endX = 39 + 26 + 26 + 26 + 12 + 26 + 44 + 26 + 31 + 26 + 52;
+    $('logo').innerHTML = `<g transform="rotate(-1.6 235 60)"><rect class="labsh" x="6" y="9" width="458" height="104" rx="18"/><rect class="lab" x="4" y="4" width="458" height="104" rx="18"/><path class="labst" d="M24 12H442A12 12 0 0 1 454 24V88A12 12 0 0 1 442 100H24A12 12 0 0 1 12 88V24A12 12 0 0 1 24 12z"/>`
+      + `<g transform="translate(26 88) scale(1.26)"><path class="un" transform="translate(0 2)" d="${d}"/><path class="mn" d="${d}"/><path class="ply" d="${d}"/><path class="hl" transform="translate(-1 -1.3)" d="${d}"/><circle class="kn" cx="0" cy="-50" r="5.4"/>`
+      + `<g transform="translate(${endX} -18) rotate(-38)"><path class="nd" d="M-5 0C6-3 26-2 38 0C26 2 6 3-5 0z"/><ellipse cx="2" cy="0" rx="3.6" ry="1" class="eye"/></g></g></g>`
+      + `<path class="sw" d="M30 134c70 14 120-12 180-4s110 12 170-6"/>`;
   }
   const INTRO = {
     knot: ['The knot', 'The thread is already tied on. Begin at the knotted patch.'],
@@ -722,35 +848,38 @@
     chev: ['Chevron patches', 'Enter a chevron patch only in the direction its arrows point.'],
     pins: ['Numbered pins', 'Pass the pins in order: 1, then 2, then 3.'],
     cross: ['The crossover', 'This patch is sewn twice, straight through each time: once across, once up and down.'],
-    seam: ['The piped seam', 'The thread cannot cross a piped seam. Go round it.']
+    seam: ['The piped seam', 'The thread cannot cross a piped seam. Go round it.'],
+    cord: ['Corduroy', 'Corduroy is sewn along its ribs: the line can only pass straight through, the way the ribs run.']
   };
-  // A small looping picture of the thread obeying each rule.
-  const ROW = [[0, 1], [1, 1], [2, 1]];
+  // A small looping picture of the thread obeying each rule, and where there is one, of the needle being refused.
+  const ROW = [[0, 0], [1, 0], [2, 0]];
   const SCENES = {
-    knot: { tiles: ROW, mark: { 0: ['knot'] }, runs: [ROW] }, button: { tiles: ROW, mark: { 2: ['button'] }, runs: [ROW] },
-    chev: { tiles: ROW, mark: { 1: ['chev'] }, runs: [ROW], deny: [2, 1] }, pins: { tiles: ROW, mark: { 0: ['pin', 1], 1: ['pin', 2], 2: ['pin', 3] }, runs: [ROW] },
-    cross: { tiles: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], cross: 2, runs: [[[0, 1], [1, 1], [2, 1]], [[1, 0], [1, 1], [1, 2]]] },
-    seam: { tiles: [[.5, .5], [1.5, .5], [.5, 1.5], [1.5, 1.5]], wall: [1, .5], runs: [[[.5, .5], [.5, 1.5], [1.5, 1.5], [1.5, .5]]] }
+    knot: { rows: 1, tiles: ROW, mark: { 0: ['knot'] }, runs: [ROW] }, button: { rows: 1, tiles: ROW, mark: { 2: ['button'] }, runs: [ROW] },
+    chev: { rows: 1, tiles: ROW, mark: { 1: ['chev'] }, runs: [ROW], deny: { from: [2, 0], dir: [-1, 0], shake: 1 } }, pins: { rows: 1, tiles: ROW, mark: { 0: ['pin', 1], 1: ['pin', 2], 2: ['pin', 3] }, runs: [ROW] },
+    cross: { rows: 3, tiles: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], cross: 2, runs: [[[0, 1], [1, 1], [2, 1]], [[1, 0], [1, 1], [1, 2]]] },
+    seam: { rows: 2, tiles: [[.5, 0], [1.5, 0], [.5, 1], [1.5, 1]], wall: [1, 0], runs: [[[.5, 0], [.5, 1], [1.5, 1], [1.5, 0]]], deny: { from: [.5, 0], dir: [1, 0], shake: 'wall' } },
+    cord: { rows: 2, tiles: [[1, 0], [0, 1], [1, 1], [2, 1]], rib: 2, runs: [[[0, 1], [1, 1], [2, 1]]], deny: { from: [1, 0], dir: [0, 1], shake: 2 } }
   };
   let introT0 = 0;
   function introAnim() {
     const sc = SCENES[introKind], el = $('introic'), c = el.getContext('2d'), u = 96, o = 18, coll = G.coll, col = coll.thr, P = p => [o + p[0] * u + u / 2, o + p[1] * u + u / 2 - 5], seg = .42;
-    let dur = .3; const starts = sc.runs.map(r => { const t = dur; dur += (r.length - 1) * seg + .35; return t; }); const hold = dur + .7, total = hold + (sc.deny ? 1.5 : 0), t = (T - introT0) % total, phaseB = sc.deny && t > hold;
-    c.clearRect(0, 0, 324, 324);
+    let dur = .3; const starts = sc.runs.map(r => { const t = dur; dur += (r.length - 1) * seg + .35; return t; }); const hold = dur + .7, total = hold + (sc.deny ? 1.6 : 0), t = (T - introT0) % total, phaseB = sc.deny && t > hold;
+    c.clearRect(0, 0, el.width, el.height);
     const prog = sc.runs.map((r, i) => phaseB ? 0 : clamp((t - starts[i]) / seg, 0, r.length - 1)), sewn = sc.tiles.map(tl => sc.runs.reduce((n, r, i) => n + (r.some((p, j) => p[0] === tl[0] && p[1] === tl[1] && prog[i] >= j - .45 && (j > 0 || t > starts[i])) ? 1 : 0), 0));
+    let sh = 0; if (phaseB) { const q = (t - hold - .6) / .4; if (q > 0 && q < 1) sh = Math.sin(q * 26) * 8 * (1 - q); }
     sc.tiles.forEach((tl, i) => {
-      let x = o + tl[0] * u, sh = 0; if (phaseB && i === 1) { const q = (t - hold - .55) / .35; if (q > 0 && q < 1) sh = Math.sin(q * 26) * 6 * (1 - q); }
-      const cr = sc.cross === i, mk = sc.mark && sc.mark[i]; c.fillStyle = 'rgba(28,12,24,.25)'; rr(c, x + 5 + sh, o + tl[1] * u + 11, u - 10, u - 12, 18); c.fill();
-      c.drawImage(sprite(coll, sewn[i] ? i % 3 : 'm', u, cr, !!mk), x + sh, o + tl[1] * u);
-      const m = P(tl); if (mk && mk[0] === 'chev' && !sewn[i]) mChev(c, m[0] + sh, m[1], u, 1, 1); if (mk && mk[0] === 'knot' && !sewn[i]) mKnot(c, m[0], m[1], u, col); if (cr) mSeg(c, m[0], m[1], u, sewn[i]);
+      const x = o + tl[0] * u + (sc.deny && sc.deny.shake === i ? sh : 0), cr = sc.cross === i, rb = sc.rib === i ? 2 : 0, mk = sc.mark && sc.mark[i]; c.fillStyle = 'rgba(28,12,24,.25)'; rr(c, x + 5, o + tl[1] * u + 11, u - 10, u - 12, 18); c.fill();
+      c.drawImage(sprite(coll, sewn[i] ? i % 3 : 'm', u, cr, !!mk, rb), x, o + tl[1] * u);
+      const m = P(tl); if (mk && mk[0] === 'chev' && !sewn[i]) mChev(c, m[0] + (sc.deny.shake === i ? sh : 0), m[1], u, 1, 1); if (mk && mk[0] === 'knot' && !sewn[i]) mKnot(c, m[0], m[1], u, col); if (cr) mSeg(c, m[0], m[1], u, sewn[i]);
     });
-    if (sc.wall) { const m = P(sc.wall); mWall(c, m[0] - u / 2, m[1], u, true); }
+    if (sc.wall) { const m = P(sc.wall); mWall(c, m[0] + (sc.deny.shake === 'wall' ? sh : 0), m[1], u, true, coll.acc); }   // P of the wall's square is already the shared edge
     sc.runs.forEach((r, i) => { if (phaseB || t < starts[i]) return; const pts = ptsUpTo(r.map(P), prog[i]); if (pts.length > 1) strokeThread(c, pts, 19, col, u); startKnot(c, pts[0], 19, col, u); });
     sc.tiles.forEach((tl, i) => { const mk = sc.mark && sc.mark[i], m = P(tl); if (!mk) return; if (mk[0] === 'pin') mPin(c, m[0], m[1], u, mk[1], sewn[i] > 0); if (mk[0] === 'button') mButton(c, m[0], m[1], u, sewn[i] > 0 && prog[0] >= 1.9, col); if (mk[0] === 'chev' && sewn[i]) mChev(c, m[0], m[1], u, 1, .6, true); });
-    if (phaseB) { const a = P(sc.deny), q = clamp((t - hold - .3) / .25) - clamp((t - hold - .6) / .25), al = clamp((t - hold) / .2) * clamp((total - t) / .2); c.globalAlpha = al; startKnot(c, a, 19, col, u); drawNeedle(c, a[0] - 8 - q * 30, a[1] - 4, PI, u, 1); c.globalAlpha = 1; }
+    if (phaseB) { const dn = sc.deny, a = P(dn.from), q = clamp((t - hold - .35) / .25) - clamp((t - hold - .7) / .25), al = clamp((t - hold) / .2) * clamp((total - t) / .2), k = 8 + q * 30; c.globalAlpha = al; startKnot(c, a, 19, col, u); drawNeedle(c, a[0] + dn.dir[0] * k, a[1] + dn.dir[1] * k - 4, Math.atan2(dn.dir[1], dn.dir[0]), u, 1); c.globalAlpha = 1; }
     else { let i = sc.runs.length - 1; while (i > 0 && t < starts[i]) i--; if (t >= starts[i]) { const pts = ptsUpTo(sc.runs[i].map(P), prog[i]), e = pts[pts.length - 1], f = pts.length > 1 ? pts[pts.length - 2] : [e[0] - 1, e[1]], an = Math.atan2(e[1] - f[1], e[0] - f[0]); drawNeedle(c, e[0] + Math.cos(an) * 6, e[1] + Math.sin(an) * 6 - 4, an, u, clamp((hold - t) / .3)); } }
   }
-  function showIntro(k) { introKind = k; introT0 = T; $('introh').textContent = INTRO[k][0]; $('introp').textContent = INTRO[k][1]; show('intro'); }
+  function showIntro(k) { const el = $('introic'), rows = SCENES[k].rows; el.width = 324; el.height = 36 + rows * 96; el.style.maxWidth = rows === 1 ? '300px' : rows === 2 ? '250px' : '230px'; introKind = k; introT0 = T; $('introh').textContent = INTRO[k][0]; $('introp').textContent = INTRO[k][1]; show('intro'); }
+  function closeIntro() { close('intro'); introKind = ''; if (G && G.mode !== 'demo' && !G.st.path.length) { G.hint = { kind: 'go', steps: [G.L.start >= 0 ? G.L.start : G.L.sol[0]], fresh: true, t: T }; G.pulseT = T; wake(); } }   // and the place to begin is ringed
   function showHow() {
     const coll = G ? G.coll : COLL[0], row = (k, t) => `<div class="hw"><img alt="" src="${iconURL(k, coll)}"><span>${t}</span></div>`;
     $('howlist').innerHTML = row('drag', 'Press a patch and drag <b>one line through every patch</b>: up, down, left or right, never slantwise.') + row('back', '<b>Drag back</b> to unpick. <b>Tap</b> a sewn patch to cut back to it; Undo puts it back.') + row('hint', '<b>Hint</b> chalks the next stitches, or rings the patch to unpick to. It is always free.')
@@ -762,27 +891,27 @@
     let pl = ''; for (let i = 0; i < 18; i++) { const a = i * TAU / 18; pl += `<path d="M75 70L${(75 + Math.cos(a) * 46).toFixed(1)} ${(70 + Math.sin(a) * 46).toFixed(1)}" stroke="${dark(col, .25)}" stroke-width="1.2" opacity=".5"/>`; }
     return `<svg viewBox="0 0 150 176"><g class="tail"><path d="M50 96L34 170l20-13 14 17 12-76z" fill="${dark(col, .25)}"/><path d="M100 96l16 74-20-13-14 17-12-76z" fill="${lite(col, .12)}"/></g><g class="ring">${pet}<circle cx="75" cy="70" r="47" fill="${col}"/>${pl}<circle cx="75" cy="70" r="33" fill="#fff8ea"/><circle cx="75" cy="70" r="39.5" fill="none" stroke="#fff8ea" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/><circle cx="75" cy="70" r="28.5" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".6"/></g><text class="num" x="75" y="${num > 999 ? 79 : 82}" text-anchor="middle" font-size="${num > 999 ? 22 : num > 99 ? 27 : 34}" fill="#3b2b3a">${num}</text></svg>`;
   }
-  function miniQuilt(n, coll) {                                      // a quilt in miniature: its outline in the collection's cloth
-    const L = R.level(n), cvs = document.createElement('canvas'), z = 48; cvs.width = cvs.height = z; const c = cvs.getContext('2d'), q = Math.floor((z - 4) / Math.max(L.w, L.h)), ox = (z - q * L.w) / 2, oy = (z - q * L.h) / 2;
-    const col = coll.fab[(n - 1) % 3], p = new Path2D(); for (let i = 0; i < L.w * L.h; i++) if (L.type[i]) p.rect(ox + (i % L.w) * q, oy + (i / L.w | 0) * q, q, q);
-    c.lineJoin = 'round'; c.strokeStyle = dark(col, .5); c.lineWidth = 4; c.stroke(p); c.fillStyle = col; c.fill(p); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; c.setLineDash([3, 2]); c.save(); c.clip(p); c.translate(0, 0); c.lineWidth = 2.4; c.stroke(p); c.restore();
-    return cvs;
+  function miniQuilt(cvs, n, coll) {                                 // a finished quilt in miniature, in its own prints
+    const L = R.level(n), z = cvs.width, c = cvs.getContext('2d'), q = Math.floor((z - 8) / Math.max(L.w, L.h)), ox = (z - q * L.w) / 2, oy = (z - q * L.h) / 2, fk = 1 + (L.seed & 1), fo = (L.seed >>> 3) % 3;
+    for (let i = 0; i < L.w * L.h; i++) if (L.type[i]) { const x = i % L.w, y = i / L.w | 0; c.drawImage(sprite(coll, (x + fk * y + fo) % 3, 40, false, true), ox + x * q, oy + y * q, q + .5, q + .5); }
   }
+  const tintOf = coll => lite(coll.mat, .9);
   let feteTimer = 0;
   function showFete(n) {
-    const oc = collOf(n), nc = collOf(n + 1); $('rosette').innerHTML = rosette(oc.thr, n); $('feteh').textContent = n + ' quilts sewn'; $('fetesub').textContent = 'The ' + oc.name + ' set is finished.';
-    const mi = $('minis'); mi.innerHTML = ''; for (let k = n - 9; k <= n; k++) { const m = miniQuilt(k, oc); m.style.animationDelay = (.3 + (k - n + 9) * .07) + 's'; mi.appendChild(m); }
+    if ($('fete').classList.contains('show')) return;
+    const oc = collOf(n), nc = collOf(n + 1), id = G.id; $('rosette').innerHTML = rosette(oc.thr, n); $('feteh').textContent = n + ' quilts sewn'; $('fetesub').textContent = 'The ' + oc.name + ' set is finished.';
+    const mi = $('minis'), cs = []; mi.innerHTML = ''; for (let k = 0; k < 10; k++) { const m = document.createElement('canvas'); m.width = m.height = 128; m.style.animationDelay = (.25 + k * .06) + 's'; mi.appendChild(m); cs.push(m); }
+    let k = 0; const one = () => { if (k < 10 && $('fete').classList.contains('show')) { miniQuilt(cs[k], n - 9 + k, oc); k++; requestAnimationFrame(one); } }; requestAnimationFrame(one);   // one a frame, so nothing stalls
     $('fetep').innerHTML = 'A new bundle of cloth has come in: <b>' + nc.name + '</b>';
     const bu = $('bundle'); bu.className = ''; bu.innerHTML = [0, 1, 2].map(i => `<img alt="" src="${spriteURL(nc, i)}">`).join('') + `<div class="band" style="background:${nc.thr}"></div>`;
-    show('fete'); sfx.fete(); buzz([20, 40, 20, 40, 20, 40, 80]);
-    requestAnimationFrame(() => {                                    // the finished quilt moves clear of the card
-      const cr = $('fete').querySelector('.card').getBoundingClientRect(), tr = $('top').getBoundingClientRect();
-      fitOver = W > H && H <= 600 ? { left: tr.right, top: 0, width: Math.max(120, cr.left - tr.right - 8), height: H } : { left: 0, top: tr.bottom, width: W, height: Math.max(120, cr.top - tr.bottom - 8) };
-      fit(); if (!RM) confetti(true);
-    });
-    clearTimeout(feteTimer); feteTimer = setTimeout(() => { bu.classList.add('open'); setThread(nc); if (AC) pluck(330 * key(7), .1, 0, .5); }, 1500);
+    show('fete'); fxc.classList.add('top'); sfx.fete(); buzz([20, 40, 20, 40, 20, 40, 80]);
+    const card = $('fete').querySelector('.card'), st = getComputedStyle($('fete')), tr = $('top').getBoundingClientRect();     // the layout box, not the card in mid-entrance
+    const top = H - parseFloat(st.paddingBottom) - card.offsetHeight, left = W - parseFloat(st.paddingRight) - card.offsetWidth;
+    fitOver = W > H && H <= 600 ? { left: tr.right, top: 0, width: Math.max(120, left - tr.right - 10), height: H } : { left: 0, top: tr.bottom, width: W, height: Math.max(120, top - tr.bottom - 12) };
+    fit(); if (!RM) confetti(true);
+    clearTimeout(feteTimer); feteTimer = setTimeout(() => { bu.classList.add('open'); setThread(nc); $('tint').style.backgroundColor = tintOf(nc); if (AC) pluck(330 * key(7), .1, 0, .5); }, 1500);
   }
-  function closeFete() { clearTimeout(feteTimer); close('fete'); fitOver = null; fit(); }
+  function closeFete() { clearTimeout(feteTimer); S.owed = 0; save(); fxc.classList.remove('top'); close('fete'); fitOver = null; bgKey = ''; fit(); }
   function showLevels(all) {
     const last = Math.floor(S.done / 10), first = all ? 0 : Math.max(0, last - 24); let html = '';
     if (first > 0) html += '<button class="btn more" id="lmore" style="max-width:260px">Earlier quilts</button>';
@@ -800,6 +929,7 @@
     const cur = $('lgrid').querySelector('.cur'); if (cur && !all) cur.scrollIntoView({ block: 'center' });
     const m = $('lmore'); if (m) m.onclick = () => { showLevels(true); $('lscroll').scrollTop = 0; };
   }
+  addEventListener('click', e => { if (e.target.closest && e.target.closest('button,.lg,a')) sfx.tap(); }, { capture: true });
   $('lgrid').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b && !b.disabled) { audio(); startLevel('level', +b.dataset.n); } });
   $('lback').onclick = () => { close('levels'); if (homeOn) showHome(); };
   $('bplay').onclick = () => { audio(); startLevel('level', S.done + 1); };
@@ -808,9 +938,9 @@
   $('bhow').onclick = showHow; $('mhow').onclick = () => { close('menu'); showHow(); }; $('howok').onclick = () => close('how');
   $('hsnd').onclick = toggleSnd; $('msnd').onclick = toggleSnd; $('bsnd').onclick = toggleSnd;
   $('mvib').onclick = () => { S.vib = !S.vib; save(); setSnd(); buzz(12); }; if (!navigator.vibrate) $('mvib').style.display = 'none';
-  $('bmenu').onclick = () => { show('menu'); sfx.tap(); }; $('mresume').onclick = () => close('menu'); $('mhome').onclick = showHome;
+  $('bmenu').onclick = () => show('menu'); $('mresume').onclick = () => close('menu'); $('mhome').onclick = showHome;
   $('brestart').onclick = restart; $('bagain').onclick = restart; $('bhint').onclick = doHint; $('bnext').onclick = next; $('undo').onclick = undo;
-  $('introok').onclick = () => { close('intro'); introKind = ''; }; $('feteok').onclick = closeFete;
+  $('introok').onclick = closeIntro; $('feteok').onclick = closeFete;
   for (const id of ['menu', 'how']) $(id).addEventListener('click', e => { if (e.target === $(id)) close(id); });
 
   // ---------- page plumbing ----------
@@ -832,9 +962,9 @@
   const xy = p => typeof p === 'number' ? cellPos(p) : p;
   window.__nw = {
     state: () => ({ mode: G.mode, n: G.n, ymd: G.ymd, w: G.L.w, h: G.L.h, total: G.L.total, left: G.st.left, path: G.st.path.slice(), won: G.won, home: homeOn, tw: G.L.tw.slice(), hints: G.hints, unpicks: G.unpicks, ghost: G.ghost && { keep: G.ghost.keep, len: G.ghost.cells.length }, undoShown: $('undo').classList.contains('show'),
-      hint: G.hint && { kind: G.hint.kind, keep: G.hint.keep, steps: G.hint.steps.slice(), sure: G.hint.sure }, tip: $('tip').classList.contains('show') ? $('tip').textContent : '', shown: [...document.querySelectorAll('.ov.show,#levels.show,#home.show')].map(e => e.id), wonUi: $('game').classList.contains('won'), seals: [0, 1, 2].map(i => $('seal' + i).classList.contains('on')),
+      hint: G.hint && { kind: G.hint.kind, keep: G.hint.keep, steps: G.hint.steps.slice(), sure: G.hint.sure }, tip: $('tip').classList.contains('show') ? $('tip').textContent : '', shown: [...document.querySelectorAll('.ov.show,#levels.show,#home.show')].map(e => e.id), wonUi: $('game').classList.contains('won'), seals: [0, 1, 2].map(i => $('seal' + i).classList.contains('on')), thinking: G.thinking, free: G.freeUnpick,
       board: B && { s: B.s, cols: B.cols, rows: B.rows, tr: B.tr, x0: B.x0, y0: B.y0, mg: B.mg }, legendMini: $('legend').classList.contains('mini'), save: JSON.parse(JSON.stringify(S)), audio: AC ? AC.state : 'none', leftText: $('nleft').textContent, busy: busy() }),
-    level: () => { const L = G.L; return { n: L.n, w: L.w, h: L.h, type: [...L.type], way: [...L.way], pin: [...L.pin], wr: [...L.wr], wd: [...L.wd], start: L.start, end: L.end, sol: L.sol.slice(), tw: L.tw.slice(), total: L.total }; },
+    level: () => { const L = G.L; return { n: L.n, w: L.w, h: L.h, type: [...L.type], way: [...L.way], pin: [...L.pin], wr: [...L.wr], wd: [...L.wd], rib: [...L.rib], start: L.start, end: L.end, sol: L.sol.slice(), tw: L.tw.slice(), total: L.total }; },
     load: (n, quiet) => { startLevel('level', n, quiet !== false); return G.L.total; },
     daily: ymd => { startLevel('daily', ymd || today(), true); return G.L.total; },
     solStep: k => { const s = G.L.sol; for (let i = 0; i < (k || 1) && !G.won; i++) { const st = G.st, j = st.path.length; if (j && st.path.some((c, q) => c !== s[q])) return -1; if (!j) startAt(s[0]); else doStep(s[j]); } return G.st.left; },
