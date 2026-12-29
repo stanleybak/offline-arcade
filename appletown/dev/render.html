@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+  render.html : gallery of the rendered (Blender) sprites, loaded through js/art_render.js exactly as the game gets them.
+  Each sprite is drawn with ART[type].sprite(variant) on a diamond tile grid computed from the contract's formula
+  (X = (tx - ty) * 32, Y = (tx + ty) * 16 - z), with its footprint outline, anchor and named points marked.
+
+  Query parameters:
+    only=cottage,barn   show only these types
+    zoom=1,2            zoom levels to show, one row group each (default 1,2; 1 = the size in the game at camera zoom 1)
+    marks=0             hide the footprint outline, the anchor cross and the named points
+    grid=0              hide the tile grid
+    bg=7dc845           background colour (hex without #; default the game's grass green)
+    calib=0             hide the calibration overlay;  calib=only  show nothing else
+  Calibration overlay: the picture rendered by blender/calib.py (white 3x3, yellow 2x2 and pink 1x1 tile outlines, and a
+  unit cube on tile (2, 0)) at one screen pixel per image pixel, with the same shapes computed from the formula drawn
+  over it as thin dark lines. The dark lines must run along the middle of the rendered lines and the cube's edges.
+  The page title ends with "ready N" once N sprites are drawn.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Appletown rendered sprites</title>
+<style>
+ body{margin:0;padding:10px;font:12px system-ui,sans-serif;color:#17330a}
+ h2{font-size:13px;margin:8px 4px 2px}
+ .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px}
+ figure{margin:0;text-align:center} figcaption{font-size:11px;opacity:.75}
+ canvas{display:block}
+</style></head><body>
+<div id="out"></div>
+<script src="../js/art_render.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), TW = 64, TH = 32;
+const only = Q.get('only') ? Q.get('only').split(',') : null, zooms = (Q.get('zoom') || '1,2').split(',').map(Number).filter(z => z > 0);
+const marks = Q.get('marks') !== '0', grid = Q.get('grid') !== '0', calib = Q.get('calib') || '1', bg = '#' + (Q.get('bg') || '7dc845');
+document.body.style.background = bg;
+const pt = (tx, ty, z) => ({ x: (tx - ty) * TW / 2, y: (tx + ty) * TH / 2 - (z || 0) });      // the contract's projection
+const out = document.getElementById('out'), DPR = Math.max(1, window.devicePixelRatio || 1);
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); c.style.width = Math.ceil(w) + 'px'; c.style.height = Math.ceil(h) + 'px'; return c; }
+function poly(g, pts) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); }
+function diamond(g, x, y, w, h, z) { poly(g, [pt(x, y, z), pt(x + w, y, z), pt(x + w, y + h, z), pt(x, y + h, z)]); }
+
+function show(type, v, zoom, row) {
+  const e = RENDER.data.sprites[type], sp = ART[type].sprite(v), w = e.w, h = e.h, pad = 10;
+  // room for the sprite and for half a tile of grid around the footprint
+  const L = Math.max(sp.ax, (h + .5) * 32) + pad, T = Math.max(sp.ay, 8) + pad, Rr = Math.max(sp.w - sp.ax, (w + .5) * 32) + pad, B = Math.max(sp.h - sp.ay, (w + h + 1) * 16) + pad;
+  const c = canvas((L + Rr) * zoom, (T + B) * zoom), g = c.getContext('2d'); g.setTransform(zoom * DPR, 0, 0, zoom * DPR, L * zoom * DPR, T * zoom * DPR);
+  if (grid) { g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1 / zoom; g.save(); g.beginPath(); g.rect(-L, -T, L + Rr, T + B); g.clip(); for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) { diamond(g, x, y, 1, 1); g.stroke(); } g.restore(); }
+  g.drawImage(sp.c, -sp.ax, -sp.ay, sp.w, sp.h);
+  if (marks) {
+    g.lineWidth = 1.2 / zoom; g.strokeStyle = 'rgba(255,255,255,.95)'; g.setLineDash([4 / zoom, 3 / zoom]); diamond(g, 0, 0, w, h); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#e4002b'; g.lineWidth = 1.5 / zoom; g.beginPath(); g.moveTo(-5 / zoom, 0); g.lineTo(5 / zoom, 0); g.moveTo(0, -5 / zoom); g.lineTo(0, 5 / zoom); g.stroke();
+    const P = (ART[type].points || [])[v] || {}; g.font = (9 / zoom) + 'px system-ui'; g.textBaseline = 'middle';
+    for (const k in P) { g.fillStyle = '#fff'; g.strokeStyle = '#1b1b3a'; g.lineWidth = 1 / zoom; g.beginPath(); g.arc(P[k].x, P[k].y, 2.4 / zoom, 0, 7); g.fill(); g.stroke(); g.lineWidth = 2.5 / zoom; g.strokeText(k, P[k].x + 5 / zoom, P[k].y); g.fillText(k, P[k].x + 5 / zoom, P[k].y); }
+  }
+  const f = document.createElement('figure'), cap = document.createElement('figcaption'), d = e.variants[v];
+  cap.textContent = type + ' ' + v + '  ' + zoom + 'x  (' + d.pw + '\u00d7' + d.ph + ', ' + Math.round(d.bytes / 1024) + ' kB)'; f.appendChild(c); f.appendChild(cap); row.appendChild(f);
+}
+
+function showCalib() {
+  const e = RENDER.data.sprites.calib; if (!e || !e.variants[0]) return; const d = e.variants[0], S = RENDER.scale, Z = RENDER.data.zpx;
+  const img = new Image(); img.onload = () => {
+    const h2 = document.createElement('h2'); h2.textContent = 'Calibration: render (bright lines, coloured cube) under the contract formula (thin dark lines), 1 screen px = 1 image px'; out.appendChild(h2);
+    const pad = 12, c = canvas(d.pw + 2 * pad, d.ph + 2 * pad), g = c.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, pad * DPR, pad * DPR);
+    g.fillStyle = '#3c4a3a'; g.fillRect(-pad, -pad, d.pw + 2 * pad, d.ph + 2 * pad); g.drawImage(img, 0, 0, d.pw, d.ph);
+    g.translate(d.ax, d.ay); g.scale(S, S); g.lineWidth = 1 / S; g.strokeStyle = '#101018';
+    for (const n of [1, 2, 3]) { diamond(g, 0, 0, n, n); g.stroke(); }
+    const x = 2, y = 0; diamond(g, x, y, 1, 1, Z); g.stroke();                                // cube top
+    for (const [a, b] of [[[x, y + 1], [x, y + 1]], [[x + 1, y + 1], [x + 1, y + 1]], [[x + 1, y], [x + 1, y]]]) { const p = pt(a[0], a[1], 0), q = pt(b[0], b[1], Z); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
+    g.beginPath(); for (const [i, p] of [pt(x, y + 1), pt(x + 1, y + 1), pt(x + 1, y)].entries()) i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); g.stroke();
+    out.appendChild(c); document.title += ' calib';
+  }; img.src = RENDER.base + d.file;
+}
+
+RENDER.ready.then(() => {
+  if (!RENDER.data) { out.textContent = 'No img/sprites.json yet: run appletown/blender/build.py'; return; }
+  let n = 0; const types = Object.keys(RENDER.sprites).filter(t => !only || only.includes(t)).sort((a, b) => RENDER.data.sprites[a].w * RENDER.data.sprites[a].h - RENDER.data.sprites[b].w * RENDER.data.sprites[b].h || (a < b ? -1 : 1));
+  if (calib !== 'only') for (const z of zooms) {
+    const h2 = document.createElement('h2'); h2.textContent = z + 'x' + (z === 1 ? ' (size in the game at camera zoom 1)' : ''); out.appendChild(h2);
+    const row = document.createElement('div'); row.className = 'row'; out.appendChild(row);
+    for (const t of types) RENDER.sprites[t].forEach((sp, v) => { if (sp) { show(t, v, z, row); n++; } });
+  }
+  if (RENDER.failed.length) { const p = document.createElement('p'); p.textContent = 'Failed to load: ' + RENDER.failed.join(', '); out.appendChild(p); }
+  if (calib !== '0') showCalib();
+  document.title = 'Appletown rendered sprites: ready ' + n;
+});
+</script></body></html>

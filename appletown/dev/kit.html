@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appletown style sheet and isokit</title>
+<style>
+  body{margin:0;background:#fff7e3;color:#4a2b22;font:14px/1.45 "Trebuchet MS","Avenir Next","Segoe UI",system-ui,sans-serif}
+  header{background:#7dc845;color:#fffdf5;padding:14px 16px;border-bottom:4px solid #5fae38}
+  header h1{margin:0;font-size:22px} header p{margin:4px 0 0;color:#f4ffe0}
+  nav{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px} nav a{background:#fff;border:2px solid #e3ba55;border-radius:14px;padding:2px 10px;color:#6b4630;text-decoration:none;font-weight:700}
+  section{padding:6px 12px 14px} h2{margin:12px 0 4px;font-size:18px;color:#c9432f} p.note{margin:2px 0 8px;max-width:820px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  figure{margin:0;background:#fffdf5;border:2px solid #f1dc9c;border-radius:12px;padding:6px;max-width:100%;box-sizing:border-box}
+  figure canvas{display:block;max-width:100%;height:auto;border-radius:8px;background:#bfe6a0}
+  figcaption{font-size:12px;margin-top:4px;max-width:340px;word-break:break-word} figcaption b{color:#c9432f} code{font:11px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#6b4630}
+  .sw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px} .sw div{width:74px;border-radius:8px;overflow:hidden;background:#fff;border:1px solid #e6dac4;font-size:10.5px;text-align:center}
+  .sw i{display:block;height:30px} .sw b{display:block} .fam{font-weight:700;margin:6px 0 2px}
+</style></head>
+<body>
+<header><h1>Appletown: style sheet and isokit</h1><p>Everything here is drawn with <b>js/isokit.js</b>. Rules: <b>dev/STYLE.md</b>. Add <code>?s=name</code> to show one section, <code>&amp;z=3</code> to change the zoom.</p></header>
+<nav id="nav"></nav><div id="app"></div>
+<script src="../js/isokit.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), ONLY = Q.get('s'), ZOOM = +Q.get('z') || 2, P = K.PAL, app = document.getElementById('app'), anim = [];
+function section(id, title, note) {
+  if (ONLY && ONLY !== id) return null;
+  const s = document.createElement('section'); s.id = id; s.innerHTML = '<h2>' + title + '</h2>' + (note ? '<p class="note">' + note + '</p>' : '') + '<div class="row"></div>'; app.appendChild(s);
+  const a = document.createElement('a'); a.href = '?s=' + id; a.textContent = title; document.getElementById('nav').appendChild(a);
+  return s.lastChild;
+}
+// one demonstration: a w x h tile grid with fn drawn on it as a K.sprite. dyn(g, t) is drawn every frame on top.
+function cell(row, label, w, h, up, fn, o) {
+  o = o || {}; const zoom = o.zoom || ZOOM, spr = K.sprite(w, h, up, fn, o.sprite), dpr = Math.max(1, window.devicePixelRatio || 1);
+  // show only the part of the sprite that has something in it (plus the footprint and a margin)
+  const d = spr.c.getContext('2d').getImageData(0, 0, spr.c.width, spr.c.height).data, cw = spr.c.width, ch = spr.c.height; let x0 = spr.ax - h * 32, x1 = spr.ax + w * 32, y0 = spr.ay - (o.dyn ? 14 : 0), y1 = spr.ay + (w + h) * 16;
+  for (let y = 0; y < ch; y += 3) for (let x = 0; x < cw; x += 3) if (d[(y * cw + x) * 4 + 3] > 8) { const lx = x / K.SS, ly = y / K.SS; if (lx < x0) x0 = lx; if (lx > x1) x1 = lx; if (ly < y0) y0 = ly; if (ly > y1) y1 = ly; }
+  const m = o.margin == null ? 12 : o.margin; x0 = Math.floor(x0 - m); y0 = Math.floor(y0 - m - (o.dyn ? 16 : 0) - (o.top || 0)); x1 = Math.ceil(x1 + m); y1 = Math.ceil(y1 + m);
+  const cv = document.createElement('canvas'), W = (x1 - x0) * zoom, H = (y1 - y0) * zoom; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px';
+  const g = cv.getContext('2d'), paint = t => { g.setTransform(dpr * zoom, 0, 0, dpr * zoom, (spr.ax - x0) * dpr * zoom, (spr.ay - y0) * dpr * zoom); g.fillStyle = P.ground.grass; g.fillRect(-spr.ax, -spr.ay, spr.w, spr.h); if (o.grid !== false) K.grid(g, w + 8, h + 8, Object.assign({ x: -4, y: -4 }, o.gridOpts)); if (o.under) o.under(g); K.draw(g, spr, 0, 0); if (o.dyn) o.dyn(g, t); };
+  paint(0); if (o.dyn) anim.push(paint);
+  const f = document.createElement('figure'); f.appendChild(cv); const c = document.createElement('figcaption'); c.innerHTML = label; f.appendChild(c); row.appendChild(f); return spr;
+}
+
+// =====================================================================================================================
+// THE THREE SAMPLE BUILDINGS. Copy this approach: shadow, walls, wall details, roof, roof details, props front to back.
+// =====================================================================================================================
+function cottage(g) {                                               // footprint 2 x 2, rises 74
+  const X = .2, Y = .1, W = 1.6, H = 1.4, Z = 31, FY = Y + H, FX = X + W;           // FY: left wall plane, FX: right wall plane
+  K.shadow(g, { x: X, y: Y, w: W, h: H, up: 44, peak: 22 });
+  K.ground(g, q => K.top(q, { x: X + .2, y: FY, w: .44, h: 2 - FY, col: P.ground.pavement, tex: 'stone', raw: true, rim: false }));   // garden path
+  K.fence(g, .04, .04, .04, 1.96, { kind: 'picket' });                              // far fences first
+  K.bush(g, X - .04, FY - .5, { r: 7, flower: P.accent.sun });
+  K.box(g, { x: X, y: Y, w: W, h: H, up: Z, col: P.wall.cream, tex: 'plaster', patch: true, top: false, base: { up: 5, col: P.wall.stoneWarm }, eave: 7 });
+  K.vine(g, 'R', FX, Y + .14, 0, { w: 12, h: 27, flower: P.accent.pink });
+  K.door(g, 'L', X + .42, FY, { col: P.door.teal, arch: true, steps: 2, lamp: true });
+  K.window(g, 'L', X + 1.12, FY, 11, { w: 11, h: 12, shutters: P.door.red, box: true, curtain: P.accent.white });
+  K.window(g, 'R', FX, Y + .74, 11, { w: 12, h: 12, shutters: P.door.red, box: P.accent.sun, lit: true });
+  const roof = K.roofGable(g, { x: X, y: Y, w: W, h: H, z: Z, rise: 26, axis: 'x', col: P.roof.terracotta, tex: 'tile', wall: P.wall.cream, wallTex: 'timber', trim: P.trim.cream });
+  K.window(g, 'R', FX, Y + H / 2, Z + 5, { w: 7, h: 7, shape: 'round' });
+  K.dormer(g, roof, { side: 'L', x: X + 1.0, y: FY - .24, w: .46, up: 9, rise: 6, col: P.wall.cream, roofCol: K.shade(P.roof.terracotta, -.08) });
+  K.chimney(g, { x: X + .3, y: Y + H / 2 + .16, roof, up: 13 });
+  K.barrel(g, FX + .13, Y + 1.26);
+  K.pot(g, X + .08, FY + .12, { flower: P.accent.pink }); K.pot(g, X + 1.5, FY + .14, { plant: 'topiary' });
+  K.flowers(g, 1.3, 1.78, { n: 8, r: .2 });
+  K.fence(g, .04, 1.96, X + .18, 1.96, { kind: 'picket' }); K.fence(g, X + .66, 1.96, 1.96, 1.96, { kind: 'picket' });   // near fences last
+}
+function shop(g) {                                                  // footprint 3 x 2, rises 92
+  const X = .14, Y = .1, W = 2.72, H = 1.42, FY = Y + H, FX = X + W, Z1 = 36, Z2 = 59;
+  K.shadow(g, { x: X, y: Y, w: W, h: H, up: 70 });
+  K.ground(g, q => K.top(q, { x: 0, y: FY, w: 3, h: 2 - FY, col: P.ground.pavement, tex: 'stone', raw: true, rim: false }));   // pavement apron
+  K.box(g, { x: X, y: Y, w: W, h: H, up: Z1, col: P.wall.brick, tex: 'brick', top: false, base: { up: 4, col: P.wall.stone } });
+  K.box(g, { x: X - .03, y: Y - .03, w: W + .06, h: H + .06, z: Z1 - 1, up: 2.4, col: P.trim.cream, ao: false });        // string course (before upper walls)
+  K.box(g, { x: X, y: Y, w: W, h: H, z: Z1 + 1.4, up: Z2 - Z1 - 1.4, col: P.wall.butter, tex: 'plaster', top: false, eave: 5 });
+  // ground floor, left wall: door, display window, sign and awning
+  K.door(g, 'L', X + .46, FY, { w: 15, h: 21, col: P.door.green, double: true, glass: true, arch: true, steps: 1, mat: P.accent.poppy });
+  K.wallLamp(g, 'L', X + .9, FY, 20);
+  K.window(g, 'L', X + 1.82, FY, 7, { w: 44, h: 16, mull: [2, 0], frame: P.trim.cream });
+  K.on(g, 'L', X + 1.82, FY, 7, q => {                                               // goods on show, drawn by hand in wall space
+    const cols = [P.accent.sun, P.accent.orange, P.wall.brickTan, P.accent.pink, P.accent.sun, P.wall.woodPale];
+    for (let i = 0; i < 6; i++) { q.fillStyle = cols[i]; q.beginPath(); q.ellipse(-17 + i * 6.8, -1.2, 2.7, 2.6, 0, Math.PI, 0); q.fill(); }
+    q.fillStyle = P.trim.wood; q.fillRect(-22, -1.2, 44, 1.2);
+  });
+  K.sign(g, 'L', X + 1.82, FY, Z1 - 8.6, { w: 48, h: 7.4, text: 'APPLE & RYE', col: P.door.green, ink: P.trim.cream, frame: P.trim.gold });
+  K.awning(g, 'L', X + 1.82, FY, Z1 - 9, { w: 54, out: .24, drop: 5, col: P.accent.poppy });
+  // ground floor, right wall
+  K.window(g, 'R', FX, Y + .86, 9, { w: 16, h: 14, mull: [1, 1], lintel: P.trim.stone, box: true });
+  K.hangSign(g, 'R', FX, Y + .26, Z1 - 5, { w: 10, h: 10, shape: 'round', col: P.accent.sun, frame: P.trim.wood, draw: q => { q.strokeStyle = P.trim.wood; q.lineWidth = 1.5; q.beginPath(); q.arc(-1.2, .4, 1.7, 0, 7); q.arc(1.4, .4, 1.7, 0, 7); q.stroke(); } });
+  // upper floor
+  for (const dx of [.46, 1.36, 2.26]) K.window(g, 'L', X + dx, FY, Z1 + 8, { w: 9, h: 11, shutters: P.door.blue, box: dx === 1.36 });
+  for (const dy of [.38, 1.04]) K.window(g, 'R', FX, Y + dy, Z1 + 8, { w: 9, h: 11, shutters: P.door.blue, curtain: P.accent.pink });
+  const roof = K.roofMansard(g, { x: X, y: Y, w: W, h: H, z: Z2, rise: 15, inset: .36, col: P.roof.plum, tex: 'slate', trim: P.trim.cream, topCol: P.roof.slate });
+  K.dormer(g, roof, { side: 'L', x: X + .8, y: FY - .06, w: .4, up: 8, rise: 5, col: P.wall.butter, roofCol: P.roof.plum });
+  K.dormer(g, roof, { side: 'L', x: X + 1.92, y: FY - .06, w: .4, up: 8, rise: 5, col: P.wall.butter, roofCol: P.roof.plum });
+  K.dormer(g, roof, { side: 'R', x: FX - .06, y: Y + H / 2, w: .4, up: 8, rise: 5, col: P.wall.butter, roofCol: P.roof.plum });
+  K.chimney(g, { x: X + .5, y: Y + .52, z: Z2 + 15, up: 9 });
+  K.cyl(g, { x: X + 1.9, y: Y + .7, r: .13, z: Z2 + 15, up: 9, col: P.wall.woodPale, staves: 6, hoops: [.3, .8] });   // rooftop water butt
+  // props, back to front
+  K.bike(g, 'R', FX + .07, Y + 1.02, { col: P.accent.sky });
+  K.crate(g, FX + .2, Y + .32); K.crate(g, FX + .2, Y + .32, { z: 8.5, s: .8, col: P.wall.brickTan }); K.sack(g, FX + .36, Y + .58);
+  K.planter(g, X + 1.3, FY + .12, X + 2.3, FY + .12, {});
+  K.barrel(g, X + .98, FY + .12); K.signPost(g, 2.62, 1.88, { text: 'OPEN', col: P.accent.sun });
+  K.lampPost(g, .12, 1.9);
+}
+function barn(g) {                                                  // footprint 3 x 3, rises 86
+  const X = .18, Y = .22, W = 1.86, H = 2.3, Z = 30, FY = Y + H, FX = X + W, red = P.wall.barnRed, wh = P.trim.white;
+  K.shadow(g, { x: X, y: Y, w: W, h: H, up: 58 });
+  K.box(g, { x: X, y: Y, w: W, h: H, up: Z, col: red, tex: 'plank', top: false, base: { up: 4, col: P.wall.stone }, eave: 5 });
+  for (const s of [X, FX - .07]) K.wall(g, 'L', { x: s, y: FY, w: .07, up: Z, col: wh, ao: true });                     // white corner boards
+  for (const s of [Y, FY - .07]) K.wall(g, 'R', { x: FX, y: s, w: .07, up: Z, col: wh, ao: true });
+  K.on(g, 'L', X + W / 2, FY, 0, q => {                                              // the big double door, drawn by hand in wall space
+    const w = 30, h = 24; q.fillStyle = wh; q.fillRect(-w / 2 - 1.6, -h - 1.6, w + 3.2, h + 1.6);
+    q.fillStyle = K.shade(red, -.1); q.fillRect(-w / 2, -h, w, h); K.wallTex(q, 'plank', w, h, K.shade(red, -.1), 4); q.translate(-w / 2, 0); K.wallTex(q, 'plank', w, h, K.shade(red, -.1), 4); q.translate(w / 2, 0);
+    q.strokeStyle = wh; q.lineWidth = 1.7; q.lineCap = 'butt';
+    for (const s of [-1, 1]) { q.strokeRect(s < 0 ? -w / 2 + .9 : .9, -h + .9, w / 2 - 1.8, h - 1.8); q.beginPath(); q.moveTo(s * .9, -h + .9); q.lineTo(s * (w / 2 - .9), -.9); q.moveTo(s * (w / 2 - .9), -h + .9); q.lineTo(s * .9, -.9); q.stroke(); }
+    q.fillStyle = K.alpha(P.dark, .3); q.fillRect(-.5, -h, 1, h);
+  });
+  for (const dy of [.5, 1.15, 1.8]) K.window(g, 'R', FX, Y + dy, 11, { w: 9, h: 9, frame: wh, mull: [1, 1] });
+  K.roofGambrel(g, { x: X, y: Y, w: W, h: H, z: Z, rise: 31, axis: 'y', over: .12, col: P.roof.slate, tex: 'shingle', wall: red, wallTex: 'plank', trim: wh });
+  K.door(g, 'L', X + W / 2, FY, { z: Z + 2, w: 10, h: 11, col: K.shade(red, -.12), frame: wh, knob: false });               // hayloft door
+  K.on(g, 'L', X + W / 2, FY, Z + 2, q => { q.strokeStyle = wh; q.lineWidth = 1.2; q.beginPath(); q.moveTo(-5, -11); q.lineTo(5, 0); q.moveTo(5, -11); q.lineTo(-5, 0); q.stroke(); });
+  K.line(g, [[X + W / 2, FY, Z + 27], [X + W / 2, FY + .22, Z + 27]], P.trim.wood, 2); K.line(g, [[X + W / 2, FY + .2, Z + 27], [X + W / 2, FY + .2, Z + 21]], P.trim.iron, .8);   // hoist beam and rope
+  K.cyl(g, { x: X + W / 2, y: Y + .5, r: .05, z: Z + 31, up: 3, col: wh }); K.roofCone(g, { x: X + W / 2, y: Y + .5, r: .09, z: Z + 34, rise: 6, col: P.roof.poppy, tex: 'none', over: .02 });   // ridge vent
+  // silo, in front of the right wall
+  const sx = 2.52, sy = .82; K.shadowRound(g, sx, sy, .34, 60);
+  K.cyl(g, { x: sx, y: sy, r: .34, up: 56, col: P.wall.boardWhite, tex: 'stone', hoops: [.25, .5, .75], hoopCol: P.wall.stoneBlue, hoopW: 1.3, top: false });
+  K.roofDome(g, { x: sx, y: sy, r: .37, z: 56, rise: 12, col: P.roof.poppy, ribs: 6, finial: P.trim.gold });
+  // props
+  K.hay(g, 2.45, 1.7); K.hay(g, 2.72, 1.92); K.hay(g, 2.55, 1.82, { z: 8 });
+  K.milkCan(g, X + .2, FY + .2); K.milkCan(g, X + .38, FY + .26); K.sack(g, FX - .1, FY + .22); K.barrel(g, FX + .18, FY - .1);
+  K.tuft(g, .5, 2.86); K.tuft(g, 2.2, 2.6); K.flowers(g, 1.3, 2.86, { n: 4, r: .12, cols: [P.accent.sun, P.accent.white] });
+  K.fence(g, 2.05, 2.94, 2.96, 2.94, { kind: 'rail' }); K.fence(g, 2.96, 2.3, 2.96, 2.94, { kind: 'rail' });
+}
+
+// =====================================================================================================================
+let r;
+// ---- samples -------------------------------------------------------------------------------------------------------
+if ((r = section('samples', 'Three sample buildings', 'Built only from the toolkit (see the functions <code>cottage</code>, <code>shop</code> and <code>barn</code> in this page). Each is one <code>K.sprite</code> on its footprint.'))) {
+  cell(r, '<b>Cottage</b> 2 x 2', 2, 2, 74, cottage, { zoom: ZOOM + 1, dyn: (g, t) => K.smoke(g, .5, .96, 74, t) });
+  cell(r, '<b>Shop</b> 3 x 2', 3, 2, 92, shop, { zoom: ZOOM + 1, dyn: (g, t) => K.smoke(g, .64, .62, 89, t) });
+  cell(r, '<b>Barn</b> 3 x 3', 3, 3, 90, barn, { zoom: ZOOM + 1, dyn: (g, t) => K.flag(g, 2.52, .82, 79, t, { w: 11, h: 7, col: P.accent.sun }) });
+}
+// ---- a street at true size -----------------------------------------------------------------------------------------
+if ((r = section('street', 'A street at game size', 'The same sprites at 1:1, depth-sorted on a tile grid, as they appear on a phone.'))) {
+  const mk = (w, h, up, fn) => K.sprite(w, h, up, fn), S = { cottage: mk(2, 2, 74, cottage), shop: mk(3, 2, 92, shop), barn: mk(3, 3, 90, barn) };
+  const cottage2 = K.sprite(2, 2, 72, g => { const X = .2, Y = .16, W = 1.5, H = 1.4, FY = Y + H, FX = X + W;
+    K.shadow(g, { x: X, y: Y, w: W, h: H, up: 40 }); K.box(g, { x: X, y: Y, w: W, h: H, up: 26, col: P.wall.sky, tex: 'siding', top: false, base: 4, eave: 5 });
+    K.door(g, 'R', FX, Y + .45, { col: P.door.yellow, steps: 2 }); K.window(g, 'R', FX, Y + 1.0, 10, { shutters: P.trim.white, box: true }); K.window(g, 'L', X + .4, FY, 10, { shutters: P.trim.white }); K.window(g, 'L', X + 1.05, FY, 10, { shutters: P.trim.white, box: P.accent.poppy });
+    const rf = K.roofGable(g, { x: X, y: Y, w: W, h: H, z: 26, rise: 25, axis: 'y', col: P.roof.honey, tex: 'shingle', wall: P.wall.sky, wallTex: 'siding', trim: P.trim.white });
+    K.window(g, 'L', X + W / 2, FY, 31, { w: 8, h: 9, shape: 'arch' }); K.chimney(g, { x: FX - .3, y: Y + .5, roof: rf, up: 11, col: P.wall.stone, tex: 'stone' });
+    K.hedge(g, .05, 1.94, 1.2, 1.94, { flower: P.accent.pink }); K.pot(g, FX + .12, Y + .1, { plant: 'topiary' }); K.bench(g, FX + .22, Y + 1.1, { dir: 'R' }); });
+  const tree = k => K.sprite(1, 1, 60, g => K.tree(g, .5, .5, { kind: k, seed: k.length })), T = { apple: tree('apple'), round: tree('round'), pine: tree('pine'), blossom: tree('blossom'), poplar: tree('poplar') };
+  const lamp = K.sprite(1, 1, 50, g => K.lampPost(g, .5, .5));
+  const bench = K.sprite(1, 1, 20, g => { K.bench(g, .5, .3); K.pot(g, .12, .3, { plant: 'bush' }); }), hedge = K.sprite(1, 1, 20, g => K.hedge(g, 0, .2, 1, .2, { flower: P.accent.white }));
+  const bed = K.sprite(1, 1, 20, g => { K.flowers(g, .5, .5, { n: 14, r: .36 }); K.bush(g, .2, .2, { r: 5 }); });
+  const things = [[S.barn, 0, 0, 3, 3], [T.apple, 3, 0, 1, 1], [T.pine, 4, 0, 1, 1], [T.round, 6, 0, 1, 1], [T.poplar, 9, 0, 1, 1], [S.cottage, 3, 1, 2, 2], [cottage2, 5, 1, 2, 2], [S.shop, 7, 1, 3, 2],
+    [lamp, 0, 4, 1, 1], [bench, 1, 4, 1, 1], [hedge, 2, 4, 1, 1], [hedge, 3, 4, 1, 1], [T.blossom, 4, 4, 1, 1], [lamp, 5, 4, 1, 1], [bench, 6, 4, 1, 1], [T.apple, 7, 4, 1, 1], [hedge, 8, 4, 1, 1], [hedge, 9, 4, 1, 1],
+    [cottage2, 0, 5, 2, 2], [bed, 2, 5, 1, 1], [T.round, 3, 6, 1, 1], [S.cottage, 4, 5, 2, 2], [T.pine, 6, 6, 1, 1], [bed, 6, 5, 1, 1], [S.cottage, 7, 5, 2, 2], [T.blossom, 9, 5, 1, 1], [T.poplar, 9, 6, 1, 1], [T.apple, 2, 6, 1, 1]];
+  things.sort((a, b) => (a[1] + a[3] + a[2] + a[4]) - (b[1] + b[3] + b[2] + b[4]));
+  const GW = 10, GH = 7;
+  for (const zoom of [1, 2]) cell(r, zoom === 1 ? 'at 1:1, the size in the game (scaled down to fit on a narrow screen)' : 'at 2:1', GW, GH, 70, () => {}, { zoom, margin: 4, top: 70, sprite: { outline: false }, gridOpts: { lines: false }, under: g => {
+    for (let i = -2; i < GW + 2; i++) { K.tile(g, i, 3, P.ground.road); K.tile(g, i, 3, P.ground.pavement, 1, .16); K.tile(g, i, 3.84, P.ground.pavement, 1, .16); K.tile(g, i, 3.16, P.ground.pavementEdge, 1, .03); K.tile(g, i, 3.81, P.ground.pavementEdge, 1, .03); K.tile(g, i + .2, 3.47, P.ground.roadLine, .6, .06); }
+    for (const t of things) { const p = K.pt(t[1], t[2], 0); K.draw(g, t[0], p.x, p.y); } } });
+}
+// ---- palette -------------------------------------------------------------------------------------------------------
+if ((r = section('palette', 'Palette', 'Use these names (<code>K.PAL.roof.terracotta</code>) instead of inventing colours. Each swatch shows three bands: the top-face tone, the base colour (left wall) and the right-wall tone.'))) {
+  r.className = '';
+  for (const fam of ['roof', 'wall', 'trim', 'door', 'ground', 'leaf', 'accent']) {
+    const d = document.createElement('div'); d.innerHTML = '<div class="fam">K.PAL.' + fam + '</div>'; const sw = document.createElement('div'); sw.className = 'sw';
+    for (const k in P[fam]) { const c = P[fam][k]; sw.innerHTML += '<div><i style="background:linear-gradient(' + K.tone(c, 'T') + ' 0 33%,' + c + ' 33% 66%,' + K.tone(c, 'R') + ' 66%)"></i><b>' + k + '</b>' + c + '</div>'; }
+    d.appendChild(sw); r.appendChild(d);
+  }
+}
+// ---- shading -------------------------------------------------------------------------------------------------------
+if ((r = section('shading', 'The three-face recipe', 'Top = base lightened 0.10. Left wall = the base colour. Right wall = base darkened 0.22. Lightening goes towards warm #fffbe6, darkening towards violet #2a1a4a, never white or black. Walls darken over their last 7 px where they meet the ground; shadows fall along +tx, a third of a tile per storey.'))) {
+  const cols = [P.wall.cream, P.wall.brick, P.wall.barnRed, P.wall.boardBlue, P.wall.mint, P.roof.honey];
+  cell(r, '<code>K.box(g,{x,y,w:.7,h:.7,up:26,col,shadow:true})</code> in six base colours', 6, 1, 34, g => cols.forEach((c, i) => K.box(g, { x: i + .15, y: .15, w: .7, h: .7, up: 26, col: c, shadow: true })));
+  cell(r, 'heights 8, 26, 52, 78: shadow length follows height', 4, 1, 84, g => [8, 26, 52, 78].forEach((u, i) => K.box(g, { x: i + .2, y: .2, w: .6, h: .6, up: u, col: P.wall.peach, shadow: true })));
+  cell(r, 'silhouette outline on (left, the default) and off (right)', 1, 1, 34, g => K.box(g, { x: .15, y: .15, w: .7, h: .7, up: 26, col: P.wall.butter, tex: 'plaster', shadow: true }));
+  cell(r, '<code>K.sprite(..., {outline:false})</code>', 1, 1, 34, g => K.box(g, { x: .15, y: .15, w: .7, h: .7, up: 26, col: P.wall.butter, tex: 'plaster', shadow: true }), { sprite: { outline: false } });
+  cell(r, '<code>K.light(nx,ny,nz)</code> on roof pitches: rise 8, 16, 26, 40', 4, 1, 50, g => [8, 16, 26, 40].forEach((u, i) => { K.box(g, { x: i + .12, y: .12, w: .76, h: .76, up: 8, col: P.wall.cream, top: false, shadow: true }); K.roofHip(g, { x: i + .12, y: .12, w: .76, h: .76, z: 8, rise: u, col: P.roof.terracotta, tex: 'none', over: .05 }); }));
+}
+// ---- wall textures -------------------------------------------------------------------------------------------------
+if ((r = section('walls', 'Walls and wall textures', '<code>K.box(g,{..., col, tex})</code>. The base strip is <code>base:{up:4,col}</code>; <code>eave:5</code> is the shadow under a roof.'))) {
+  const t = [['plaster', P.wall.cream], ['brick', P.wall.brick], ['plank', P.wall.barnRed], ['siding', P.wall.boardBlue], ['stone', P.wall.stone], ['timber', P.wall.white], ['log', P.wall.wood], ['crate', P.wall.woodPale], ['plaster', P.wall.pink], ['brick', P.wall.brickTan], ['siding', P.wall.boardYellow], ['stone', P.wall.stoneWarm]];
+  for (const [tex, col] of t) cell(r, "<code>tex:'" + tex + "'</code>", 2, 1, 34, g => K.box(g, { x: .1, y: .1, w: 1.8, h: .8, up: 28, col, tex, shadow: true, base: tex === 'plaster' || tex === 'timber' ? { up: 4, col: P.wall.stone } : null, eave: 4 }));
+}
+// ---- roofs ---------------------------------------------------------------------------------------------------------
+if ((r = section('roofs', 'Roofs', 'All sit on the wall rectangle <code>{x,y,w,h}</code> at wall-top height <code>z</code> and rise <code>rise</code> px.'))) {
+  const base = (g, w, h, col) => { K.shadow(g, { x: .15, y: .15, w: w - .3, h: h - .3, up: 34 }); K.box(g, { x: .15, y: .15, w: w - .3, h: h - .3, up: 20, col: col || P.wall.cream, tex: 'plaster', top: false, eave: 4 }); return { x: .15, y: .15, w: w - .3, h: h - .3, z: 20 }; };
+  const R = (label, w, h, fn) => cell(r, '<code>' + label + '</code>', w, h, 62, g => fn(g, base(g, w, h)));
+  R("K.roofGable axis:'x'", 2, 2, (g, b) => K.roofGable(g, Object.assign(b, { rise: 24, axis: 'x', col: P.roof.terracotta, tex: 'tile', wall: P.wall.cream, wallTex: 'plaster' })));
+  R("K.roofGable axis:'y'", 2, 2, (g, b) => K.roofGable(g, Object.assign(b, { rise: 24, axis: 'y', col: P.roof.sky, tex: 'shingle', wall: P.wall.cream, wallTex: 'plaster' })));
+  R("K.roofGable rise:10 (low)", 2, 2, (g, b) => K.roofGable(g, Object.assign(b, { rise: 10, axis: 'x', col: P.roof.moss, tex: 'shingle', wall: P.wall.cream })));
+  R('K.roofHip 3 x 2', 3, 2, (g, b) => K.roofHip(g, Object.assign(b, { rise: 24, col: P.roof.teal, tex: 'shingle' })));
+  R('K.roofHip 2 x 3', 2, 3, (g, b) => K.roofHip(g, Object.assign(b, { rise: 24, col: P.roof.poppy, tex: 'tile' })));
+  R('K.roofHip square = pyramid', 2, 2, (g, b) => K.roofHip(g, Object.assign(b, { rise: 28, col: P.roof.plum, tex: 'slate' })));
+  R("K.roofGambrel axis:'x'", 2, 2, (g, b) => K.roofGambrel(g, Object.assign(b, { rise: 28, axis: 'x', col: P.roof.cocoa, tex: 'shingle', wall: P.wall.cream })));
+  R("K.roofGambrel axis:'y'", 2, 2, (g, b) => K.roofGambrel(g, Object.assign(b, { rise: 28, axis: 'y', col: P.roof.slate, tex: 'metal', wall: P.wall.cream })));
+  R('K.roofMansard', 2, 2, (g, b) => K.roofMansard(g, Object.assign(b, { rise: 16, col: P.roof.rose, tex: 'slate' })));
+  R('K.roofFlat', 2, 2, (g, b) => K.roofFlat(g, Object.assign(b, { col: P.roof.slate, wall: P.wall.cream })));
+  R("K.roofShed axis:'x'", 2, 2, (g, b) => K.roofShed(g, Object.assign(b, { rise: 14, axis: 'x', col: P.roof.honey, tex: 'plank', wall: P.wall.cream })));
+  R("K.roofShed axis:'y'", 2, 2, (g, b) => K.roofShed(g, Object.assign(b, { rise: 14, axis: 'y', col: P.roof.verdigris, tex: 'metal', wall: P.wall.cream })));
+  cell(r, '<code>K.cyl</code> + <code>K.roofCone</code>', 2, 2, 70, g => { K.cyl(g, { x: 1, y: 1, r: .7, up: 26, col: P.wall.stoneWarm, tex: 'stone', shadow: true, top: false }); K.roofCone(g, { x: 1, y: 1, r: .7, z: 26, rise: 36, col: P.roof.poppy, tex: 'shingle' }); });
+  cell(r, '<code>K.cyl</code> + <code>K.roofDome</code>', 2, 2, 70, g => { K.cyl(g, { x: 1, y: 1, r: .7, up: 26, col: P.wall.white, shadow: true, top: false }); K.roofDome(g, { x: 1, y: 1, r: .74, z: 26, col: P.roof.verdigris, ribs: 8, finial: P.trim.gold }); });
+  for (const tex of ['shingle', 'tile', 'slate', 'thatch', 'metal', 'plank']) cell(r, "<code>tex:'" + tex + "'</code>", 2, 2, 62, g => { const b = base(g, 2, 2); K.roofGable(g, Object.assign(b, { rise: 22, axis: 'x', col: { shingle: P.roof.cocoa, tile: P.roof.terracotta, slate: P.roof.slate, thatch: P.roof.straw, metal: P.roof.verdigris, plank: P.wall.wood }[tex], tex, wall: P.wall.cream, thick: tex === 'thatch' ? 5 : 2.6 })); });
+  for (const c of ['poppy', 'honey', 'teal', 'sky', 'plum', 'moss', 'rose']) cell(r, 'roof.' + c, 2, 2, 62, g => { const b = base(g, 2, 2, P.wall.white); K.roofHip(g, Object.assign(b, { rise: 22, col: P.roof[c], tex: 'shingle' })); }, { zoom: 1 });
+}
+// ---- wall details --------------------------------------------------------------------------------------------------
+if ((r = section('details', 'Windows, doors, awnings, signs', 'Each is placed by <code>(side, tx, ty, z)</code>: a point on the wall plane and the side it faces. Sizes are in wall px.'))) {
+  const wallBox = (g, col, tex) => K.box(g, { x: .1, y: .1, w: 2.8, h: 1.8, up: 30, col: col || P.wall.cream, tex: tex || 'plaster', shadow: true, base: 4, patch: false });
+  cell(r, '<code>K.window</code>: plain, shutters, box, arch, round, lit, curtain, lintel, mull', 3, 2, 40, g => { wallBox(g);
+    K.window(g, 'L', .5, 1.9, 9); K.window(g, 'L', 1.2, 1.9, 9, { shutters: P.door.green }); K.window(g, 'L', 1.95, 1.9, 9, { box: true, shutters: P.door.blue }); K.window(g, 'L', 2.6, 1.9, 9, { shape: 'arch', w: 9, h: 15 });
+    K.window(g, 'R', 2.9, 1.6, 12, { shape: 'round', w: 9, h: 9 }); K.window(g, 'R', 2.9, 1.15, 9, { lit: true, curtain: P.accent.poppy }); K.window(g, 'R', 2.9, .7, 9, { lintel: P.trim.wood, mull: [2, 2], w: 12 }); K.window(g, 'R', 2.9, .3, 9, { w: 6, h: 14, mull: [0, 2] }); });
+  cell(r, '<code>K.door</code>: plain, arch, glass, double, steps, lamp, mat', 3, 2, 40, g => { wallBox(g, P.wall.peach);
+    K.door(g, 'L', .45, 1.9, { col: P.door.blue }); K.door(g, 'L', 1.15, 1.9, { col: P.door.red, arch: true, steps: 2, lamp: true }); K.door(g, 'L', 1.9, 1.9, { col: P.door.green, glass: true, steps: 1 }); K.door(g, 'L', 2.55, 1.9, { col: P.door.wood, double: true, w: 15, mat: P.accent.poppy });
+    K.door(g, 'R', 2.9, 1.55, { col: P.door.yellow, steps: 3 }); K.door(g, 'R', 2.9, .95, { col: P.door.purple, arch: true, w: 12, h: 21 }); K.door(g, 'R', 2.9, .38, { col: P.door.teal, glass: true, lamp: true }); });
+  cell(r, '<code>K.awning</code>, <code>K.sign</code>, <code>K.hangSign</code>, <code>K.text</code>, <code>K.wallLamp</code>, <code>K.vine</code>', 3, 2, 46, g => { K.box(g, { x: .1, y: .1, w: 2.8, h: 1.8, up: 38, col: P.wall.mint, tex: 'siding', shadow: true, base: 4 });
+    K.window(g, 'L', .8, 1.9, 7, { w: 22, h: 13, mull: [2, 0] }); K.door(g, 'L', 2.1, 1.9, { col: P.door.pink, glass: true });
+    K.awning(g, 'L', 1.5, 1.9, 26, { w: 80, col: P.accent.sky }); K.sign(g, 'L', 1.5, 1.9, 28, { w: 40, h: 8, text: 'FLOWERS' });
+    K.window(g, 'R', 2.9, 1.35, 7, { w: 14, h: 13 }); K.awning(g, 'R', 2.9, 1.35, 25, { w: 24, col: P.accent.sun, out: .24 }); K.hangSign(g, 'R', 2.9, .62, 30, { text: 'TEA', col: P.accent.pink });
+    K.text(g, 'R', 2.9, .62, 12, 'No.7', { size: 7 }); K.wallLamp(g, 'R', 2.9, .98, 22); K.vine(g, 'R', 2.9, .22, 0, { h: 30, flower: P.accent.white }); K.text(g, 'T', 1.5, 2.2, 0, 'K.text on the ground', { size: 6, col: P.leaf.deep }); }, { sprite: { down: 14 } });
+  cell(r, '<code>K.chimney</code> on a roof (left: with <code>roof</code>; back one: drawn before the roof) and <code>K.dormer</code> on both slopes', 3, 3, 80, g => { K.shadow(g, { x: .2, y: .2, w: 2.6, h: 2.6, up: 50 }); K.box(g, { x: .2, y: .2, w: 2.6, h: 2.6, up: 22, col: P.wall.butter, tex: 'plaster', top: false, eave: 4 });
+    K.chimney(g, { x: 2.3, y: .9, z: 30, up: 34, col: P.wall.stone, tex: 'stone' });
+    const rf = K.roofHip(g, { x: .2, y: .2, w: 2.6, h: 2.6, z: 22, rise: 34, col: P.roof.teal, tex: 'shingle' });
+    K.dormer(g, rf, { side: 'L', x: 1.0, y: 2.5, roofCol: P.roof.teal }); K.dormer(g, rf, { side: 'L', x: 2.0, y: 2.5, roofCol: P.roof.teal, window: { lit: true } }); K.dormer(g, rf, { side: 'R', x: 2.5, y: 1.5, w: .6, up: 12, roofCol: P.roof.teal });
+    K.chimney(g, { x: 1.5, y: 2.2, roof: rf, up: 12 }); });
+}
+// ---- solids --------------------------------------------------------------------------------------------------------
+if ((r = section('solids', 'Round solids, steps, edges', ''))) {
+  cell(r, '<code>K.cyl</code> (plain, taper <code>r2</code>, stone, brick, hoops and staves), <code>K.cone</code>, <code>K.ball</code>', 5, 2, 50, g => {
+    K.cyl(g, { x: .5, y: .6, r: .3, up: 30, col: P.wall.boardBlue, shadow: true }); K.cyl(g, { x: 1.5, y: .6, r: .34, r2: .2, up: 34, col: P.wall.stone, tex: 'stone', shadow: true }); K.cyl(g, { x: 2.5, y: .6, r: .3, up: 30, col: P.wall.brick, tex: 'brick', shadow: true }); K.cyl(g, { x: 3.5, y: .6, r: .3, up: 24, col: P.wall.wood, staves: 9, hoops: [.2, .8], shadow: true });
+    K.cone(g, { x: 4.5, y: .6, r: .34, up: 34, col: P.accent.sun, shadow: true }); K.shadowRound(g, .6, 1.5, .2, 14); K.ball(g, .6, 1.5, 9, 9, P.accent.poppy); K.shadowRound(g, 1.5, 1.5, .25, 20); K.ball(g, 1.5, 1.5, 12, 12, P.accent.sky); K.cone(g, { x: 2.5, y: 1.5, r: .4, up: 8, col: P.ground.sand, shadow: true }); K.cyl(g, { x: 3.5, y: 1.5, r: .4, up: 6, col: P.wall.stone, tex: 'stone', top: P.ground.water2, shadow: true }); });
+  cell(r, '<code>K.fence</code> picket / rail / iron, <code>K.hedge</code>, <code>K.lowWall</code>, <code>K.planter</code>, <code>K.steps</code>', 4, 4, 30, g => {
+    K.fence(g, .05, .05, 3.95, .05, { kind: 'picket' }); K.fence(g, .05, .05, .05, 1.95, { kind: 'picket' }); K.fence(g, .05, 2.05, .05, 3.95, { kind: 'rail' });
+    K.hedge(g, .6, .8, 3.4, .8, { flower: P.accent.pink }); K.lowWall(g, .6, 1.6, 2.4, 1.6, {}); K.lowWall(g, 2.4, 1.6, 2.4, 2.6, { col: P.wall.brick, tex: 'brick', cap: P.trim.stone }); K.planter(g, .7, 2.4, 1.9, 2.4, {});
+    K.box(g, { x: 2.9, y: 2.2, w: .9, h: .9, up: 14, col: P.wall.stoneWarm, tex: 'stone', shadow: true }); K.steps(g, 'L', 3.35, 3.1, { n: 5, w: 20 }); K.hedge(g, 3.7, 1.0, 3.7, 2.0, { up: 14 });
+    K.fence(g, .05, 3.95, 3.95, 3.95, { kind: 'rail' }); K.fence(g, 3.95, .05, 3.95, 1.95, { kind: 'iron' }); K.fence(g, 3.95, 2.05, 3.95, 3.95, { kind: 'iron' }); });
+}
+// ---- props ---------------------------------------------------------------------------------------------------------
+if ((r = section('props', 'Props and plants', 'At least three props per building. Each casts its own shadow.'))) {
+  cell(r, 'barrel, crate (stacked), pot x3, sack, hay, milkCan, bench L/R, lampPost, bike L/R, signPost', 6, 2, 50, g => {
+    K.barrel(g, .4, .5); K.crate(g, 1.0, .5); K.crate(g, 1.3, .55); K.crate(g, 1.14, .5, { z: 8.5, s: .85 }); K.pot(g, 1.9, .5); K.pot(g, 2.3, .5, { plant: 'topiary', col: P.wall.boardBlue }); K.pot(g, 2.7, .5, { plant: 'bush', s: 1.3 });
+    K.sack(g, 3.3, .5); K.sack(g, 3.55, .6, { col: '#f3ead2' }); K.hay(g, 4.2, .5); K.hay(g, 4.25, .52, { z: 8 }); K.milkCan(g, 5.0, .5); K.milkCan(g, 5.3, .6, { s: .8 });
+    K.bench(g, .6, 1.5); K.bench(g, 1.6, 1.5, { dir: 'R', col: P.wall.boardGreen }); K.lampPost(g, 2.5, 1.5); K.bike(g, 'L', 3.3, 1.5); K.bike(g, 'R', 4.3, 1.5, { col: P.accent.sky }); K.signPost(g, 5.2, 1.5, { text: 'EGGS' }); });
+  cell(r, '<code>K.tree</code> round / apple / blossom / pine / poplar, <code>K.bush</code>, <code>K.flowers</code>, <code>K.tuft</code>', 6, 2, 64, g => {
+    ['round', 'apple', 'blossom', 'pine', 'poplar'].forEach((k, i) => K.tree(g, i + .5, .5, { kind: k, seed: i + 2 })); K.tree(g, 5.5, .5, { kind: 'round', col: P.leaf.autumn, s: .8 });
+    K.bush(g, .5, 1.5); K.bush(g, 1.4, 1.5, { r: 10, flower: P.accent.pink }); K.bush(g, 2.3, 1.5, { r: 6, col: P.leaf.dark, flower: P.accent.poppy }); K.flowers(g, 3.3, 1.5, { n: 10, r: .3 }); K.tuft(g, 4.2, 1.4); K.tuft(g, 4.5, 1.6); K.tuft(g, 4.8, 1.45); K.flowers(g, 5.4, 1.5, { n: 5, cols: [P.accent.poppy] }); });
+  cell(r, '<code>K.smoke</code>, <code>K.flag</code>, <code>K.sway</code>, <code>K.bubble</code> / <code>K.icon</code> (emoji only in bubbles)', 3, 2, 70, g => { K.box(g, { x: .3, y: .3, w: 1.2, h: 1.2, up: 22, col: P.wall.pink, tex: 'plaster', top: false, shadow: true }); const rf = K.roofGable(g, { x: .3, y: .3, w: 1.2, h: 1.2, z: 22, rise: 20, col: P.roof.plum, wall: P.wall.pink }); K.chimney(g, { x: .7, y: 1.1, roof: rf }); K.cyl(g, { x: 2.4, y: 1.4, r: .03, up: 44, col: P.trim.wood, shadow: true }); },
+    { dyn: (g, t) => { K.smoke(g, .7, 1.1, 50, t); K.flag(g, 2.4, 1.4, 44, t, { col: P.accent.poppy, col2: P.accent.sun }); const p = K.pt(.9, .9, 62 + Math.sin(t * 3) * 1.5); K.bubble(g, p.x, p.y, 10, '\u{1F35E}'); const s = K.sway(t, 1, 2), q = K.pt(2.0, .5, 0); g.strokeStyle = P.leaf.dark; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(q.x + i * 4, q.y); g.quadraticCurveTo(q.x + i * 4, q.y - 8, q.x + i * 4 + s, q.y - 14); g.stroke(); } } });
+}
+(function loop(ms) { const t = ms / 1000; for (const p of anim) p(t); requestAnimationFrame(loop); })(0);
+document.title = 'kit ok';
+</script>
+</body></html>

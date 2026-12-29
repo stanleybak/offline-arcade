@@ -46,6 +46,11 @@ const css=document.createElement('style');css.textContent=`
 .dg-leg span{background:#fff;border-radius:10px;padding:3px 6px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:3px;box-shadow:0 2px 0 rgba(74,52,36,.12)}
 .dg-leg span b{font-size:16px}.dg-leg i{font-size:15px}.dg-leg span.f{background:#dff3d2;color:#3d8b34}.dg-leg i{font-style:normal;opacity:.6;letter-spacing:-1px}
 .dg-wrap{position:relative}
+.dg-grid{margin:0 auto}
+.dg.side{display:grid;grid-template-columns:auto minmax(186px,236px);grid-template-rows:auto auto 1fr;column-gap:12px;align-items:start}
+.dg.side .dg-wrap{grid-column:1;grid-row:1/4}.dg.side .dg-top{grid-column:2;grid-row:1}
+.dg.side .dg-leg{grid-column:2;grid-row:2;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:5px}.dg.side .dg-leg span{padding:4px 9px;justify-content:flex-start;gap:7px}
+.dg.side .dg-msg{grid-column:2;grid-row:3;margin-top:6px}
 .dg-grid{display:grid;grid-template-columns:repeat(${GW},1fr);gap:4px;padding:7px;border-radius:16px;background:var(--pit);box-shadow:inset 0 3px 0 rgba(0,0,0,.25)}
 .dg-t{position:relative;aspect-ratio:1;min-width:0;padding:0;border-radius:9px;font-size:20px;font-weight:900;display:grid;place-items:center;line-height:1;
  background:radial-gradient(circle at 24% 30%,rgba(255,255,255,.22) 0 2px,transparent 3px),radial-gradient(circle at 70% 64%,rgba(0,0,0,.16) 0 2.5px,transparent 3.5px),radial-gradient(circle at 44% 80%,rgba(255,255,255,.14) 0 1.5px,transparent 2.5px),var(--dirt);
@@ -84,11 +89,20 @@ function paintTop(d){q('.dg-pk b').textContent=d.bank;q('.dg-top small').textCon
   q('.dg-leg').innerHTML=d.g.tr.map(t=>`<span class="${t.f?'f':''}"><b>${FINDS[t.k].e}</b>${t.f?'✓':'<i>'+'▪'.repeat(t.c.length)+'</i>'} ${worth(t.k,d.depth)}🪙</span>`).join('')}
 function msg(h){const m=q('.dg-msg');if(m)m.innerHTML=h}
 function idle(d){msg(d.bank?'A number counts the steps to the nearest buried treasure tile.':'No picks left. Deliver an order to earn one.')}
+// The pit is sized from the height there is, so that all of it shows without scrolling. On a screen that is wide and low
+// (a phone on its side) the pit stands on the left with the picks, the list of finds and the hints beside it.
+function fit(){if(!root||!root.isConnected)return;const gr=q('.dg-grid'),pane=root.parentNode;if(!gr)return;
+  const side=innerHeight<520&&innerWidth>=innerHeight*1.25;root.classList.toggle('side',side);pane.style.maxWidth=side?'min(94vw,640px)':'';gr.style.width='';
+  const cs=getComputedStyle(pane),rs=getComputedStyle(root),px=v=>parseFloat(v)||0,g=D().g,
+    room=Math.min(innerHeight*.92,innerHeight-40)-px(cs.paddingTop)-px(cs.paddingBottom)-px(rs.marginTop)-px(rs.marginBottom)-(side?0:root.offsetHeight-gr.offsetHeight),
+    c=Math.max(24,Math.min(side?56:999,Math.floor((room-14-4*(g.h-1))/g.h))),w=g.w*c+4*(g.w-1)+14;
+  if(side||w<gr.offsetWidth)gr.style.width=w+'px'}
+addEventListener('resize',()=>{fit();setTimeout(fit,300)});
 function render(){const d=D(),g=d.g,[dirt,pit]=soil(d.depth);let h='';
   for(let i=0;i<g.w*g.h;i++){const[c,x]=cellHTML(g,i);h+=`<button class="dg-t ${c}" data-i="${i}">${x}</button>`}
   root.innerHTML=`<div class="dg-top"><h2>Dig site<small></small></h2><div class="dg-pk">⛏️ <b></b></div><button class="dg-x" data-x="1">✕</button></div>
    <div class="dg-leg"></div><div class="dg-wrap"><div class="dg-grid" style="--dirt:${dirt};--pit:${pit}">${h}</div></div><div class="dg-msg"></div>`;
-  paintTop(d);idle(d);if(d.cleared)win(d,false)}
+  paintTop(d);idle(d);fit();if(d.cleared)win(d,false)}
 function floatAt(cells,g,text){const w=q('.dg-wrap'),gr=q('.dg-grid');if(!w)return;let x=0,y=0;for(const c of cells){x+=c%g.w+.5;y+=(c/g.w|0)+.5}
   const el=document.createElement('div');el.className='dg-fl';el.textContent=text;el.style.left=(7+(gr.clientWidth-14)*x/cells.length/g.w)+'px';el.style.top=(7+(gr.clientHeight-14)*y/cells.length/g.h)+'px';w.appendChild(el);setTimeout(()=>el.remove(),1300)}
 function win(d,fresh){const w=q('.dg-wrap');if(!w||w.querySelector('.dg-win'))return;const el=document.createElement('div');el.className='dg-win';
@@ -115,29 +129,5 @@ MINI.dig={
  bubble(){if(!S)return null;const d=D();return d.bank>0?'⛏️':null}
 };
 
-// ---------- picture on the map ----------
-ART.dig=()=>mk(3,2,26,(g,W,H)=>{
-  rr(g,2,6,W-4,H-8,16,'#dcc48e');g.fillStyle='rgba(150,110,60,.25)';for(let i=0;i<22;i++){g.beginPath();g.arc(8+(i*47)%(W-16),12+(i*29)%(H-20),1.6,0,7);g.fill()}
-  // rope fence
-  g.fillStyle='#8a5f36';for(const[x,y]of[[8,12],[W-8,12],[8,H-8],[W-8,H-8]])g.fillRect(x-2,y-7,4,9);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.5;g.strokeRect(8,8,W-16,H-20);
-  // pit with a spoil rim and two steps of darker earth
-  const px=W*.6,py=H*.56;
-  g.beginPath();g.ellipse(px,py+3,50,30,0,0,7);g.fillStyle='#b98a55';g.fill();g.beginPath();g.ellipse(px,py+1,48,28,0,0,7);g.fillStyle='#caa06a';g.fill();
-  g.beginPath();g.ellipse(px,py+2,40,22,0,0,7);g.fillStyle='#7a4e2c';g.fill();g.beginPath();g.ellipse(px,py+6,32,15,0,0,7);g.fillStyle='#5a3820';g.fill();g.beginPath();g.ellipse(px+2,py+9,22,9,0,0,7);g.fillStyle='#3f2614';g.fill();
-  em(g,'🦴',px-14,py+9,9);em(g,'💎',px+15,py+11,8);
-  // ladder
-  g.strokeStyle='#e6b97c';g.lineWidth=2.5;g.beginPath();g.moveTo(px-30,py-12);g.lineTo(px-22,py+12);g.moveTo(px-21,py-14);g.lineTo(px-13,py+10);g.stroke();g.lineWidth=2;g.beginPath();for(let i=0;i<4;i++){g.moveTo(px-28.5+i*2.4,py-8+i*6);g.lineTo(px-19.5+i*2.4,py-10+i*6)}g.stroke();
-  // hoist: three legs, a rope and a bucket
-  const ax=px+8,ay=-20;g.strokeStyle='#8a5f36';g.lineWidth=4;g.beginPath();g.moveTo(ax,ay);g.lineTo(px-20,py-20);g.moveTo(ax,ay);g.lineTo(px+44,py-8);g.moveTo(ax,ay);g.lineTo(px+12,py-26);g.stroke();
-  g.strokeStyle='#f4efe6';g.lineWidth=1.5;g.beginPath();g.moveTo(ax,ay+4);g.lineTo(ax,py-12);g.stroke();
-  g.fillStyle='#8d97a3';g.beginPath();g.moveTo(ax-7,py-12);g.lineTo(ax+7,py-12);g.lineTo(ax+5,py-1);g.lineTo(ax-5,py-1);g.closePath();g.fill();g.fillStyle='#6b4526';g.beginPath();g.ellipse(ax,py-12,7,2.5,0,0,7);g.fill();
-  g.beginPath();g.arc(ax,ay,4.5,0,7);g.fillStyle='#5a4028';g.fill();
-  // tent
-  const tx=28,tb=H-16,tt=6;g.beginPath();g.ellipse(tx,tb,26,6,0,0,7);g.fillStyle='rgba(20,40,20,.22)';g.fill();
-  g.beginPath();g.moveTo(tx,tt);g.lineTo(tx+24,tb);g.lineTo(tx-24,tb);g.closePath();g.fillStyle='#f4efe6';g.fill();g.save();g.clip();g.fillStyle='#e4574f';for(let i=-3;i<4;i+=2)g.fillRect(tx+i*7-3.5,tt,7,tb-tt);
-  g.fillStyle='rgba(255,255,255,.18)';g.fillRect(tx-24,tt,24,tb-tt);g.restore();
-  g.beginPath();g.moveTo(tx,tt+22);g.lineTo(tx+8,tb);g.lineTo(tx-8,tb);g.closePath();g.fillStyle='#5a2a22';g.fill();
-  g.fillStyle='#8a5f36';g.fillRect(tx-1,tt-9,2,10);g.beginPath();g.moveTo(tx+1,tt-9);g.lineTo(tx+11,tt-6);g.lineTo(tx+1,tt-3);g.closePath();g.fillStyle='#ffd24d';g.fill();
-  em(g,'⛏️',W-18,H-16,13)});
-if(typeof SPRC!=='undefined')delete SPRC.dig;if(typeof THUMB!=='undefined')delete THUMB.dig;
+// The picture on the map is ART.dig, drawn by the town art (js/art_town.js).
 })();

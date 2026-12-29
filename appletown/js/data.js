@@ -1,5 +1,7 @@
 'use strict';
 // Everything the game sells, grows and builds. Times are in seconds.
+// ART holds the pictures: the art files that load after this one add ART[type]={variants, sprite(variant), dyn(g,e,t,now)}.
+var ART=window.ART||{};
 const GOODS={
  wheat:{e:'🌾',n:'Wheat',v:2},corn:{e:'🌽',n:'Corn',v:4},carrot:{e:'🥕',n:'Carrots',v:7},strawberry:{e:'🍓',n:'Strawberries',v:12},
  tomato:{e:'🍅',n:'Tomatoes',v:15},potato:{e:'🥔',n:'Potatoes',v:18},pumpkin:{e:'🎃',n:'Pumpkins',v:28},
@@ -42,7 +44,7 @@ const B={
  library:{n:'Library',w:3,h:2,kind:'civic',cat:'town',cost:1300,lvl:9,cap:40,max:1},
  dig:{n:'Dig site',w:3,h:2,kind:'mini',cat:'town',cost:300,lvl:4,max:1,info:'Dig for treasure'},
  puzzle:{n:'Puzzle hut',w:2,h:2,kind:'mini',cat:'town',cost:200,lvl:3,max:1,info:'Play a puzzle'},
- path:{n:'Path',w:1,h:1,kind:'decor',cat:'decor',cost:2,lvl:1,flat:1,repeat:1,rm:1},
+ path:{n:'Road',w:1,h:1,kind:'decor',cat:'decor',cost:2,lvl:1,flat:1,repeat:1,rm:1,info:'Drag to lay · bridges water'},
  tree:{n:'Apple tree',w:1,h:1,kind:'decor',cat:'decor',cost:15,lvl:1,repeat:1,rm:1},
  pine:{n:'Pine',w:1,h:1,kind:'decor',cat:'decor',cost:15,lvl:2,repeat:1,rm:1},
  flowers:{n:'Flower bed',w:1,h:1,kind:'decor',cat:'decor',cost:10,lvl:1,repeat:1,rm:1},

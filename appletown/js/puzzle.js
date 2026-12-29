@@ -4,6 +4,9 @@
 // five or more leaves a bee (gathers every crate of one kind). Each round has a goal and a move limit.
 // One play is earned for every 2 orders delivered, banked up to 5. Saved data lives in S.mini.puzzle.
 (()=>{
+// small drawing helpers for the board: a filled rounded rectangle and an emoji picture
+const rr=(g,x,y,w,h,r,f)=>{g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill()}};
+const em=(g,e,x,y,s)=>{if(typeof K!=='undefined')K.icon(g,e,x,y,s);else{g.save();g.font=Math.round(s*1.3)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(e,x,y);g.restore()}};
 const W=7,H=8,N=W*H,BASKET=10,BEE=11,PER=2,BANK=5,PAD=6;
 const KIND=['wheat','corn','carrot','strawberry','tomato','pumpkin'];
 const TILE=[['#f8e9b0','#d6b95c'],['#c8eaa8','#84b95a'],['#ffd6b2','#e2985a'],['#ffc9d8','#e287a2'],['#c9e5f9','#7cb0d4'],['#ddcff6','#a28cd3']];
@@ -115,6 +118,10 @@ const CSS=`
 .pz-no{margin-top:9px;height:40px;font-size:15px;background:#f1e4c8}
 .pz-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;font-weight:700;opacity:.85;text-align:left}
 .pz-foot span:last-child{text-align:right}
+.pz-card{max-height:100%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+@media (max-height:520px){.pz-card{width:min(96%,400px);padding:9px 14px 10px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px}
+ .pz-card h4{flex:0 0 100%;font-size:18px;margin:0}.pz-card p{margin:0;font-size:13px}.pz-card .pz-goals{flex:none;margin:2px 0}.pz-card .pz-rew{flex:0 0 100%;font-size:14px!important}
+ .pz-card .pz-how{flex:0 0 100%;font-size:11px;line-height:1.25}.pz-go,.pz-no{flex:1 1 40%;width:auto;height:40px;margin-top:5px;font-size:15px}.pz-go{order:2;margin-bottom:4px}.pz-no{order:1}}
 `;
 let cssDone=false,V=null,SPEED=1;
 const EASE={io:k=>k<.5?2*k*k:1-2*(1-k)*(1-k),in:k=>k*k,out:k=>1-(1-k)*(1-k),back:k=>1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2),
@@ -143,7 +150,7 @@ function open(ent){const p=P();payOwed(ent);
 function close(){const v=V;V=null;if(v)payOwed(v.ent);closeMini()}
 addEventListener('resize',()=>{if(V&&V.cv.isConnected)layout(V)});
 function layout(v){const root=v.el.querySelector('.pz'),wrap=v.el.querySelector('.pz-wrap'),chrome=root.offsetHeight-wrap.offsetHeight;
-  const cs=Math.max(22,Math.min(56,Math.floor(Math.min((root.clientWidth-2*PAD)/W,(innerHeight*.92-24-chrome-2*PAD)/H))));
+  const cs=Math.max(22,Math.min(56,Math.floor(Math.min((root.clientWidth-2*PAD)/W,(Math.min(innerHeight*.92,innerHeight-40)-21-chrome-2*PAD)/H))));
   const dpr=Math.min(3,window.devicePixelRatio||1),w=cs*W+2*PAD,h=cs*H+2*PAD;v.cs=cs;v.dpr=dpr;
   v.cv.style.width=w+'px';v.cv.style.height=h+'px';v.cv.width=Math.round(w*dpr);v.cv.height=Math.round(h*dpr)}
 function attach(v,R,popIn){v.R=R;v.q=[];v.cur=null;v.busy=false;v.sel=-1;v.dying=[];v.hint=null;v.idle=v.t;
@@ -250,25 +257,7 @@ function draw(v){const g=v.g,cs=v.cs,cw=cs*W+2*PAD,ch=cs*H+2*PAD;g.setTransform(
   for(const f of v.texts){const k=(v.t-f.t0)/900,y=f.y-k*cs*.9;g.globalAlpha=Math.min(1,(1-k)*2.5);g.lineWidth=5;g.strokeStyle='rgba(74,52,36,.9)';g.strokeText(f.s,f.x,y);g.fillStyle='#ffe07a';g.fillText(f.s,f.x,y)}
   g.globalAlpha=1}
 
-// ---------- the hut on the map ----------
-ART.puzzle=()=>mk(2,2,30,(g,W,H)=>{
-  rr(g,2,H-11,W-4,12,6,'rgba(20,40,20,.25)');
-  rr(g,9,H-44,W-18,40,4,'#fdf0d6');g.fillStyle='rgba(0,0,0,.12)';g.fillRect(9,H-10,W-18,6);
-  // door and round window
-  rr(g,W*.5-12,H-36,24,32,[12,12,0,0],'#fff');rr(g,W*.5-10,H-34,20,30,[10,10,0,0],'#e2607a');g.fillStyle='#ffe07a';g.beginPath();g.arc(W*.5+5,H-18,1.9,0,7);g.fill();
-  for(const x of[22,W-22]){g.beginPath();g.arc(x,H-26,8.5,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(x,H-26,6.5,0,7);g.fillStyle='#9fd6f5';g.fill();g.fillStyle='#fff';g.fillRect(x-1,H-32,2,12);g.fillRect(x-6,H-27,12,2)}
-  // patchwork dome roof
-  const cols=['#f6c945','#7fcf62','#ff8fa8','#79bfee','#b79af0','#ffa861'];
-  g.save();g.beginPath();g.moveTo(0,H-40);g.bezierCurveTo(2,-34,W-2,-34,W,H-40);g.closePath();g.clip();
-  g.fillStyle='#7a5ad0';g.fillRect(0,-30,W,H);
-  for(let j=0;j<5;j++)for(let i=0;i<7;i++){const x=i*16-8+(j%2)*8,y=-18+j*15;rr(g,x+1,y+1,14,13,4,cols[(i*2+j*3)%6]);rr(g,x+3,y+2.5,10,3,1.5,'rgba(255,255,255,.4)')}
-  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,H-45,W,5);g.restore();
-  rr(g,-2,H-43,W+4,7,3.5,'#5c41b0');
-  // pennant
-  g.fillStyle='#4a3424';g.fillRect(W/2-1,-27,2,16);g.beginPath();g.moveTo(W/2+1,-27);g.lineTo(W/2+15,-22);g.lineTo(W/2+1,-17);g.fillStyle='#ff5a76';g.fill();
-  // sign over the door
-  g.beginPath();g.arc(W/2,H-52,12,0,7);g.fillStyle='rgba(0,0,0,.2)';g.fill();g.beginPath();g.arc(W/2,H-54,12,0,7);g.fillStyle='#fffaf0';g.fill();em(g,'🧩',W/2,H-54,15)});
-delete SPRC.puzzle;delete THUMB.puzzle;
+// The hut on the map is ART.puzzle, drawn by the town art (js/art_town.js).
 
 MINI.puzzle={open,
   bubble(){const p=P();return p.round||plays()>0?'🧩':null},

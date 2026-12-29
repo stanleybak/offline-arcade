@@ -17,6 +17,7 @@ body{position:fixed;left:0;top:0;width:100%;height:var(--vh,100dvh);transform:tr
 #fs{position:fixed;top:calc(46px + env(safe-area-inset-top));right:8px;width:38px;height:38px;border-radius:50%;background:#fff8ea;box-shadow:0 2px 0 rgba(74,52,36,.25);display:grid;place-items:center;z-index:2}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 .ic sub{font-size:.55em;margin-left:-.5em;vertical-align:-.2em}
+.pill .ic{width:1.45em;height:1.45em;vertical-align:middle}.card em .ic{width:1.55em;height:1.55em}#goal .ic{width:1.3em;height:1.3em}
 #hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;justify-content:center;pointer-events:none;flex-wrap:nowrap}
 .pill{background:#fff8ea;border-radius:999px;padding:5px 11px;font-weight:800;font-size:14px;box-shadow:0 2px 0 rgba(74,52,36,.25);display:flex;align-items:center;gap:5px;white-space:nowrap}
 #lvl{padding-left:5px}#lvn{background:#5cab4a;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px}
@@ -32,10 +33,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #nav .badge{position:absolute;top:-4px;right:-4px;background:#e4574f;color:#fff;border-radius:10px;min-width:20px;height:20px;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
 #tool{position:fixed;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));display:none;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(255,248,234,.96);border-radius:16px;padding:8px;box-shadow:0 3px 0 rgba(74,52,36,.3);max-width:560px;margin:0 auto;font-size:13px;font-weight:700}
 #tool.show{display:flex}
-#tool.crops{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}#tool.crops button{flex:none}
+#tool.crops{flex-wrap:nowrap;justify-content:center;gap:4px;padding:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}#tool.crops button{flex:none}
 #tool button{background:#f1e4c8;border-radius:12px;padding:6px 9px;font-size:13px;font-weight:800;min-height:44px}
-#tool button.crop{display:flex;flex-direction:column;align-items:center;font-size:22px;min-width:52px;padding:4px 6px}
-#tool button.crop small{font-size:10px}
+#tool button.crop{display:flex;flex-direction:column;align-items:center;font-size:22px;flex:1 1 0;min-width:0;max-width:66px;padding:4px 1px 3px;line-height:1.1}
+#tool button.crop small{font-size:10px;white-space:nowrap;line-height:1.15}#tool button.crop small .ic{width:1.05em;height:1.05em;vertical-align:-.2em}
+#tool.crops button.shut{width:34px;padding:0}
 #tool button.on{background:#ffd98a;outline:2px solid #f2a93b}
 #tool button.go,.go{background:#5cab4a!important;color:#fff}
 #tool button[disabled],.go[disabled]{opacity:.45}
@@ -72,6 +74,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .ov{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(30,50,30,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:20px;text-align:center}
 .ov.show{display:flex}
 #lvlup{z-index:10}#toasts{z-index:11}
+#miniIn{max-width:min(94vw,460px);max-height:92dvh;overflow:auto}
 .pane{background:#fff8ea;border-radius:24px;padding:22px 24px;min-width:250px;max-width:340px;box-shadow:0 14px 40px rgba(0,0,0,.4);animation:rise .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes rise{from{transform:translateY(30px) scale(.9);opacity:0}}
 .pane h2{margin:0 0 6px;font-size:26px}.pane p{margin:4px 0}.pane .unl{font-size:15px;line-height:1.7;margin:8px 0}
@@ -91,24 +94,24 @@ h1 span{color:#ff8a70}
 <canvas id="c"></canvas>
 <div id="hud">
   <div class="pill" id="lvl"><b id="lvn">1</b><div class="bar"><i id="xpb"></i></div></div>
-  <div class="pill" id="pc">🪙 <b id="coins">0</b></div>
-  <div class="pill">🏠 <b id="pop">0/20</b></div>
-  <div class="pill" id="pb">📦 <b id="stor">0/50</b></div>
+  <div class="pill" id="pc"><i class="ic i-coin" data-e="🪙"></i><b id="coins">0</b></div>
+  <div class="pill"><i class="ic i-house" data-e="🏠"></i><b id="pop">0/20</b></div>
+  <div class="pill" id="pb"><i class="ic i-crate" data-e="📦"></i><b id="stor">0/50</b></div>
 </div>
 <div id="goal"></div>
 <button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <div id="toasts"></div>
 <div id="tool"></div>
 <nav id="nav">
-  <button data-a="build">🔨<small>Build</small></button>
-  <button data-a="orders">📋<small>Orders</small><i class="badge" id="obadge"></i></button>
-  <button data-a="barn">📦<small>Barn</small></button>
-  <button data-a="move" id="moveb">✥<small>Move</small></button>
-  <button data-a="menu">☰<small>Menu</small></button>
+  <button data-a="build"><i class="ic i-hammer" data-e="🔨"></i><small>Build</small></button>
+  <button data-a="orders"><i class="ic i-clipboard" data-e="📋"></i><small>Orders</small><i class="badge" id="obadge"></i></button>
+  <button data-a="barn"><i class="ic i-barn" data-e="📦"></i><small>Barn</small></button>
+  <button data-a="move" id="moveb"><i class="ic i-move" data-e="✥"></i><small>Move</small></button>
+  <button data-a="menu"><i class="ic i-menu" data-e="☰"></i><small>Menu</small></button>
 </nav>
 <div id="sheet"><div id="sheetIn"></div></div>
 <div class="ov" id="lvlup"><div class="pane"><h2 id="lut"></h2><p id="lur"></p><div class="unl" id="luu"></div><button class="cta" id="luok">Lovely!</button></div></div>
-<div class="ov" id="mini"><div class="pane" id="miniIn" style="max-width:min(94vw,460px);max-height:92dvh;overflow:auto"></div></div>
+<div class="ov" id="mini"><div class="pane" id="miniIn"></div></div>
 <div class="ov show" id="home">
   <h1>Apple<span>town</span></h1>
   <div id="tag">Grow crops, bake, trade and build your own little town.</div>
@@ -119,7 +122,10 @@ h1 span{color:#ff8a70}
   </div>
 </div>
 <script src="js/data.js"></script>
-<script src="js/art.js"></script>
+<script src="js/isokit.js"></script>
+<script src="js/art_land.js"></script>
+<script src="js/art_town.js"></script>
+<script src="js/art_farm.js"></script>
 <script src="js/game.js"></script>
 <script src="js/dig.js"></script>
 <script src="js/puzzle.js"></script>

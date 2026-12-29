@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appletown farm art</title>
+<!--
+  dev/farm.html: gallery of js/art_farm.js (the field and its crops, the workshops, the barn, the mill, the pens and
+  their animals), drawn on a grass tile grid exactly as the game draws them: K sprite first, then dyn each frame.
+
+  With no parameters the page shows a whole farm at 1x and again at 2x. The bar at the top changes the same things as
+  these query parameters (the bar rewrites the address, so a view can be linked or screenshotted):
+
+    only=TYPE       one item, large (field, bakery, mill, dairy, diner, loom, barn, coop, pasture, fold, apiary),
+                    or only=crops (the seven crops at each of the five stages), only=fields (one field of each crop),
+                    only=animals (every animal variant in every pose, both directions, with the front view of the
+                    cow and the sheep and the walk away up the screen), only=shops, only=pens
+    z=N             zoom of the single view (default 4, or 3 for the 3 x 3 types, less on a narrow screen so that it
+                    fits), or of the second farm view (default 2)
+    crop=NAME       wheat, corn, carrot, strawberry, tomato, potato, pumpkin, none, or all (default: a different crop
+                    in each field)
+    grow=F          growth of every crop: 0 just planted .. 1 ripe (1.2 = ripe for a while); default "auto" grows the
+                    crop from seed to ripe over 14 seconds, holds it ripe for 5 and starts again
+    animals=STATE   hungry, fed, ready, mix (default: one hungry, two fed, one ready in each pen), or cycle
+                    (all hungry 4 s, fed and wandering 12 s, ready 6 s, again and again)
+    work=1|0|auto   workshops working (default), idle, or changing every 6 seconds
+    v=N             variant (the field has three)
+    t=SECONDS       freeze the animation clock at this time (for comparing screenshots)
+    grid=0          hide the tile lines
+
+  The readout at the right of the bar is the time taken to draw one frame of everything on the page (average of the last
+  60 frames), the frames per second, and the number of things drawn.
+-->
+<style>
+  html,body{margin:0;background:#fff7e3;color:#4a2b22;font:13px/1.4 "Trebuchet MS","Avenir Next","Segoe UI",system-ui,sans-serif}
+  #bar{position:sticky;top:0;z-index:5;background:#7dc845;border-bottom:3px solid #5fae38;padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:#fffdf5;font-weight:700}
+  #bar label{display:flex;gap:3px;align-items:center} #bar select,#bar input{font:inherit;font-weight:400;border-radius:8px;border:1px solid #5fae38;padding:1px 3px;background:#fffdf5;color:#4a2b22;max-width:104px}
+  #ft{margin-left:auto;background:#4a2b22;color:#ffe9a6;border-radius:8px;padding:1px 8px;font:12px ui-monospace,Menlo,Consolas,monospace}
+  h2{margin:8px 10px 2px;font-size:15px;color:#c9432f} .wrap{overflow:auto;padding:0 6px 8px} canvas{display:block;border-radius:10px;background:#7dc845}
+</style></head>
+<body>
+<div id="bar">
+  <label>show <select id="only"></select></label>
+  <label>crop <select id="crop"></select></label>
+  <label>grow <select id="grow"><option>auto</option><option>0</option><option>0.1</option><option>0.3</option><option>0.55</option><option>0.8</option><option>0.99</option><option>1.2</option></select></label>
+  <label>animals <select id="animals"><option>mix</option><option>hungry</option><option>fed</option><option>ready</option><option>cycle</option></select></label>
+  <label>work <select id="work"><option>1</option><option>0</option><option>auto</option></select></label>
+  <label>zoom <select id="z"><option value="">default</option><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option></select></label>
+  <span id="ft">frame</span>
+</div>
+<div id="app"></div>
+<script src="../js/data.js"></script>
+<script src="../js/isokit.js"></script>
+<script src="../js/art_farm.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), q = (k, d) => Q.has(k) && Q.get(k) !== '' ? Q.get(k) : d;
+const ONLY = q('only', ''), CROPSEL = q('crop', ''), GROW = q('grow', 'auto'), ANIM = q('animals', 'mix'), WORK = q('work', '1'), VAR = +q('v', 0), FREEZE = Q.has('t') ? +Q.get('t') : null, GRID = q('grid', '1') !== '0';
+const CROP_NAMES = Object.keys(CROPS), FARM = ['field', 'bakery', 'mill', 'dairy', 'diner', 'loom', 'barn', 'coop', 'pasture', 'fold', 'apiary'];
+const app = document.getElementById('app'), T0 = Date.now(), scenes = [];
+// ---- the bar -------------------------------------------------------------------------------------------------------
+(() => {
+  const fill = (id, list, cur) => { const s = document.getElementById(id); if (list) s.innerHTML = list.map(v => '<option value="' + v[0] + '">' + v[1] + '</option>').join(''); s.value = cur; s.onchange = () => { s.value === '' || s.value === s.dataset.d ? Q.delete(id) : Q.set(id, s.value); location.search = Q.toString(); }; };
+  fill('only', [['', 'the whole farm']].concat(FARM.map(k => [k, k]), [['crops', 'crops x stages'], ['fields', 'a field of each crop'], ['animals', 'animal poses'], ['shops', 'workshops'], ['pens', 'pens']]), ONLY);
+  fill('crop', [['', 'one of each'], ['all', 'all (cycling)'], ['none', 'none']].concat(CROP_NAMES.map(k => [k, k])), CROPSEL);
+  fill('grow', null, GROW); fill('animals', null, ANIM); fill('work', null, WORK); fill('z', null, q('z', ''));
+})();
+if (ANIM === 'cycle') for (const k of ['coop', 'pasture', 'fold', 'apiary']) B[k].t = 12;
+// ---- mock buildings, with exactly the fields the contract gives dyn -------------------------------------------------
+let nextId = 1;
+function ent(type, x, y, o) {
+  const d = B[type], e = Object.assign({ id: nextId++, type, x, y }, o);
+  if (d.kind === 'pen') e.a = Array.from({ length: d.slots }, () => ({ t0: 0 }));
+  if (d.kind === 'shop') { e.q = []; e.rdy = []; e.t0 = 0; }
+  return e;
+}
+function live(e, t, now) {                                                           // set the state the bar asks for
+  const d = B[e.type];
+  if (d.kind === 'field') {
+    let crop = e.crop0; if (CROPSEL === 'none') crop = null; else if (CROPSEL === 'all') crop = CROP_NAMES[(Math.floor(t / 19) + e.id) % CROP_NAMES.length]; else if (CROPSEL) crop = CROPSEL;
+    const p = e.grow != null ? e.grow : GROW === 'auto' ? Math.min((t % 19) / 14, 1.3) : +GROW; e.crop = crop; e.t0 = crop ? now - p * CROPS[crop].t * 1000 : 0;
+  } else if (d.kind === 'pen') {
+    const T = d.t * 1000;
+    e.a.forEach((a, i) => {
+      const st = ANIM === 'mix' ? ['hungry', 'fed', 'ready', 'fed'][i % 4] : ANIM;
+      if (st === 'cycle') { const ph = t % 22; a.t0 = ph < 4 && d.feed ? 0 : T0 + (Math.floor(t / 22) * 22 + 4) * 1000; }   // bees are never hungry
+      else a.t0 = st === 'hungry' && d.feed ? 0 : st === 'ready' ? T0 - T - 4000 - i * 700 : T0 - 1000 - i * 1700 + Math.floor((now - T0) / (T * .9)) * T * .9;
+    });
+  } else if (d.kind === 'shop') { const on = WORK === 'auto' ? Math.floor(t / 6) % 2 === 0 : WORK !== '0'; e.q = on ? [0] : []; e.t0 = on ? now : 0; }
+}
+// ---- a scene: a grass grid with buildings on it, sorted by depth, sprite then dyn ------------------------------------
+function scene(title, gw, gh, ents, zoom, up, extra) {
+  const dpr = Math.max(1, window.devicePixelRatio || 1), m = 10, x0 = -gh * 32 - m, x1 = gw * 32 + m, y0 = -(up || 70) - m, y1 = (gw + gh) * 16 + m;
+  const cv = document.createElement('canvas'), Wd = (x1 - x0) * zoom, Hd = (y1 - y0) * zoom; cv.width = Wd * dpr; cv.height = Hd * dpr; cv.style.width = Wd + 'px'; cv.style.height = Hd + 'px';
+  const h = document.createElement('h2'); h.textContent = title; app.appendChild(h); const w = document.createElement('div'); w.className = 'wrap'; w.appendChild(cv); app.appendChild(w);
+  const g = cv.getContext('2d'); ents.sort((a, b) => (a.x + a.y + B[a.type].w + B[a.type].h) - (b.x + b.y + B[b.type].w + B[b.type].h));
+  scenes.push({ n: ents.length, paint(t, now) {
+    g.setTransform(dpr * zoom, 0, 0, dpr * zoom, -x0 * dpr * zoom, -y0 * dpr * zoom); g.fillStyle = K.PAL.ground.grass; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    K.grid(g, gw, gh, { lines: GRID });
+    for (const e of ents) {
+      const art = ART[e.type], p = K.pt(e.x, e.y, 0); live(e, t, now);
+      g.save(); g.translate(p.x, p.y);
+      if (art) { K.draw(g, art.sprite(e.v != null ? e.v : e.id % (art.variants || 1)), 0, 0); if (art.dyn) art.dyn(g, e, t, now); }
+      else K.box(g, { w: B[e.type].w, h: B[e.type].h, up: 20, col: '#ff00ff' });
+      g.restore();
+    }
+    if (extra) extra(g, t, now);
+  } });
+}
+const label = (g, tx, ty, s) => { const p = K.pt(tx, ty, 0); g.font = '700 5px ' + K.FONT; g.textAlign = 'center'; g.fillStyle = 'rgba(30,60,20,.75)'; g.fillText(s, p.x, p.y + 6); };
+function one(type) {
+  const d = B[type], fit = Math.floor((innerWidth - 16) / ((d.w + d.h) * 32 + 40) * 2) / 2, zoom = +q('z', 0) || Math.max(1, Math.min(d.w + d.h > 5 ? 3 : 4, fit)), e = ent(type, 0, 0, { crop0: CROPSEL && CROPS[CROPSEL] ? CROPSEL : 'wheat', v: Q.has('v') ? VAR : undefined });
+  const up = (ART[type] ? ART[type].sprite(0).ay : 60) + (type === 'mill' ? 28 : type === 'field' ? 24 : 6);       // room for what dyn draws above the sprite
+  scene(d.n + ' (' + type + ', ' + d.w + ' x ' + d.h + ') at ' + zoom + 'x', d.w, d.h, [e], zoom, up);
+  scene('at 1x, the size in the game', d.w, d.h, [ent(type, 0, 0, { crop0: e.crop0, v: e.v })], 1, up);
+}
+function farm(zoom) {
+  const L = [['barn', 0, 0], ['mill', 4, 0], ['loom', 7, 0], ['apiary', 10, 0], ['bakery', 0, 4], ['dairy', 4, 3], ['diner', 8, 3], ['coop', 0, 7], ['pasture', 4, 6], ['fold', 8, 6], ['apiary', 12, 3]];
+  const es = L.map(a => ent(a[0], a[1], a[2]));
+  CROP_NAMES.forEach((c, i) => es.push(ent('field', i * 2, 10, { crop0: c })));
+  es.push(ent('field', 12, 6, { crop0: 'wheat' }), ent('field', 12, 8, { crop0: 'corn' }));
+  scene('The farm at ' + zoom + 'x' + (zoom === 1 ? ', the size in the game' : ''), 14, 12, es, zoom, 100);
+}
+if (ONLY === 'crops') {                                                              // every crop at each stage, single plants and whole fields
+  const z = +q('z', 0) || 3, es = [];
+  CROP_NAMES.forEach((c, i) => [.05, .3, .55, .8, 1.2].forEach((p, j) => es.push(ent('field', j * 2, i * 2, { crop0: c, grow: p, v: j }))));
+  scene('Fields: a row for each crop, a column for each stage (sprout, seedling, young, full grown, ripe)', 10, 14, es, +q('z', 0) || 2, 40, g => CROP_NAMES.forEach((c, i) => label(g, -.4, i * 2 + 1.5, c)));
+  scene('Single plants at ' + (z * 2) + 'x: both variants of each stage', 10, 7, [], z * 2, 30, g => CROP_NAMES.forEach((c, i) => { for (let st = 0; st < 5; st++) for (let v = 0; v < 2; v++) { const s = ART.farm.plant(c, st, v), p = K.pt(st * 2 + v * .9 + .6 + i * .0, i + .5, 0); const px = (st * 2 + v) * 19 - 150, py = i * 30 + 10; g.drawImage(s.c, px - s.ax, py + 30 - s.ay, s.w, s.h); } }));
+} else if (ONLY === 'fields') {
+  const es = CROP_NAMES.map((c, i) => ent('field', (i % 4) * 2, (i / 4 | 0) * 2, { crop0: c })); es.push(ent('field', 6, 2, { crop0: null, grow: 0 }));
+  es[es.length - 1].crop0 = null; scene('A field of each crop', 8, 4, es, +q('z', 0) || 3, 40);
+  const e2 = CROP_NAMES.map((c, i) => ent('field', (i % 4) * 2, (i / 4 | 0) * 2, { crop0: c })); scene('at 1x', 8, 4, e2, 1, 40);
+} else if (ONLY === 'animals') {
+  const z = +q('z', 0) || 4, kinds = ['chicken', 'cow', 'sheep'], poses = ['stand', 'walk1', 'walk2', 'eat', 'hungry', 'ready', 'front', 'away'];
+  scene('Animal sprites at ' + z + 'x: four variants of each, poses ' + poses.join(', ') + ' (facing right, then left; front = turned to the viewer, cow and sheep only; away = walking up the screen); products below', 12, 12, [], z, 20, (g, t) => {
+    let y = -6; { const a = ['stand', 'walk1', 'walk2'].map(p => ART.farm.animal('chick', 0, p, 1)); a.forEach((s, i) => g.drawImage(s.c, -150 + i * 22 - s.ax, y + 370 - s.ay, s.w, s.h)); } kinds.forEach(k => { for (let v = 0; v < 4; v++) { poses.forEach((p, i) => { for (const d of [1, -1]) { const s = p === 'away' ? ART.farm.animal(k, v, 'walk1', d, -1) : ART.farm.animal(k, v, p, d), x = -372 + i * 92 + (d < 0 ? 44 : 0); g.drawImage(s.c, x - s.ax, y + 30 - s.ay, s.w, s.h); } }); y += k === 'cow' ? 34 : 26; } });
+    ['egg', 'milk', 'wool', 'honey'].forEach((k, i) => { const s = ART.farm.product(k); g.drawImage(s.c, -340 + i * 40 - s.ax, y + 34 - s.ay, s.w, s.h); });
+  });
+} else if (ONLY === 'shops' || ONLY === 'pens') {
+  const L = ONLY === 'shops' ? [['barn', 0, 0], ['mill', 4, 0], ['loom', 7, 0], ['bakery', 0, 4], ['dairy', 4, 3], ['diner', 8, 3]] : [['coop', 0, 0], ['apiary', 4, 0], ['pasture', 0, 3], ['fold', 4, 3]];
+  const mk = () => L.map(a => ent(a[0], a[1], a[2])), z = +q('z', 0) || 2; scene(ONLY + ' at ' + z + 'x', ONLY === 'shops' ? 11 : 7, 6, mk(), z, 100); scene('at 1x', ONLY === 'shops' ? 11 : 7, 6, mk(), 1, 100);
+} else if (B[ONLY] && FARM.includes(ONLY)) one(ONLY);
+else { farm(1); farm(+q('z', 0) || 2); }
+// ---- the loop and the frame-time readout ----------------------------------------------------------------------------
+const ft = document.getElementById('ft'), times = []; let last = performance.now(), fps = 60, nth = 0;
+function frame() {
+  const now = Date.now(), t = FREEZE != null ? FREEZE : (now - T0) / 1000, a = performance.now();
+  for (const s of scenes) s.paint(t, FREEZE != null ? T0 + FREEZE * 1000 : now);
+  const b = performance.now(); times.push(b - a); if (times.length > 60) times.shift(); fps += ((1000 / Math.max(1, b - last)) - fps) * .05; last = b;
+  if (nth++ % 15 === 0) { const avg = times.reduce((x, y) => x + y, 0) / times.length; ft.textContent = 'frame ' + avg.toFixed(2) + ' ms  ' + fps.toFixed(0) + ' fps  ' + scenes.reduce((n, s) => n + s.n, 0) + ' things'; document.title = 'farm ' + avg.toFixed(2) + ' ms'; }
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body></html>

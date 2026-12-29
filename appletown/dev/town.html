@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appletown town buildings</title>
+<!--
+  Gallery of the town buildings drawn by js/art_town.js (homes, civic buildings, town hall, order stall, dig site,
+  puzzle hut). Every type and every variant is shown on a grass tile grid at 1x and at 2x, with the moving parts
+  (ART[type].dyn) running, and a frame-time readout at the top.
+
+  Query parameters:
+    ?only=hall          show one type only, large (all of its variants)
+    &v=1                with only=: show just that variant
+    &z=4                zoom for the large view (default 4 with only=, otherwise the page shows 1x and 2x)
+    &t=12.5             freeze time at 12.5 seconds (moving parts stand still, for comparing screenshots)
+    &grid=0             plain grass without the tile grid
+    &street=1           show a mixed street of homes and civic buildings side by side instead of single cells
+  Examples:  town.html?only=cottage&v=2      town.html?only=park&t=3      town.html?street=1
+-->
+<style>
+  body{margin:0;background:#fff7e3;color:#4a2b22;font:14px/1.45 "Trebuchet MS","Avenir Next","Segoe UI",system-ui,sans-serif}
+  header{background:#7dc845;color:#fffdf5;padding:10px 14px;border-bottom:4px solid #5fae38;position:sticky;top:0;z-index:2}
+  header h1{margin:0;font-size:19px} header p{margin:2px 0 0;color:#f4ffe0;font-size:12px} header a{color:#fffdf5}
+  #fps{font:700 12px ui-monospace,Menlo,Consolas,monospace;background:#4a2b22;color:#ffe9a6;border-radius:8px;padding:2px 8px;display:inline-block;margin-top:4px}
+  nav{padding:8px 12px 0;display:flex;flex-wrap:wrap;gap:6px} nav a{background:#fff;border:2px solid #e3ba55;border-radius:14px;padding:1px 9px;color:#6b4630;text-decoration:none;font-weight:700;font-size:12px}
+  section{padding:4px 12px 10px} h2{margin:10px 0 4px;font-size:17px;color:#c9432f}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+  figure{margin:0;background:#fffdf5;border:2px solid #f1dc9c;border-radius:12px;padding:5px;max-width:100%;box-sizing:border-box}
+  figure canvas{display:block;max-width:100%;height:auto;border-radius:8px}
+  figcaption{font-size:11.5px;margin-top:3px} figcaption b{color:#c9432f}
+</style></head>
+<body>
+<header><h1>Appletown: town buildings</h1>
+<p>Drawn by <b>js/art_town.js</b> with <b>K</b>. <a href="town.html">all</a> · <a href="town.html?street=1">street</a> · parameters: <code>only, v, z, t, grid, street</code> (see the top of this file).</p>
+<span id="fps">measuring</span></header>
+<nav id="nav"></nav><div id="app"></div>
+<script src="../js/data.js"></script>
+<script src="../js/isokit.js"></script>
+<script src="../js/art_town.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), ONLY = Q.get('only'), VAR = Q.get('v'), FREEZE = Q.has('t') ? +Q.get('t') : null,
+  GRID = Q.get('grid') !== '0', STREET = Q.get('street'), app = document.getElementById('app'), cells = [], dpr = Math.max(1, window.devicePixelRatio || 1);
+const TYPES = ['cottage', 'townhouse', 'villa', 'hall', 'market', 'park', 'school', 'clinic', 'library', 'dig', 'puzzle'];
+const ARTS = window.ART || {};
+
+// one picture: tiles w x h of grass around `items` ([{type, v, x, y}]), at the given zoom
+function cell(row, label, gw, gh, up, items, zoom) {
+  const L = gh * 32 + 10, R = gw * 32 + 10, T = up + 26, Bm = (gw + gh) * 16 + 10, W = L + R, H = T + Bm;
+  const cv = document.createElement('canvas'); cv.width = Math.round(W * zoom * dpr); cv.height = Math.round(H * zoom * dpr); cv.style.width = W * zoom + 'px';
+  const bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const g = cv.getContext('2d'), b = bg.getContext('2d'), k = zoom * dpr;
+  const mid = it => it.x + it.y + (B[it.type].w + B[it.type].h) / 2; items.sort((p, q) => mid(p) - mid(q));
+  const org = it => { const p = K.pt(it.x, it.y, 0); return [(L + p.x) * k, (T + p.y) * k]; };
+  b.setTransform(k, 0, 0, k, L * k, T * k); b.fillStyle = K.PAL.ground.grass; b.fillRect(-L, -T, W, H);
+  K.grid(b, gw + 6, gh + 6, { x: -3, y: -3, lines: GRID, b: GRID ? undefined : K.PAL.ground.grass });
+  // without moving parts the whole picture is static; with them, sprites are redrawn each frame in depth order
+  const paint = t => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
+    for (const it of items) { const a = ARTS[it.type], o = org(it); g.setTransform(k, 0, 0, k, o[0], o[1]); K.draw(g, a.sprite(it.v), 0, 0); if (a.dyn) a.dyn(g, it.e, t, Date.now()); }
+  };
+  for (const it of items) it.e = { id: it.v, type: it.type, x: it.x, y: it.y };
+  paint(FREEZE || 0); cells.push({ paint, cv });
+  const f = document.createElement('figure'); f.appendChild(cv); const c = document.createElement('figcaption'); c.innerHTML = label; f.appendChild(c); row.appendChild(f);
+}
+function section(id, title) {
+  const s = document.createElement('section'); s.id = id; s.innerHTML = '<h2>' + title + '</h2><div class="row"></div>'; app.appendChild(s);
+  const a = document.createElement('a'); a.href = '?only=' + id; a.textContent = title.replace(/<[^>]+>/g, '').replace(/\(.*/, ''); document.getElementById('nav').appendChild(a); return s.lastChild;
+}
+const UP = { hall: 212, villa: 136, townhouse: 118, library: 106, school: 112, clinic: 100, park: 74, cottage: 86, market: 78, dig: 62, puzzle: 112 };   // room above the footprint
+
+if (STREET) {
+  const row = section('street', 'A street (mixed types, as they meet in the town)');
+  const items = [], put = (type, v, x, y) => items.push({ type, v, x, y });
+  put('cottage', 0, 0, 0); put('cottage', 1, 2, 0); put('townhouse', 0, 4, 0); put('townhouse', 1, 6, 0); put('cottage', 2, 8, 0); put('villa', 0, 10, 0);
+  put('hall', 0, 0, 3); put('park', 0, 4, 3); put('school', 0, 8, 3); put('library', 0, 12, 4);
+  put('cottage', 3, 0, 7); put('puzzle', 0, 2, 7); put('market', 0, 4, 7); put('townhouse', 2, 6, 7); put('villa', 1, 8, 7); put('clinic', 0, 12, 7);
+  put('dig', 0, 1, 10); put('villa', 2, 5, 10); put('cottage', 1, 9, 10); put('townhouse', 0, 11, 10); put('cottage', 0, 13, 10);
+  const ok = items.filter(it => ARTS[it.type]);
+  for (const z of Q.get('z') ? [+Q.get('z')] : [1, 2]) cell(row, 'street at ' + z + 'x', 15, 12, 150, ok.map(o => Object.assign({}, o)), z);
+} else for (const type of TYPES) {
+  if (ONLY && ONLY !== type) continue;
+  const a = ARTS[type], d = B[type], row = section(type, d.n + ' <small>(' + type + ', ' + d.w + ' x ' + d.h + ')</small>');
+  if (!a) { row.innerHTML = '<i>not drawn yet</i>'; continue; }
+  const n = a.variants || 1;
+  for (let v = 0; v < n; v++) {
+    if (ONLY && VAR != null && +VAR !== v) continue;
+    const zs = ONLY ? [+Q.get('z') || 4] : Q.get('z') ? [+Q.get('z')] : [1, 2];
+    for (const z of zs) cell(row, '<b>' + type + '</b>' + (n > 1 ? ' variant ' + v : '') + ' at ' + z + 'x', d.w, d.h, UP[type] || 100, [{ type, v, x: 0, y: 0 }], z);
+  }
+}
+
+// animation and frame-time readout: time spent painting every cell on the page, averaged over the last 60 frames
+const fps = document.getElementById('fps'); let acc = 0, nfr = 0, last = 0, worst = 0;
+function loop(ms) {
+  const t = FREEZE != null ? FREEZE : ms / 1000, t0 = performance.now();
+  for (const c of cells) c.paint(t);
+  const dt = performance.now() - t0; acc += dt; nfr++; if (dt > worst) worst = dt;
+  if (nfr >= 60) { const txt = cells.length + ' pictures: ' + (acc / nfr).toFixed(2) + ' ms per frame (worst ' + worst.toFixed(1) + '), ' + Math.round(60000 / (ms - last)) + ' fps' + (FREEZE != null ? ', time frozen at ' + FREEZE : ''); fps.textContent = txt; document.title = txt; acc = nfr = worst = 0; last = ms; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body></html>

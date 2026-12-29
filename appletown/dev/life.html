@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Appletown life: test page</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2c7436;font:12px/1.35 system-ui,sans-serif;color:#2a1a4a}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;left:6px;top:6px;max-width:92vw;background:rgba(255,251,230,.88);padding:4px 8px;border-radius:7px;white-space:pre-wrap;pointer-events:none}
+#hud b{color:#c9432f}
+</style></head><body>
+<canvas id="c"></canvas><div id="hud"></div>
+<!--
+  Test page for js/life.js: a stand-in town (roads with junctions, a dead end and a ring, a river with a bridge, shops, homes,
+  fields, pens, benches, flowers, a bee yard) and a stand-in engine that depth-sorts LIFE's sprites with the buildings.
+
+  life.html                   the stand-in town, buildings as plain K boxes, ground drawn here
+  life.html?art=1             the same town drawn with the real art files (art_land, art_town, art_farm) if they load
+  life.html?sheet=1           every character, vehicle, boat and duck, enlarged
+  life.html?sim=180           first runs 180 simulated seconds and checks after every step that nothing stands or drives
+                              where it must not; the result is in window.__life and in the panel
+  &x=21&y=20&z=1.5            where the camera looks (tile) and the zoom;  &fast=4 runs time faster;  &poke=1 calls LIFE.poke()
+  &bare=1                     a town with no roads (there must be no vehicles);  &hud=0 hides the panel
+  &churn=1                    with sim: every few simulated seconds roads and buildings are added and removed under everybody's feet
+  &follow=sit|talk|sweep|carry|van|tractor|bike|boat   keeps the camera on the first one found doing that
+  Drag to pan, wheel or pinch to zoom.
+-->
+<script src="../js/data.js"></script>
+<script src="../js/isokit.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), qn = (k, d) => Q.has(k) ? +Q.get(k) : d;
+// ---------- the stand-in engine: the globals life.js is promised ----------
+const MAP = 48, CH = 8;
+let S = null; const E = new Map(), occ = new Int32Array(MAP * MAP), LIFE = [];
+var ART = {};
+const landOK = (tx, ty) => tx >= 0 && ty >= 0 && tx < MAP && ty < MAP && !!S.land[(tx / CH | 0) + ',' + (ty / CH | 0)];
+const pop = () => { let n = 0; for (const e of S.ents) n += B[e.type].kind === 'house' ? B[e.type].pop : 0; return n; };
+const rivTop = x => Math.round(34 + 1.2 * Math.sin(x * .17 + .4)), rivW = x => Math.sin(x * .31 + 1.3) > -.35 ? 3 : 2;
+function isWater(tx, ty) { tx = Math.floor(tx); ty = Math.floor(ty); const t = rivTop(tx); return ty >= t && ty < t + rivW(tx); }
+function isRoad(tx, ty) { tx = Math.floor(tx); ty = Math.floor(ty); if (!S || tx < 0 || ty < 0 || tx >= MAP || ty >= MAP) return false; const e = E.get(occ[ty * MAP + tx]); return !!e && e.type === 'path'; }
+const ISO = { TW: 64, TH: 32, toScreen: (tx, ty, z) => ({ x: (tx - ty) * 32, y: (tx + ty) * 16 - (z || 0) }), toTile: (X, Y) => { const tx = Y / 32 + X / 64, ty = Y / 32 - X / 64; return { tx, ty, x: tx, y: ty }; } };
+const availGoods = () => ['wheat', 'corn', 'carrot', 'egg', 'milk', 'bread', 'cookie', 'cheese', 'honey'];
+function reindex() { E.clear(); occ.fill(0); for (const e of S.ents) { E.set(e.id, e); const d = B[e.type]; for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) occ[(e.y + j) * MAP + e.x + i] = e.id; } }
+function put(type, x, y, extra) {
+  const d = B[type]; if (!d) return null;
+  for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { if (!landOK(x + i, y + j) || occ[(y + j) * MAP + x + i] || (type !== 'path' && isWater(x + i, y + j))) { if (type !== 'path') console.log('town: no room for ' + type + ' at ' + x + ',' + y); return null; } }
+  const e = Object.assign({ id: S.nid++, type, x, y, born: 0 }, extra || {});
+  if (d.kind === 'pen') e.a = Array.from({ length: d.slots }, () => ({ t0: Date.now() })); if (d.kind === 'shop') { e.q = [0]; e.rdy = []; e.t0 = Date.now(); }
+  S.ents.push(e); E.set(e.id, e); for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) occ[(y + j) * MAP + x + i] = e.id; return e;
+}
+function road(x0, y0, x1, y1) { for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) put('path', x, y); }
+function town() {
+  S = { ents: [], land: {}, nid: 1, lvl: 9, inv: {}, mini: {} }; for (let cy = 1; cy <= 5; cy++) for (let cx = 1; cx <= 4; cx++) S.land[cx + ',' + cy] = 1; reindex();
+  if (!Q.has('bare')) {
+    road(10, 20, 36, 20); road(12, 13, 30, 13); road(12, 13, 12, 20); road(21, 13, 21, 40); road(30, 13, 30, 26); road(21, 26, 30, 26); road(17, 40, 27, 40);
+  }
+  // north row
+  put('hall', 13, 10); put('cottage', 17, 11); put('cottage', 19, 11); put('townhouse', 22, 11); put('school', 25, 11); put('cottage', 28, 11);
+  // the block west of the cross street
+  put('park', 14, 14); put('bench', 18, 14); put('flowers', 17, 14); put('fountain', 18, 16); put('lamp', 20, 14); put('tree', 13, 14); put('tree', 20, 17);
+  put('bakery', 13, 18); put('market', 17, 18); put('cottage', 19, 18);
+  // the block east of it
+  put('loom', 22, 14); put('townhouse', 25, 14); put('villa', 27, 14); put('bench', 24, 16); put('bench', 23, 17, { id: 9001 }); put('flowers', 25, 17); put('flowers', 29, 17); put('lamp', 22, 17);
+  put('dairy', 22, 18); put('diner', 26, 18); put('tree', 29, 18);
+  // the farm in the east
+  put('barn', 32, 14); put('mill', 32, 18); put('coop', 35, 17);
+  put('field', 32, 21, { crop: 'wheat', t0: Date.now() - 12000 }); put('field', 34, 21, { crop: 'corn', t0: Date.now() - 30000 }); put('field', 32, 23, { crop: 'carrot', t0: Date.now() }); put('field', 34, 23); put('field', 36, 21, { crop: 'pumpkin', t0: Date.now() - 600000 }); put('field', 36, 23);
+  put('tree', 31, 22); put('tree', 31, 24); put('pine', 37, 19);
+  // inside the ring
+  put('pasture', 22, 21); put('apiary', 26, 21); put('flowers', 28, 21); put('flowers', 29, 21); put('flowers', 28, 22); put('fold', 26, 23); put('tree', 29, 23); put('pond', 22, 24);
+  // south-west
+  put('dig', 13, 22); put('puzzle', 17, 22); put('clinic', 13, 25); put('library', 17, 25); put('cottage', 19, 22); put('tree', 11, 22); put('tree', 12, 24); put('pine', 10, 18); put('pine', 11, 16); put('flowers', 16, 22); put('bench', 16, 24);
+  put('cottage', 14, 29); put('townhouse', 17, 29); put('tree', 19, 30); put('flowers', 16, 30); put('lamp', 20, 29); put('tree', 24, 29); put('cottage', 26, 28); put('flowers', 23, 31); put('bench', 28, 30);
+  // over the river
+  put('cottage', 18, 38); put('cottage', 23, 38); put('tree', 25, 38); put('tree', 16, 39); put('flowers', 22, 41); put('cottage', 18, 41); put('townhouse', 24, 41);
+}
+town();
+</script>
+<script>
+'use strict';
+// the real art is optional: ?art=1 loads it before life.js, and any file that fails is simply left out
+const wantArt = Q.has('art');
+function load(src) { return new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = () => res(); document.head.appendChild(s); }); }
+window.addEventListener('error', e => { console.log('script error: ' + e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+(async () => {
+  if (wantArt) for (const f of ['art_land', 'art_town', 'art_farm']) await load('../js/' + f + '.js');
+  await load('../js/life.js');
+  start();
+})();
+
+function start() {
+  const P = K.PAL, G = P.ground, cv = document.getElementById('c'), g = cv.getContext('2d'), hud = document.getElementById('hud');
+  let cw = 0, ch = 0, dpr = 1;
+  const cam = { x: 0, y: 0, z: qn('z', 1) }, look = (tx, ty) => { cam.x = (tx - ty) * 32; cam.y = (tx + ty) * 16; }; look(qn('x', 21), qn('y', 20));
+  function size() { dpr = Math.max(1, window.devicePixelRatio || 1); cw = innerWidth; ch = innerHeight; cv.width = cw * dpr; cv.height = ch * dpr; } size(); addEventListener('resize', size);
+  // ---------- stand-in art: plain lit boxes from K ----------
+  const SPR = {}, HUE = [P.wall.cream, P.wall.butter, P.wall.peach, P.wall.mint, P.wall.sky, P.wall.lilac, P.wall.pink, P.wall.white], ROOF = Object.values(P.roof);
+  function sprOf(e) {
+    const t = e.type, d = B[t], a = ART[t], n = a && a.variants > 0 ? a.variants | 0 : 1, v = e.id % n, key = t + ':' + (a ? v : e.id % 4); if (SPR[key]) return SPR[key];
+    if (a && a.sprite) { try { return SPR[key] = a.sprite(v); } catch (err) { console.log('art for ' + t + ' failed: ' + err.message); } }
+    const w = d.w, h = d.h, k = d.kind, i = e.id % 4, hsh = t.length * 3 + t.charCodeAt(0) + i;
+    return SPR[key] = K.sprite(w, h, 90, q => {
+      if (t === 'tree' || t === 'pine') return K.tree(q, .5, .5, { kind: t === 'pine' ? 'pine' : 'apple', seed: i });
+      if (t === 'flowers') return K.flowers(q, .5, .5, { n: 14, r: .36, seed: i });
+      if (t === 'bench') { K.bench(q, .5, .5, { dir: 'L' }); return; }
+      if (t === 'lamp') return K.lampPost(q, .5, .5);
+      if (t === 'fountain') { K.cyl(q, { x: 1, y: 1, r: .7, up: 6, col: P.wall.stone, top: G.water2, shadow: true }); K.cyl(q, { x: 1, y: 1, r: .12, up: 18, col: P.wall.stone }); return; }
+      if (t === 'pond') { K.ground(q, f => { K.on(f, 'T', 1, 1, 0, u => { u.fillStyle = G.water2; u.beginPath(); u.arc(0, 0, 26, 0, 7); u.fill(); }); }); return; }
+      if (k === 'field') { K.ground(q, f => { K.tile(f, .06, .06, G.soil, w - .12, h - .12); for (let r = 0; r < 5; r++) K.tile(f, .12, .2 + r * .36, G.soilDark, w - .24, .1); }); return; }
+      if (k === 'pen' || t === 'park') { K.ground(q, f => K.tile(f, .05, .05, t === 'park' ? G.grassLight : G.dirt, w - .1, h - .1)); K.fence(q, .05, .05, w - .05, .05, { kind: 'rail' }); K.fence(q, .05, .05, .05, h - .05, { kind: 'rail' });
+        if (t === 'park') { K.tree(q, .7, .7, { kind: 'blossom' }); K.bush(q, 2.2, .8, { r: 8 }); K.flowers(q, 1.6, 2.1, { n: 12, r: .4 }); } else if (t === 'apiary') { K.box(q, { x: .4, y: .5, w: .4, h: .4, up: 14, col: P.wall.boardYellow, shadow: true }); K.box(q, { x: 1.1, y: 1, w: .4, h: .4, up: 14, col: P.wall.boardWhite, shadow: true }); } else K.hay(q, .6, .6);
+        K.fence(q, .05, h - .05, w - .05, h - .05, { kind: 'rail' }); K.fence(q, w - .05, .05, w - .05, h - .05, { kind: 'rail' }); return; }
+      const up = k === 'hall' ? 46 : k === 'barn' ? 40 : t === 'townhouse' ? 50 : k === 'house' ? 28 : 32, col = HUE[hsh % HUE.length], rf = ROOF[(hsh * 7) % ROOF.length], X = .16, Y = .16, W = w - .32, H = h - .32;
+      K.shadow(q, { x: X, y: Y, w: W, h: H, up: up + 12, peak: 16 });
+      K.box(q, { x: X, y: Y, w: W, h: H, up, col, tex: k === 'barn' ? 'plank' : k === 'shop' ? 'brick' : 'plaster', top: false, base: 4, eave: 5 });
+      K.door(q, 'L', X + W * .32, Y + H, { col: Object.values(P.door)[hsh % 8], steps: 1 });
+      for (let a = .62; a < .95; a += .3 / Math.max(1, W - 1)) K.window(q, 'L', X + W * a, Y + H, 10, {}); K.window(q, 'R', X + W, Y + H * .5, 10, {});
+      if (k === 'shop' || k === 'market') { K.roofFlat(q, { x: X, y: Y, w: W, h: H, z: up, col: P.roof.slate, wall: col }); K.awning(q, 'L', X + W * .5, Y + H, 20, { w: W * 26, col: rf }); K.crate(q, X + W + .05, Y + H + .02); K.barrel(q, X - .02, Y + H + .02); }
+      else K.roofGable(q, { x: X, y: Y, w: W, h: H, z: up, rise: 20, axis: w >= h ? 'x' : 'y', col: rf, tex: 'tile', wall: col });
+      K.text(q, 'R', X + W, Y + H * .5, up - 9, d.n.split(' ')[0].toUpperCase(), { size: 5 });
+    });
+  }
+  // ---------- stand-in ground: grass, forest floor, river, roads with pavements, a plank bridge ----------
+  let ground = null; const GX = MAP * 32 + 40, GY = 30;
+  function buildGround() {
+    ground = document.createElement('canvas'); ground.width = MAP * 64 + 80; ground.height = MAP * 32 + 60; const q = ground.getContext('2d'); q.translate(GX, GY);
+    const rd = (x, y) => isRoad(x, y) ? 1 : 0;
+    for (let y = 0; y < MAP; y++) for (let x = 0; x < MAP; x++) {
+      const own = landOK(x, y), wat = isWater(x, y);
+      K.tile(q, x, y, wat ? ((x + y) & 1 ? G.water2 : K.mix(G.water2, G.water1, .25)) : own ? ((x + y) & 1 ? G.grass : K.shade(G.grass, .06)) : ((x + y) & 1 ? P.leaf.deep : K.shade(P.leaf.deep, .06)), 1.02, 1.02);
+      if (wat && !isWater(x, y - 1)) K.tile(q, x, y, G.bank, 1, .12);
+      if (wat && !isWater(x, y + 1)) K.tile(q, x, y + .9, K.shade(G.bank, -.2), 1, .1);
+    }
+    for (const e of S.ents) if (e.type === 'path') { const x = e.x, y = e.y, n = rd(x, y - 1), ea = rd(x + 1, y), s = rd(x, y + 1), w = rd(x - 1, y), c = n + ea + s + w, br = isWater(x, y);
+      K.on(q, 'T', x, y, 0, u => {
+        if (br) { for (let k = 0; k < 8; k++) { u.fillStyle = K.shade(P.wall.wood, k & 1 ? .08 : -.02); if (n || s) u.fillRect(0, k * 4, 32, 4); else u.fillRect(k * 4, 0, 4, 32); } u.fillStyle = P.wall.woodDark; if (n || s) { u.fillRect(0, 0, 3, 32); u.fillRect(29, 0, 3, 32); } else { u.fillRect(0, 0, 32, 3); u.fillRect(0, 29, 32, 3); } return; }
+        u.fillStyle = G.pavement; u.fillRect(-.3, -.3, 32.6, 32.6); u.strokeStyle = K.alpha(G.pavementEdge, .7); u.lineWidth = .6; u.beginPath(); for (let k = 0; k <= 4; k++) { u.moveTo(k * 8, 0); u.lineTo(k * 8, 32); u.moveTo(0, k * 8); u.lineTo(32, k * 8); } u.stroke();
+        u.fillStyle = G.road; const a = 5.4, b = 26.6; u.fillRect(a, a, b - a, b - a); if (n) u.fillRect(a, -.3, b - a, a + .3); if (s) u.fillRect(a, b, b - a, 32.3 - b); if (w) u.fillRect(-.3, a, a + .3, b - a); if (ea) u.fillRect(b, a, 32.3 - b, b - a);
+        u.fillStyle = G.roadLine;
+        if (c === 2 && w && ea) { const jA = rd(x - 1, y) && rd(x - 1, y - 1) + rd(x - 1, y + 1) + rd(x - 2, y) >= 2, jB = rd(x + 1, y - 1) + rd(x + 1, y + 1) + rd(x + 2, y) >= 2; for (let k = 2; k < 30; k += 8) if (!(jA && k < 12) && !(jB && k > 18)) u.fillRect(k, 15.2, 4.4, 1.6); if (jA) for (let yy = 7.6; yy < 24; yy += 3.6) u.fillRect(1.5, yy, 7, 2); if (jB) for (let yy = 7.6; yy < 24; yy += 3.6) u.fillRect(23.5, yy, 7, 2); }
+        else if (c === 2 && n && s) { const jA = rd(x - 1, y - 1) + rd(x + 1, y - 1) + rd(x, y - 2) >= 2, jB = rd(x - 1, y + 1) + rd(x + 1, y + 1) + rd(x, y + 2) >= 2; for (let k = 2; k < 30; k += 8) if (!(jA && k < 12) && !(jB && k > 18)) u.fillRect(15.2, k, 1.6, 4.4); if (jA) for (let xx = 7.6; xx < 24; xx += 3.6) u.fillRect(xx, 1.5, 2, 7); if (jB) for (let xx = 7.6; xx < 24; xx += 3.6) u.fillRect(xx, 23.5, 2, 7); }
+      }); }
+  }
+  // ---------- camera ----------
+  let drag = null, pinch = 0; const pts = new Map();
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) cam.z = Math.max(.4, Math.min(4, cam.z * d / pinch)); pinch = d; return; }
+    if (drag) { cam.x -= (e.clientX - drag.x) / cam.z; cam.y -= (e.clientY - drag.y) / cam.z; drag = { x: e.clientX, y: e.clientY }; } });
+  const up = e => { pts.delete(e.pointerId); drag = null; pinch = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); cam.z = Math.max(.4, Math.min(4, cam.z * (e.deltaY < 0 ? 1.12 : .89))); }, { passive: false });
+
+  // ---------- the frame ----------
+  const V = { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, now: 0, z: 1, cost: 100, land: (tx, ty) => landOK(tx, ty), water: (tx, ty) => isWater(tx, ty), road: (tx, ty) => isRoad(tx, ty),
+    ent: (tx, ty) => tx >= 0 && ty >= 0 && tx < MAP && ty < MAP ? E.get(occ[ty * MAP + tx]) || null : null, buyable: () => false };
+  const list = [], recs = S.ents.filter(e => e.type !== 'path').map(e => { const d = B[e.type]; return { e, d, X: (e.x - e.y) * 32, Y: (e.x + e.y) * 16, dep: e.x + e.y + (d.w + d.h) / 2, flat: !!d.flat }; });
+  const LANDOK = wantArt && typeof LAND !== 'undefined' && LAND && LAND.drawGround;
+  let frames = 0, fpsT = performance.now(), fps = 0, worst = 0, last = performance.now(), sprCount = 0;
+  const fast = qn('fast', 1);
+  function frame(nowMs) {
+    const dt = Math.min(.1, (nowMs - last) / 1000) * fast; last = nowMs;
+    const t0 = performance.now();
+    for (const l of LIFE) if (l.update) l.update(dt);
+    const z = cam.z; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = P.leaf.deep; g.fillRect(0, 0, cw, ch);
+    g.setTransform(dpr * z, 0, 0, dpr * z, Math.round(dpr * (cw / 2 - cam.x * z)), Math.round(dpr * (ch / 2 - cam.y * z))); g.lineJoin = g.lineCap = 'round';
+    V.x0 = cam.x - cw / 2 / z; V.y0 = cam.y - ch / 2 / z; V.x1 = cam.x + cw / 2 / z; V.y1 = cam.y + ch / 2 / z; V.t = nowMs / 1000; V.now = Date.now(); V.z = z;
+    let drewGround = false;
+    if (LANDOK) { try { g.save(); LAND.drawGround(g, V); g.restore(); drewGround = true; } catch (err) { g.restore(); if (!frame.warned) { frame.warned = 1; console.log('LAND.drawGround failed: ' + err.message); } } }
+    if (!drewGround) { if (!ground) buildGround(); g.drawImage(ground, -GX, -GY); }
+    list.length = 0;
+    for (const r of recs) { if (r.X + r.d.w * 32 + 110 < V.x0 || r.X - r.d.h * 32 - 70 > V.x1 || r.Y + (r.d.w + r.d.h) * 16 + 70 < V.y0 || r.Y - 190 > V.y1) continue; r.dd = r.flat ? r.dep - 50 : r.dep; list.push(r); }
+    if (LANDOK && LAND.sprites) { try { LAND.sprites(V, list); } catch (err) { if (!frame.w2) { frame.w2 = 1; console.log('LAND.sprites failed: ' + err.message); } } }
+    const own = list.length; for (const l of LIFE) if (l.sprites) l.sprites(V, list); sprCount = list.length - own;
+    list.sort((a, b) => (a.e ? a.dd : a.d) - (b.e ? b.dd : b.d));
+    for (const it of list) {
+      if (it.e) { const sp = sprOf(it.e); K.draw(g, sp, it.X, it.Y); const a = ART[it.e.type]; if (a && a.dyn) { g.save(); g.translate(it.X, it.Y); try { a.dyn(g, it.e, V.t, V.now); } catch (err) {} g.restore(); } }
+      else it.draw(g);
+    }
+    g.globalAlpha = 1;
+    const ms = performance.now() - t0; worst = Math.max(worst, ms); frames++;
+    if (nowMs - fpsT > 500) { fps = Math.round(frames * 1000 / (nowMs - fpsT)); frames = 0; fpsT = nowMs; const d = LIFE.debug ? LIFE.debug() : null;
+      if (Q.get('hud') !== '0' && d) hud.innerHTML = fps + ' fps, worst frame ' + worst.toFixed(1) + ' ms, ' + sprCount + ' life sprites in view\npeople ' + d.people + '/' + d.want + '  vehicles ' + d.vehicles + '/' + d.wantV + ' (' + d.kinds.join(', ') + ')  boats ' + d.boats + '  ducks ' + d.ducks + '  bees ' + d.bees + '  butterflies ' + d.butterflies
+        + '\n' + Object.entries(d.acts).map(a => a[0] + ' ' + a[1]).join(', ') + (d.bad ? '\n<b>BAD: ' + d.bad + '</b>' : '') + (window.__life ? '\nsim ' + window.__life.seconds + ' s: ' + (window.__life.ok ? 'all checks passed' : '<b>FAILED ' + JSON.stringify(window.__life.worst) + '</b>') : '');
+      else if (Q.get('hud') === '0') hud.style.display = 'none';
+      worst = 0; }
+    requestAnimationFrame(frame);
+  }
+  // ---------- ?sim=N: run N simulated seconds first and check every step ----------
+  function simulate(secs) {
+    const keys = ['inBuilding', 'inGarden', 'inWater', 'offLand', 'onCarriageway', 'vehOffRoad', 'vehOnPavement', 'vehHitPerson', 'vehOverlap', 'boatOffWater', 'duckOffWater'];
+    const worst = {}, seenActs = {}, seenKinds = {}, samples = []; let crossed = 0, stops = 0, maxPeople = 0, maxVeh = 0, stuck = 0, jam = null; const held = {}; const still = new Map();
+    V.x0 = -4000; V.y0 = -200; V.x1 = 4000; V.y1 = 3000; const out = [];
+    const t0 = performance.now(), dt = 1 / 30, n = Math.round(secs / dt);
+    const churn = Q.has('churn'), rnd = K.rng(qn('seed', 7)), added = []; let churns = 0;
+    const unput = e => { S.ents.splice(S.ents.indexOf(e), 1); reindex(); };
+    for (let i = 0; i < n; i++) {
+      if (churn && i % 90 === 45) { churns++;       // change the town: pull up a road tile, lay some, build on a spot (often where somebody stands), pull one down
+        const roadsNow = S.ents.filter(e => e.type === 'path'), k = rnd();
+        if (k < .3 && roadsNow.length > 20) unput(roadsNow[rnd() * roadsNow.length | 0]);
+        else if (k < .5) { const x = 9 + (rnd() * 28 | 0), y = 9 + (rnd() * 30 | 0); if (rnd() < .5) road(x, y, x + 3, y); else road(x, y, x, y + 3); }
+        else if (k < .85) { const ws = LIFE.debug().walkers, w = ws.length ? ws[rnd() * ws.length | 0] : null, t = ['cottage', 'flowers', 'bench', 'field', 'tree', 'coop'][rnd() * 6 | 0], e = w ? put(t, Math.floor(w.x), Math.floor(w.y)) : null; if (e) added.push(e); }
+        else if (added.length) unput(added.splice(rnd() * added.length | 0, 1)[0]);
+      }
+      for (const l of LIFE) if (l.update) l.update(dt);
+      if (i % 30 === 0) { out.length = 0; for (const l of LIFE) if (l.sprites) l.sprites(V, out); }       // (the view matters to spawning: birds, fish, petals)
+      const d = LIFE.debug();
+      for (const k of keys) if (d[k]) { worst[k] = Math.max(worst[k] | 0, d[k]); if (samples.length < 40) samples.push({ t: +(i * dt).toFixed(1), k, who: d.walkers.filter(w => w.bad).concat(d.cars.filter(c => c.bad)).slice(0, 2), boats: k[0] === 'b' ? d.boatAt : undefined }); }
+      for (const a in d.acts) seenActs[a] = (seenActs[a] | 0) + d.acts[a]; for (const k of d.kinds) seenKinds[k] = 1;
+      crossed += d.crossing; maxPeople = Math.max(maxPeople, d.people); maxVeh = Math.max(maxVeh, d.vehicles);
+      for (const c of d.cars) { if (c.stop > 0) stops++; if (c.sp === 0 && c.why) held[c.why.split(' ')[0]] = (held[c.why.split(' ')[0]] | 0) + 1; const key = c.kind + c.x + ',' + c.y; if (c.sp === 0 && c.stop === 0) { const s = (still.get(c.kind) || { key: '', n: 0 }); if (s.key === key) s.n++; else { s.key = key; s.n = 0; } still.set(c.kind, s); stuck = Math.max(stuck, s.n); if (s.n === 600 && !jam) jam = { t: +(i * dt).toFixed(1), cars: d.cars, near: d.walkers.filter(w => Math.abs(w.x - c.x) + Math.abs(w.y - c.y) < 2) }; } }
+    }
+    const d = LIFE.debug(); delete worst.vehOverlap_; const hard = keys.filter(k => k !== 'vehOverlap' && worst[k]);
+    window.__life = { seconds: secs, ok: hard.length === 0, worst, samples, acts: Object.keys(seenActs).map(a => a + ':' + seenActs[a]).join(' '), kinds: Object.keys(seenKinds).join(','), crossingSteps: crossed, vanStopSteps: stops, longestStandstill: +(stuck * dt).toFixed(1),
+      maxPeople, maxVeh, churns, heldSteps: held, jam, end: { people: d.people, want: d.want, vehicles: d.vehicles, wantV: d.wantV, boats: d.boats, ducks: d.ducks, bees: d.bees, butterflies: d.butterflies, roads: d.roads, reaches: d.reaches, benches: d.benches, sitting: d.sitting }, ms: Math.round(performance.now() - t0) };
+    document.title = (window.__life.ok ? 'SIM OK ' : 'SIM FAILED ') + secs + 's';
+  }
+  // ---------- ?sheet=1: every model, enlarged ----------
+  function sheet() {
+    const Sh = LIFE.sheet, zz = qn('z', 3); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = G.grass; g.fillRect(0, 0, cw, ch); g.imageSmoothingEnabled = true;
+    let x = 8, y = 8, rowH = 0; const cell = (s, w, h, lift) => { const W = w * zz, H = h * zz; if (x + W > cw - 4) { x = 8; y += rowH + 4; rowH = 0; } g.fillStyle = (Math.round(x / 7) + Math.round(y / 7)) & 1 ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.04)'; g.fillRect(x, y, W, H);
+      g.save(); g.translate(x + W / 2, y + H - lift * zz); g.scale(zz, zz); g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h); g.restore(); x += W + 3; rowH = Math.max(rowH, H); };
+    const part = Q.get('sheet');
+    if (part === '1' || part === 'people') { for (const L of Sh.LOOKS) for (let d = 0; d < 4; d++) cell(Sh.personSprite(L, d, 0, d * 2), 20, 30, 5); }
+    if (part === '1' || part === 'poses') { const L = Sh.LOOKS; for (const [li, pose, nf] of [[0, 0, 8], [6, 0, 8], [1, 4, 8], [7, 2, 4], [9, 3, 4], [5, 6, 4], [8, 7, 2], [1, 8, 3], [1, 5, 1], [3, 1, 2], [4, 0, 8]]) for (const d of [0, 1, 2, 3]) for (let f = 0; f < nf; f += (nf > 4 ? 2 : 1)) cell(Sh.personSprite(L[li], d, pose, f), 26, 30, 5); }
+    if (part === '1' || part === 'cars') { for (let k = 0; k < 5; k++) for (let h = 0; h < 4; h++) { if (k === 1) for (let c = 0; c < Sh.CARS.length; c++) cell(Sh.vehSprite(1, c, h, 0), 50, 40, 12); else if (k === 2) { cell(Sh.vehSprite(2, 0, h, 0), 36, 36, 9); cell(Sh.vehSprite(2, 1, h, 1), 36, 36, 9); } else cell(Sh.vehSprite(k, 0, h, h % 3), 56, 46, 13); } }
+    if (part === '1' || part === 'river') { for (let h = 0; h < 4; h++) cell(Sh.boatSprite(0, h, h), 56, 40, 12); for (let h = 0; h < 4; h++) cell(Sh.boatSprite(1, h, 0), 64, 64, 14); for (let k = 0; k < 3; k++) for (let h = 0; h < 4; h++) for (let f = 0; f < 2; f++) cell(Sh.duckSprite(k, h, f), 18, 16, 4); }
+    hud.style.display = 'none';
+  }
+  if (Q.has('sheet')) { sheet(); return; }
+  if (Q.has('sim')) simulate(qn('sim', 60));
+  if (Q.has('poke')) { V.x0 = cam.x - cw / 2; V.x1 = cam.x + cw / 2; V.y0 = cam.y - ch / 2; V.y1 = cam.y + ch / 2; const o = []; for (const l of LIFE) { if (l.update) l.update(.016); if (l.sprites) l.sprites(V, o); } LIFE.poke(); }
+  window.__cam = cam; window.__look = look;
+  if (Q.has('follow')) { const what = Q.get('follow'); setInterval(() => { const d = LIFE.debug(), w = d.walkers.find(w => w.act === what) || d.cars.find(c => c.kind === what) || (what === 'boat' && d.boatAt && d.boatAt[0]); if (w) look(w.x, w.y); }, 100); }
+  requestAnimationFrame(frame);
+}
+</script>
+</body></html>
