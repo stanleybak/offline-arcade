@@ -51,14 +51,14 @@
 
   // ---------- saving ----------
   const KEY = 'needlewend.save.v1', BAK = KEY + '.bak', BAD = KEY + '.bad';
-  function defSave() { return { v: 1, done: 0, snd: true, vib: true, daily: { last: 0, count: 0, streak: 0, best: 0 }, seal: '', prog: null, owed: 0 }; }
+  function defSave() { return { v: 1, done: 0, snd: true, vib: true, daily: { last: 0, count: 0 }, seal: '', prog: null, owed: 0 }; }
   function cInt(v, a, b, d) { v = Math.floor(+v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }
   // Copies what is usable out of a stored save, field by field, so a partly broken save keeps what it can.
   function sanitize(o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const s = defSave();
     s.done = cInt(o.done, 0, 999999, 0);
     if (typeof o.snd === 'boolean') s.snd = o.snd; if (typeof o.vib === 'boolean') s.vib = o.vib;
-    if (o.daily && typeof o.daily === 'object') { s.daily.last = cInt(o.daily.last, 0, 99991231, 0); s.daily.count = cInt(o.daily.count, 0, 99999, 0); s.daily.streak = cInt(o.daily.streak, 0, 99999, 0); s.daily.best = cInt(o.daily.best, 0, 99999, s.daily.streak); }
+    if (o.daily && typeof o.daily === 'object') { s.daily.last = cInt(o.daily.last, 0, 99991231, 0); s.daily.count = cInt(o.daily.count, 0, 99999, 0); }
     if (typeof o.seal === 'string') s.seal = o.seal.slice(0, s.done).replace(/[^0-3]/g, '0');     // one digit per quilt: 1 no hints, 2 no unpicking
     s.owed = cInt(o.owed, 0, s.done, 0); if (s.owed % 10) s.owed = 0;                             // a ten-quilt ceremony earned but not yet seen
     const p = o.prog;                                                                              // the line being sewn; checked against the quilt when it is picked up again
@@ -637,9 +637,9 @@
     if (G.mode === 'level') {
       if (G.n > S.done) { S.done = G.n; if (G.n % 10 === 0) { G.fete = G.n; S.owed = G.n; } }
       const bits = (G.earn[1] ? 1 : 0) | (G.earn[2] ? 2 : 0), a = S.seal.padEnd(S.done, '0').split(''); a[G.n - 1] = String(+a[G.n - 1] | bits); S.seal = a.join('');
-    } else if (S.daily.last !== G.ymd) { S.daily.streak = S.daily.last === dayBefore(G.ymd) ? S.daily.streak + 1 : 1; S.daily.best = Math.max(S.daily.best, S.daily.streak); S.daily.last = G.ymd; S.daily.count++; }
+    } else if (S.daily.last !== G.ymd) { S.daily.last = G.ymd; S.daily.count++; }
     S.prog = null; clearTimeout(progTimer); progTimer = 0; save();
-    $('ptxt').textContent = G.mode === 'daily' ? (S.daily.streak > 1 ? S.daily.streak + ' days running' : 'Daily quilt sewn') : PRAISE[(L.seed >>> 5) % PRAISE.length];
+    $('ptxt').textContent = G.mode === 'daily' ? 'Daily quilt sewn' : PRAISE[(L.seed >>> 5) % PRAISE.length];
     $('nexttxt').textContent = G.mode === 'daily' ? 'Front page' : 'Next quilt';
     if (window.matchMedia && matchMedia('(max-height:700px) and (orientation:portrait)').matches) $('sub').textContent = $('ptxt').textContent;   // a short screen has no room for the line of praise in the bar
     for (let i = 0; i < 3; i++) $('seal' + i).classList.remove('on');
@@ -823,8 +823,8 @@
     if (G && G.mode !== 'demo') storeProg();
     homeOn = true; fitOver = null; $('game').classList.add('hide'); $('levels').classList.remove('show'); for (const o of document.querySelectorAll('.ov.show')) o.classList.remove('show'); $('home').classList.add('show'); syncBlocked(); clearTip(); introKind = '';
     $('playtxt').textContent = S.done === 0 ? 'Start sewing' : 'Sew quilt ' + (S.done + 1);
-    const td = today(), run = S.daily.last === td || S.daily.last === dayBefore(td) ? S.daily.streak : 0;
-    $('dailysub').textContent = dateText(td) + (S.daily.last === td ? ' \u00b7 sewn' : '') + (run > 1 ? ' \u00b7 ' + run + ' days running' : '');
+    const td = today();
+    $('dailysub').textContent = dateText(td) + (S.daily.last === td ? ' \u00b7 sewn' : '');
     $('listsub').textContent = S.done + ' sewn';
     $('note').textContent = saveNote === 'damaged' ? 'The saved progress could not be read, so this is a fresh start.' : saveNote === 'restored' ? 'The saved progress was damaged; an earlier copy was restored.' : '';
     setSnd(); nextDemo();

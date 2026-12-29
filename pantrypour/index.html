@@ -159,6 +159,7 @@ svg{display:block}
     <button class="btn pri" id="play">Play</button>
     <button class="btn mint" id="daily">Daily jar</button>
     <div class="row"><button class="btn" id="blevels">Levels</button><button class="btn" id="bset">Settings</button></div>
+    <button class="btn" id="bsaves" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved games</button>
     <a id="back" href="../">← Offline Arcade</a><div id="off"></div>
   </div></div></div>
 
@@ -180,6 +181,8 @@ svg{display:block}
   <p id="wmoves"></p><p id="wnote"></p><div id="wgain"></div>
   <div id="wb"><button class="btn pri" id="wnext">Next level</button>
   <div class="row"><button class="btn" id="wagain">Replay</button><button class="btn" id="wmenu">Menu</button></div></div></div></div>
+<script>window.ARCADE_SAVES={game:'pantrypour',prefixes:['pantrypour.v1'],accent:'#b5472f',label:function(g){try{var o=JSON.parse(g('pantrypour.v1')||'null');return o?('Level '+(o.level||1)):''}catch(e){return ''}}}</script>
+<script src="../shared/saves.js"></script>
 <script>
 'use strict';
 //<core>
@@ -305,7 +308,7 @@ function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.l
 function hash2(a,b){return mix32(a*7919+13,b*104729+7)/4294967296}
 
 // ---------- saving ----------
-function defSave(){return{v:1,level:1,stars:[],hints:3,xjars:1,set:{snd:true,mus:true,vib:true,sym:false},daily:{last:0,streak:0,best:0,stars:0},prog:{}}}
+function defSave(){return{v:1,level:1,stars:[],hints:3,xjars:1,set:{snd:true,mus:true,vib:true,sym:false},daily:{last:0,stars:0},prog:{}}}
 function cInt(v,a,b,d){v=Math.floor(+v);return isFinite(v)?Math.max(a,Math.min(b,v)):d}
 // Copies what is usable out of a stored save, field by field, so an older or partly broken save keeps what it can.
 function sanitize(o){if(!o||typeof o!=='object'||Array.isArray(o))return null;const s=defSave();
@@ -313,7 +316,7 @@ function sanitize(o){if(!o||typeof o!=='object'||Array.isArray(o))return null;co
   if(Array.isArray(o.stars))s.stars=o.stars.slice(0,s.level).map(v=>cInt(v,0,3,0));
   s.hints=cInt(o.hints,0,5,3);s.xjars=cInt(o.xjars,0,3,1);
   if(o.set&&typeof o.set==='object')for(const k in s.set)if(typeof o.set[k]==='boolean')s.set[k]=o.set[k];
-  if(o.daily&&typeof o.daily==='object'){s.daily.last=cInt(o.daily.last,0,99991231,0);s.daily.streak=cInt(o.daily.streak,0,99999,0);s.daily.best=cInt(o.daily.best,0,99999,0);s.daily.stars=cInt(o.daily.stars,0,3,0)}
+  if(o.daily&&typeof o.daily==='object'){s.daily.last=cInt(o.daily.last,0,99991231,0);s.daily.stars=cInt(o.daily.stars,0,3,0)}
   if(o.prog&&typeof o.prog==='object')for(const m of['level','replay','daily'])if(o.prog[m]&&typeof o.prog[m]==='object')s.prog[m]=o.prog[m];   // checked against the level when resumed
   return s}
 let saveNote='';
@@ -330,7 +333,6 @@ const totalStars=()=>S.stars.reduce((a,b)=>a+(b||0),0);
 function ymdOf(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
 const today=()=>ymdOf(new Date());
 function dayBefore(ymd){const d=new Date(Math.floor(ymd/10000),Math.floor(ymd/100)%100-1,ymd%100);d.setDate(d.getDate()-1);return ymdOf(d)}
-const streakNow=()=>(S.daily.last===today()||S.daily.last===dayBefore(today()))?S.daily.streak:0;
 
 // ---------- sound (all synthesised) ----------
 let AC=null,sfxG=null,musG=null,noiseBuf=null;
@@ -542,7 +544,7 @@ function syncLids(fan){for(let i=0;i<V.length;i++){const v=V[i];if(v.busy)contin
     if(c&&!v.lid){v.lid=true;v.lidT=fan?0:1;v.labelT=fan?-.35:1;if(fan){const done=V.filter(q=>q.lid).length;sfx.pop(done-1);buzz(25);sparkle(v.hx,v.hy-K.geom(G.jars[i].cap).H,G.jars[i].L[0])}}
     else if(!c&&v.lid){v.lid=false;v.lidT=0;v.labelT=0}}}
 function commitWin(){const st=starsFor(G.lv,G.moves),res={stars:st,gain:[],first:false};
-  if(G.mode==='daily'){const d=S.daily;if(d.last!==G.ymd){d.streak=d.last===dayBefore(G.ymd)?d.streak+1:1;d.last=G.ymd;d.best=Math.max(d.best,d.streak);d.stars=st;res.first=true;if(S.hints<5){S.hints++;res.gain.push('+1 hint')}}else d.stars=Math.max(d.stars,st)}
+  if(G.mode==='daily'){const d=S.daily;if(d.last!==G.ymd){d.last=G.ymd;d.stars=st;res.first=true;if(S.hints<5){S.hints++;res.gain.push('+1 hint')}}else d.stars=Math.max(d.stars,st)}
   else if(G.n>=1&&G.n<=S.level){const n=G.n;for(let i=0;i<n;i++)if(S.stars[i]==null)S.stars[i]=0;S.stars[n-1]=Math.max(S.stars[n-1]||0,st);
     if(n===S.level){S.level=n+1;res.first=true;if(S.hints<5){S.hints++;res.gain.push('+1 hint')}if(n%5===0&&S.xjars<3){S.xjars++;res.gain.push('+1 extra jar')}}}
   G.res=res;delete S.prog[G.mode];save();backup()}
@@ -552,7 +554,7 @@ function celebrate(){G.celebrated=true;sel=-1;G.hint=null;V.forEach((v,i)=>{v.ho
 function showWin(){const r=G.res,daily=G.mode==='daily';
   $('wtitle').textContent=daily?'Daily jar done!':['Level '+G.n+' complete!','Shelf sorted!','Sweet work!','All jarred up!'][r.stars===3?(G.n%3)+1:0];
   $('wmoves').innerHTML='<b>'+G.moves+'</b> moves';
-  $('wnote').textContent=r.stars===3?(daily?'Streak: '+S.daily.streak+(S.daily.streak===1?' day':' days'):'Three stars. Could not be much neater.'):(r.stars===2?'Three stars at ':'Two stars at '+G.lv.star2+', three at ')+G.lv.star3+' moves or fewer'+(daily?' · streak '+S.daily.streak:'');
+  $('wnote').textContent=r.stars===3?(daily?'Daily jar sorted.':'Three stars. Could not be much neater.'):(r.stars===2?'Three stars at ':'Two stars at '+G.lv.star2+', three at ')+G.lv.star3+' moves or fewer';
   $('wgain').innerHTML=r.gain.map(t=>'<span>'+t+'</span>').join('');
   $('wnext').textContent=daily?'Play level '+S.level:(G.n+1<S.level?'Next: level '+(G.n+1):'Next level');
   const st=$('stars').children;for(let i=0;i<3;i++)st[i].classList.remove('on');
@@ -746,8 +748,8 @@ $('brestart').onclick=()=>{ac();restart()};$('bmenu').onclick=()=>{ac();showHome
 $('sundo').onclick=()=>undo();$('sjar').onclick=()=>extraJar();$('srestart').onclick=()=>restart();
 function showHome(){if(G&&!G.won)saveProg();inGame=false;sel=-1;for(const id of['win','levels','settings'])$(id).classList.remove('show');
   const pr=S.prog.level&&S.prog.level.id===S.level;$('play').innerHTML=(pr?'Continue':'Play')+' <span class="pill">Level '+S.level+'</span>';
-  const done=S.daily.last===today(),st=streakNow();$('daily').innerHTML='Daily jar <span class="pill">'+(done?'done · '+'★'.repeat(S.daily.stars||1):'new today')+'</span>';
-  $('hstats').innerHTML=(totalStars()||st?'<span><b>★ '+totalStars()+'</b> stars</span>':'<span>Sort the jam. Tidy the shelves.</span>')+(st?'<span><b>'+st+'</b>-day streak</span>':'')+(saveNote?'<span>'+(saveNote==='restored'?'Save restored from backup':'Old save was unreadable; kept aside')+'</span>':'');
+  const done=S.daily.last===today();$('daily').innerHTML='Daily jar <span class="pill">'+(done?'done · '+'★'.repeat(S.daily.stars||1):'new today')+'</span>';
+  $('hstats').innerHTML=(totalStars()?'<span><b>★ '+totalStars()+'</b> stars</span>':'<span>Sort the jam. Tidy the shelves.</span>')+(saveNote?'<span>'+(saveNote==='restored'?'Save restored from backup':'Old save was unreadable; kept aside')+'</span>':'');
   $('home').classList.add('show');drawLogo()}
 function play(mode,id,fresh){ac();$('home').classList.remove('show');$('levels').classList.remove('show');setVh();startLevel(mode,id,fresh);lastT=performance.now()}
 $('play').onclick=()=>play('level',S.level);

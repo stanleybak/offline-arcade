@@ -117,6 +117,7 @@ h1{margin:0;font-size:clamp(44px,13vw,72px);line-height:.95;font-weight:900;lett
   <div id="menu">
     <button class="cta" id="play">Play</button>
     <button class="sec" id="newg" style="display:none">New game</button>
+    <button class="sec" id="saves" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved games</button>
     <button class="cta" id="update" style="display:none">Update available: tap to update</button>
     <button class="sec" id="install" style="display:none">⤓ Install app</button>
     <button class="sec" onclick="location.href='../'">← Offline Arcade</button>
@@ -125,6 +126,8 @@ h1{margin:0;font-size:clamp(44px,13vw,72px);line-height:.95;font-weight:900;lett
     <div id="off"></div>
   </div>
 </div>
+<script>window.ARCADE_SAVES={game:'crumblejar',prefixes:['crumblejar.v1'],carry:['crumblejar.v1.mute'],accent:'#c2562f',label:function(g){try{var o=JSON.parse(g('crumblejar.v1')||'null');return o?('Score '+(o.score||0)):''}catch(e){return ''}}}</script>
+<script src="../shared/saves.js"></script>
 <script>
 'use strict';
 // ---------- constants ----------

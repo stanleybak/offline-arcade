@@ -31,6 +31,7 @@
   <h1>Bushelby</h1>
   <p>Pick it, carry it, sell it. A garden first, then a little grocery of your own.</p>
   <button class="btn pri" id="play" disabled>Loading</button>
+  <button class="btn" id="bsaves" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved games</button>
   <a id="back" href="../">&larr; Offline Arcade</a>
 </div></div>
 
@@ -43,6 +44,8 @@
   <a id="back2" href="../">&larr; Save and leave for the Offline Arcade</a>
 </div></div>
 
+<script>window.ARCADE_SAVES={game:'bushelby',prefixes:['bushelby.save.v1'],accent:'#2f9a66',label:function(g){try{var o=JSON.parse(g('bushelby.save.v1')||'null');return o?((o.coins||0)+' coins \u00b7 '+(o.place==='shop'?'grocery':'garden')):''}catch(e){return ''}}}</script>
+<script src="../shared/saves.js"></script>
 <script src="js/data.js"></script>
 <script src="js/game.js"></script>
 </body>

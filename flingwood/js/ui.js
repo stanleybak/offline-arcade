@@ -367,6 +367,7 @@
     var pw = el('div', 'fwu-play-wrap');
     playBtn = btn('fwu-play beckon', icon('play') + '<span>Play</span>', 'Play', function () { UI.show('map'); }); pw.appendChild(playBtn);
     col.appendChild(pw);
+    if (window.ArcadeSaves) col.appendChild(btn('plain fwu-saves', '<span>Saved games</span>', 'Saved games', function () { window.ArcadeSaves.open(); }));
     scrTitle.appendChild(col);
     var tr = el('div', 'fwu-corner tr');
     tr.appendChild(btn('plain round', icon('gear'), 'Settings', function () { UI.openSettings(); }));

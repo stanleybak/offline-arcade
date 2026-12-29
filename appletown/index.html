@@ -118,9 +118,12 @@ h1 span{color:#ff8a70}
   <div id="menu">
     <button class="cta" id="play">Play</button>
     <button class="sec" id="newg" style="display:none">New town</button>
+    <button class="sec" id="saves" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved towns</button>
     <a class="sec" href="../">← Offline Arcade</a>
   </div>
 </div>
+<script>window.ARCADE_SAVES={game:'appletown',prefixes:['appletown.save.v1'],accent:'#3f8f4d',label:function(g){try{var o=JSON.parse(g('appletown.save.v1')||'null');return o?('Level '+(o.lvl||1)+' \u00b7 '+(o.coins||0)+' coins'):''}catch(e){return ''}}}</script>
+<script src="../shared/saves.js"></script>
 <script src="js/data.js"></script>
 <script src="js/isokit.js"></script>
 <script src="js/icons_render.js"></script>
