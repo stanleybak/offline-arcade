@@ -50,7 +50,6 @@
         <button id="b-set" class="round" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M5.500 18.500l2.100-2.100M16.400 7.600l2.100-2.100"/></svg></button>
         <button id="b-full" class="round" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
       </div>
-      <a id="back" href="../">← Offline Arcade</a>
       <div id="loadnote"></div>
     </div>
   </section>
@@ -105,6 +104,8 @@
 </div>
 <script>window.ARCADE_SAVES={game:'nibbleton',keys:['nibbleton.v1','nibbleton.muted'],carry:['nibbleton.muted'],accent:'#2f8f86',label:function(g){try{var o=JSON.parse(g('nibbleton.v1')||'null'),n=0,l=0;((o&&o.stars)||[]).forEach(function(s){if(s>0){n+=s;l++}});return l?l+(l===1?' town':' towns')+' \u00b7 '+n+(n===1?' star':' stars'):''}catch(e){return ''}}}</script>
 <script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){var m=window.__n?__n.state().mode:'title';if(m==='map'){document.getElementById('b-map-back').click();return true}if(m!=='title'){document.getElementById('b-quit').click();return true}return false}}</script>
+<script src="../shared/home.js"></script>
 <script type="module" src="js/main.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {

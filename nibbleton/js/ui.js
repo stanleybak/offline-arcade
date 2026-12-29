@@ -194,10 +194,10 @@ export function initUI(app) {
     const n = game.holes.length;
     [0, 1, 2].forEach(k => { const f = g.type === 'rivals' && !game.solo ? (n - 3 + k) / Math.max(1, n - 1) : th[k] / th[2]; $('gs' + k).style.left = (f * 96) + '%'; $('gs' + k).classList.remove('on'); });
     el.tags.innerHTML = ''; tagEls = [];
-    if (!game.solo) for (const h of game.holes) {
+    for (const h of game.holes) {                                   // a tag under each Nibble: its size level, and for a rival its name
       const d = document.createElement('div'); d.className = 'tag' + (h.cpu ? '' : ' me');
-      d.innerHTML = `<i style="background:${hex(h.color)}"></i>${h.name}${h.cpu ? '<em>CPU</em>' : ''}`;
-      el.tags.appendChild(d); tagEls.push({ h, d });
+      d.innerHTML = `<b style="background:${hex(h.color)}">1</b>${h.cpu ? h.name + '<em>CPU</em>' : ''}`;
+      el.tags.appendChild(d); tagEls.push({ h, d, b: d.firstChild, lv: -1 });
     }
     el.ranks.innerHTML = ''; rankT = 0; tierOn = -1; el.combo.classList.remove('show'); el.banner.className = '';
     $('pause-goal').textContent = goalText(lv, game.cat, game.solo);
@@ -221,11 +221,13 @@ export function initUI(app) {
     else if (last.combo) { last.combo = ''; el.combo.classList.remove('show'); }
     // Name tags over the Nibbles.
     const p = ui._p || (ui._p = {});
-    for (const { h, d } of tagEls) {
+    for (const t of tagEls) {
+      const h = t.h, d = t.d;
       if (!h.alive) { d.style.display = 'none'; continue; }
-      world.screenOf(h.x, .2 + h.r * .25, h.z - h.r * 1.3, p);
+      if (t.lv !== h.lvl) { t.lv = h.lvl; t.b.textContent = h.lvl + 1; }
+      world.screenOf(h.x, .05, h.z + h.r * 1.2, p);
       if (!p.on || p.x < -60 || p.y < -30 || p.x > world.w + 60 || p.y > world.h + 30) { d.style.display = 'none'; continue; }
-      d.style.display = ''; d.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+      d.style.display = ''; d.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y + 4).toFixed(1)}px) translate(-50%,0)`;
     }
     rankT -= dt;
     if (!game.solo && rankT <= 0) {

@@ -177,7 +177,7 @@
 /* ------------------------------------------------------------------ HUD ------------------------------------------- */
 #fwu-hud { position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s linear .2s; }
 #fwu-hud.is-on { opacity: 1; visibility: visible; transition: opacity .2s; }
-.fwu-hud-l { position: absolute; left: calc(10px + var(--sl)); top: calc(8px + var(--st)); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 60%; }
+.fwu-hud-l { position: absolute; left: calc(62px + var(--sl)); top: calc(8px + var(--st)); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 60%; }
 .fwu-hud-l .fw-btn { pointer-events: auto; }
 .fwu-hud-r { position: absolute; right: calc(10px + var(--sr)); top: calc(12px + var(--st)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .fwu-score { height: 44px; padding: 0 16px 0 10px; font-size: 22px; gap: 11px; }
@@ -215,7 +215,7 @@
 .fwu-hint b { font: 800 15px/1.2 var(--disp); display: block; }
 .fwu-hint.plain { padding-left: 16px; }
 /* narrow (an upright phone): the heroes' queue always takes the second row, so it can never meet the score pill */
-#fw-ui.q-w560 .fwu-hud-l { max-width: 124px; }
+#fw-ui.q-w560 .fwu-hud-l { max-width: 150px; }
 #fw-ui.q-w560 .fwu-hud-c { top: calc(124px + var(--st)); }
 #fw-ui.q-w399 .fwu-queue { height: 44px; }
 #fw-ui.q-w399 .fwu-queue canvas { width: 26px; height: 26px; }

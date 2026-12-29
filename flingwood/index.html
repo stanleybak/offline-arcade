@@ -23,6 +23,8 @@ body{position:fixed;left:0;top:0;width:100%;height:var(--vh,100dvh)}
 <canvas id="c"></canvas>
 <script>window.ARCADE_SAVES={game:'flingwood',keys:['flingwood.v1','flingwood.ui.v1'],carry:['flingwood.ui.v1'],accent:'#3f7d4a',label:function(g){try{var o=JSON.parse(g('flingwood.v1')||'null'),n=0,l=0,k;for(k in o||{}){if(o[k]&&o[k].stars>0){n+=o[k].stars;l++}}return l?l+(l===1?' level':' levels')+' \u00b7 '+n+(n===1?' star':' stars'):''}catch(e){return ''}}}</script>
 <script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){var u=window.FW&&FW.ui;return !!(u&&u.back&&u.back())}}</script>
+<script src="../shared/home.js"></script>
 <script src="vendor/planck.min.js"></script>
 <script src="js/style.js"></script>
 <script src="js/data.js"></script>

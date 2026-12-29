@@ -1,6 +1,8 @@
 // Nibbleton: the simulation. The town generator, the Nibbles, the fall of swallowed things, the rivals and the goals.
 // Nothing here draws or touches the DOM, so the same code runs the game, the tests and the count of a round.
 import { DISTRICTS, RIVALS, PLAYER_COLOR, MAX_LEVEL, FIT, radiusOf, needOf, pointsOf } from './levels.js';
+// How the rivals are held back: a smaller burrow at every size level, a slower climb, and a late start.
+const RIVAL_SIZE = .97, RIVAL_GROW = .8, RIVAL_WAIT = 2;
 
 export const CELL = 2;
 export const GR = { GRASS: 0, ROAD: 1, PAVE: 2, PLAZA: 3, WATER: 4, SAND: 5, DOCK: 6, FAIR: 7, PATH: 8, LOT: 9, SOIL: 10 };
@@ -342,13 +344,13 @@ export class Game {
   }
   addHole(name, color, x, z, cpu, pers) {
     const h = { id: this.holes.length, name, color, cpu, pers: pers || { speed: 1, bold: 1 }, x, z, vx: 0, vz: 0, ix: 0, iz: 0,
-      lvl: 0, pts: 0, r: radiusOf(0), rT: radiusOf(0), score: 0, eatenN: 0, eaten: {}, order: [], alive: true, dead: 0, safe: 0, gone: 0,
-      combo: 0, comboT: 0, pop: 0, squash: 0, wobCool: 0, ai: { t: this.R() * .3, tx: x, tz: z, obj: null, wander: 0, chase: 0, prey: null } };
+      k: cpu ? RIVAL_SIZE : 1, lvl: 0, pts: 0, r: radiusOf(0) * (cpu ? RIVAL_SIZE : 1), rT: radiusOf(0) * (cpu ? RIVAL_SIZE : 1), score: 0, eatenN: 0, eaten: {}, order: [], alive: true, dead: 0, safe: 0, gone: 0,
+      combo: 0, comboT: 0, pop: 0, squash: 0, wobCool: 0, ai: { t: this.R() * .3, tx: x, tz: z, obj: null, wander: 0, chase: 0, prey: null, wait: cpu ? RIVAL_WAIT + this.holes.length * .5 : 0 } };
     this.holes.push(h); return h;
   }
   emit(t, d) { d = d || {}; d.t = t; this.ev.push(d); }
   speedOf(h) { return (4 + 1.3 * h.r) * h.pers.speed; }
-  targetRadius(h) { return h.lvl >= MAX_LEVEL ? radiusOf(h.lvl) : radiusOf(h.lvl) + (radiusOf(h.lvl + 1) - radiusOf(h.lvl)) * .4 * Math.min(1, h.pts / needOf(h.lvl)); }
+  targetRadius(h) { return h.k * (h.lvl >= MAX_LEVEL ? radiusOf(h.lvl) : radiusOf(h.lvl) + (radiusOf(h.lvl + 1) - radiusOf(h.lvl)) * .4 * Math.min(1, h.pts / needOf(h.lvl))); }
 
   // One step. input: { x, z } the player's wanted direction, length up to 1.
   step(dt, input) {
@@ -460,7 +462,7 @@ export class Game {
     this.feed(h, o.pts);
   }
   feed(h, pts) {
-    h.pts += pts;
+    h.pts += h.cpu ? pts * RIVAL_GROW : pts;                       // the rivals grow more slowly than the player from the same meal
     let grew = false;
     while (h.lvl < MAX_LEVEL && h.pts >= needOf(h.lvl)) { h.pts -= needOf(h.lvl); h.lvl++; grew = true; }
     if (grew) { h.pop = 1; this.emit('grow', { hole: h }); }
@@ -491,7 +493,7 @@ export class Game {
     this.emit('eaten', { who: b, by: a, gain: pts });
   }
   respawn(h) {
-    h.lvl = Math.max(0, h.lvl - 2); h.pts = 0; h.rT = h.r = radiusOf(h.lvl); h.alive = true; h.safe = 2.5; h.gone = 0; h.pop = 1;
+    h.lvl = Math.max(0, h.lvl - 2); h.pts = 0; h.rT = h.r = radiusOf(h.lvl) * h.k; h.alive = true; h.safe = 2.5; h.gone = 0; h.pop = 1;
     const cands = this.town.rivalSpawns.concat([this.town.spawn]); let best = cands[0], bs = -1;
     for (const c of cands) {
       let near = 1e9;
@@ -506,6 +508,7 @@ export class Game {
   // It sees what a player sees: things it can fit, and the other Nibbles' sizes.
   think(h, dt, prefer) {
     const ai = h.ai, sloppy = h.cpu || h.sloppy;
+    if (ai.wait > 0) { ai.wait -= dt; h.ix = h.iz = 0; return; }   // the rivals give the player a head start
     ai.t -= dt;
     if (ai.obj && ai.obj.st !== 0) { ai.obj = null; ai.t = 0; }
     if (ai.t <= 0) {

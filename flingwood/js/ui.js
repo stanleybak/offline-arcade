@@ -372,10 +372,6 @@
     var tr = el('div', 'fwu-corner tr');
     tr.appendChild(btn('plain round', icon('gear'), 'Settings', function () { UI.openSettings(); }));
     scrTitle.appendChild(tr);
-    var bl = el('div', 'fwu-corner bl');
-    var a = el('a', 'fw-btn plain fwu-arcade', icon('arcade') + '<span><span class="lg">Offline </span>Arcade</span>'); a.href = '../';
-    a.addEventListener('click', function () { snd('tap'); });
-    bl.appendChild(a); scrTitle.appendChild(bl);
     root.appendChild(scrTitle);
   }
 
@@ -462,9 +458,6 @@
       pagesEl.appendChild(pg);
     });
     scrMap.appendChild(pagesEl);
-    var tl = el('div', 'fwu-corner tl');
-    tl.appendChild(btn('plain round', icon('back'), 'Back to the title', function () { UI.show('title'); }));
-    scrMap.appendChild(tl);
     var tr = el('div', 'fwu-corner tr');
     totalEl = el('div', 'fw-pill', starSvg('got') + '<span class="n">0/72</span>'); tr.appendChild(totalEl);
     scrMap.appendChild(tr);
@@ -957,6 +950,8 @@
   /* The level map covers the whole play canvas once it has faded in: the engine need not draw behind it. */
   var shownT = 0;
   UI.covered = function () { return built && screen === 'map' && now() - shownT > .6; };
+  // The arcade's home button: one screen back (game to map, map to title); false on the title, where it leaves the game.
+  UI.back = function () { if (screen === 'game') { toMap(); return true; } if (screen === 'map') { UI.show('title'); return true; } return false; };
   UI.show = function (name) {
     if (!built) return;
     if (name !== 'game') UI.closeOverlay();

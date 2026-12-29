@@ -65,7 +65,7 @@ button:active{background:rgba(255,255,255,.22);transform:scale(.96)}
 h1{margin:0;font-size:clamp(44px,13vw,72px);line-height:.95;font-weight:900;letter-spacing:-.02em;
   background:linear-gradient(180deg,#fff1c9 10%,#f6c56b 50%,#ef8fb0 95%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 4px 0 rgba(0,0,0,.35)) drop-shadow(0 0 22px rgba(246,197,107,.35))}
-#homeb{position:relative}#dot{display:none;position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#f6c56b;box-shadow:0 0 8px #f6c56b}
+#homeb{position:relative;visibility:hidden;pointer-events:none}#dot{display:none;position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#f6c56b;box-shadow:0 0 8px #f6c56b}
 #update{font-size:16px}
 #tag{margin:10px 0 4px;opacity:.8;font-size:15px}
 #row{display:flex;gap:4px;justify-content:center;align-items:flex-end;margin:14px 0 6px;height:60px}
@@ -120,14 +120,15 @@ h1{margin:0;font-size:clamp(44px,13vw,72px);line-height:.95;font-weight:900;lett
     <button class="sec" id="saves" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved games</button>
     <button class="cta" id="update" style="display:none">Update available: tap to update</button>
     <button class="sec" id="install" style="display:none">⤓ Install app</button>
-    <button class="sec" onclick="location.href='../'">← Offline Arcade</button>
-    <div id="ihelp"></div>
+        <div id="ihelp"></div>
     <div id="hbest"></div>
     <div id="off"></div>
   </div>
 </div>
 <script>window.ARCADE_SAVES={game:'crumblejar',prefixes:['crumblejar.v1'],carry:['crumblejar.v1.mute'],accent:'#c2562f',label:function(g){try{var o=JSON.parse(g('crumblejar.v1')||'null');return o?('Score '+(o.score||0)):''}catch(e){return ''}}}</script>
 <script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){if(typeof paused!=='undefined'&&!paused){showHome();return true}return false}}</script>
+<script src="../shared/home.js"></script>
 <script>
 'use strict';
 // ---------- constants ----------
