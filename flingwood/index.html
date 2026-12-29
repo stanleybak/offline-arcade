@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#4FAEE8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<title>Flingwood</title>
+<style>
+/* Only what the engine needs: the page frame and the play canvas. Every screen and the HUD are styled in css/ui.css. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#4FAEE8;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+body{position:fixed;left:0;top:0;width:100%;height:var(--vh,100dvh)}
+#c{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+</style>
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="vendor/planck.min.js"></script>
+<script src="js/style.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art_chars.js"></script>
+<script src="js/art_world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/levels_a.js"></script>
+<script src="js/levels_b.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('../sw.js').catch(function () {});
+  /* A first visit straight to this page loads its files before the arcade's worker is in charge, so they would not
+     be saved for offline play. Once the worker has the page, ask for each file again: the worker saves what it
+     fetches (and answers from its saved copy from then on, so later visits cost nothing). */
+  var FILES = ['./', 'css/ui.css', 'vendor/planck.min.js', 'js/style.js', 'js/data.js', 'js/art_chars.js', 'js/art_world.js',
+               'js/fx.js', 'js/levels_a.js', 'js/levels_b.js', 'js/engine.js', 'js/ui.js'];
+  var kept = false;
+  var keep = function () {
+    if (kept || !navigator.serviceWorker.controller) return;
+    kept = true;
+    FILES.forEach(function (f) { try { fetch(f).catch(function () {}); } catch (e) { /* no fetch */ } });
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', keep);
+  navigator.serviceWorker.ready.then(keep).catch(function () {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<!--
+  Flingwood: the cast, drawn live by js/art_chars.js (FW.chars).   http://127.0.0.1:8769/flingwood/dev/chars.html
+
+  With no parameters this is the gallery: every hero in every state and every Tinker in every state and at several
+  hp values, animated, on a mid-green and on a dark background, at body radii of 22, 40 and 120 screen pixels, plus
+  the interface portraits (each in the outlined box the interface gives it). Labels are drawn after the sprites, on a
+  backing pill, so no sprite can cover one. The bar at the bottom shows the time one frame of drawing takes.
+
+  Query parameters (combine with &):
+    kind=frog         show ONE character large (any hero, acorn, tinker, helmet, big, boss); the rest apply to it
+    state=aim         its state. Heroes: idle aim fly ability hit spent cheer. Tinkers: idle scared hurt laugh gone.
+                      Without it the single character steps through all its states, 2.5 s each.
+    r=120             its body radius in screen px (default: fits the window)
+    pull=0.8          sling pull 0..1 for 'aim' (default: swings between 0 and 1)
+    hp=0.3            Tinker hp 1..0 (default 1; in the gallery the hp rows show 1, 0.7, 0.45, 0.2)
+    look=1,0          the look vector (default: circles slowly)
+    v=14,-3           velocity in m/s, art axes (default: a flight to the right for 'fly' and 'ability')
+    rot=45            body rotation in degrees;  spin=90  degrees per second (the light must stay at the top left)
+    bg=green|dark|meadow|pine|marsh|snow   background of the single view (a world name paints its sky and sets the
+                      rim light)
+    theme=marsh       rim-light world for everything, gallery included
+    t=1.5             freeze time at this many seconds;  speed=0.25  slow motion
+    raw=1             pass r straight to FW.chars (r = the radius asked for, lines 3 px). Default: draw at the
+                      character's natural game size (FW.data radius x 64) and scale the context, as the game does
+    cache=0           turn the sprite cache off (compare the frame time)
+    circle=1          overlay the collision circle
+    sil=1             silhouette test: everything filled with ink
+    only=heroes|tinkers|large|portraits    show only that part of the gallery
+    sheet=1           with kind: that character in every state side by side (Tinkers: every state, then every hp).
+                      The radius is r (default 90), made smaller if needed so that EVERY cell fits in the window above
+                      the timing bar; Tinkers are laid out five to a row (states, then hp)
+    y=1200            scroll the gallery to this offset once it has loaded
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flingwood cast</title>
+<style>
+  html, body { margin: 0; background: #2E2230; color: #FFF4DC; font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h2 { margin: 0; padding: 10px 12px 6px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+  h2 small { font-weight: 400; opacity: .7; }
+  canvas { display: block; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 5px 10px; background: rgba(31, 22, 38, .88); font: 12px ui-monospace, Menlo, Consolas, monospace;
+         color: #FFEB9C; z-index: 5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.single { overflow: hidden; }
+  #pad { height: 34px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="pad"></div>
+<div id="bar">loading</div>
+<script src="../js/style.js"></script>
+<script src="../js/data.js" onerror="void 0"></script>
+<script src="../js/art_chars.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FW = window.FW, S = FW.style, CH = FW.chars, P = S.pal, TAU = Math.PI * 2;
+  var q = {};
+  location.search.slice(1).split('&').forEach(function (kv) { if (!kv) return; var i = kv.indexOf('='); q[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? '1' : decodeURIComponent(kv.slice(i + 1)); });
+  function num(k, d) { var v = parseFloat(q[k]); return isFinite(v) ? v : d; }
+  function vec(k) { if (!q[k]) return null; var a = q[k].split(',').map(parseFloat); return (isFinite(a[0]) && isFinite(a[1])) ? { x: a[0], y: a[1] } : null; }
+
+  var HEROES = ['hedgehog', 'squirrel', 'mole', 'badger', 'frog', 'firefly'];
+  var TINKERS = ['tinker', 'helmet', 'big', 'boss'];
+  var HSTATES = ['idle', 'aim', 'fly', 'ability', 'hit', 'spent', 'cheer'];
+  var TSTATES = ['idle', 'scared', 'hurt', 'laugh', 'gone'];
+  var HPS = [1, 0.7, 0.45, 0.2];
+  var GREEN = S.world.meadow.layers[3], DARK = S.world.marsh.layers[4];
+  var raw = q.raw === '1', circle = q.circle === '1', sil = q.sil === '1';
+  if (q.cache === '0') CH.cache = false;
+  if (q.theme && S.world[q.theme]) CH.theme = q.theme;
+  var freeze = q.t !== undefined ? num('t', 0) : null, speed = num('speed', 1);
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var isTinker = function (k) { return TINKERS.indexOf(k) >= 0; };
+  var count = 0;
+
+  var silCv = document.createElement('canvas'), silG = silCv.getContext('2d');
+
+  /* Draw one character with its centre at (x, y) and a body radius of R screen px. o: {state, hp, pull, look, v, rot, seed, theme} */
+  function put(g, kind, x, y, R, t, o) {
+    o = o || {};
+    var nat = CH.natural(kind), r = raw ? R : nat, k = raw ? 1 : R / nat;
+    var st = o.state || 'idle';
+    var look = o.look || vec('look') || { x: Math.cos(t * 0.8), y: Math.sin(t * 0.8) * 0.5 };
+    var v = o.v || vec('v') || ((st === 'fly' || st === 'ability') ? { x: 15, y: -3 + 5 * Math.sin(t * 1.3) } : { x: 0, y: 0 });
+    var pull = o.pull !== undefined ? o.pull : q.pull !== undefined ? num('pull', 0) : 0.5 - 0.5 * Math.cos(t * 1.4);
+    var rot = (o.rot !== undefined ? o.rot : num('rot', 0) + num('spin', 0) * t) * Math.PI / 180;
+    var s = { r: r, t: t, state: st, look: look, vx: v.x, vy: v.y, pull: pull, hp: o.hp === undefined ? 1 : o.hp, seed: o.seed, theme: o.theme, shadow: o.shadow === undefined ? 1 : o.shadow };
+    var tg = g;
+    if (sil) {
+      var need = Math.ceil(R * 4.8 * dpr);
+      if (silCv.width < need || silCv.height < need) silCv.width = silCv.height = need;   // (a new canvas is 300 x 150)
+      silG.setTransform(1, 0, 0, 1, 0, 0); silG.globalCompositeOperation = 'source-over'; silG.clearRect(0, 0, silCv.width, silCv.height);
+      silG.setTransform(dpr, 0, 0, dpr, need / 2, need / 2);
+      tg = silG; s.shadow = 0;
+    } else { g.save(); g.translate(x, y); }
+    tg.save(); tg.scale(k, k); tg.rotate(rot);
+    if (isTinker(kind)) CH.drawTinker(tg, kind, s); else CH.draw(tg, kind, s);
+    tg.restore();
+    if (sil) {
+      silG.setTransform(1, 0, 0, 1, 0, 0); silG.globalCompositeOperation = 'source-in'; silG.fillStyle = P.ink; silG.fillRect(0, 0, silCv.width, silCv.height);
+      var nd = Math.ceil(R * 4.8 * dpr);
+      g.drawImage(silCv, 0, 0, nd, nd, x - nd / dpr / 2, y - nd / dpr / 2, nd / dpr, nd / dpr);
+    } else {
+      if (circle) { g.setLineDash([4, 4]); g.lineWidth = 1; g.strokeStyle = '#FFFFFF'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke(); g.setLineDash([]); }
+      g.restore();
+    }
+    count++;
+  }
+  function label(g, str, x, y, dark, size) {
+    g.font = '600 ' + (size || 11) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    var tw = g.measureText(str).width + 10, th = (size || 11) + 5;
+    g.fillStyle = dark ? 'rgba(31,22,38,.72)' : 'rgba(255,252,242,.72)';
+    g.beginPath(); if (g.roundRect) g.roundRect(x - tw / 2, y - th + 4, tw, th, th / 2); else g.rect(x - tw / 2, y - th + 4, tw, th); g.fill();
+    g.fillStyle = dark ? 'rgba(255,244,220,.95)' : 'rgba(46,34,48,.95)'; g.fillText(str, x, y);
+  }
+
+  var now = function () { var t = performance.now() / 1000 * speed; return freeze !== null ? freeze : t; };
+  var times = [], lastFrame = performance.now(), fps = 60;
+  var bar = document.getElementById('bar');
+  function report(ms) {
+    times.push(ms); if (times.length > 60) times.shift();
+    var avg = times.reduce(function (a, b) { return a + b; }, 0) / times.length, mx = Math.max.apply(null, times);
+    var n = performance.now(); fps = fps * 0.95 + 0.05 * (1000 / Math.max(1, n - lastFrame)); lastFrame = n;
+    var st = CH.stats ? CH.stats() : { sprites: 0, pixels: 0 };
+    window.__frame = { avg: avg, max: mx, chars: count, sprites: st.sprites };
+    bar.textContent = 'draw ' + avg.toFixed(2) + ' ms avg, ' + mx.toFixed(1) + ' max  |  ' + count + ' characters, ' + (count ? (avg * 1000 / count).toFixed(0) : 0) + ' us each  |  ' +
+      Math.round(fps) + ' fps  |  sprites ' + st.sprites + ' (' + (st.pixels / 1e6).toFixed(1) + ' MP)' + (CH.cache ? '' : '  |  cache OFF') + (raw ? '  |  raw r' : '') + (freeze !== null ? '  |  t = ' + freeze : '');
+  }
+
+  /* ------------------------------------------------------------ single character ------------------------------ */
+  if (q.kind && q.sheet !== '1') {
+    document.body.className = 'single';
+    var cv = document.createElement('canvas'); document.getElementById('root').appendChild(cv);
+    var g = cv.getContext('2d'), kind = q.kind, tk = isTinker(kind), states = tk ? TSTATES : HSTATES;
+    var bg = q.bg || 'green', world = S.world[bg];
+    var frame = function () {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+      var t = now(), t0 = performance.now(); count = 0;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var R = num('r', Math.min(w, h - 40) * 0.3), cy = h * 0.5 + R * 0.1, gy = cy + R * 1.02;
+      if (world) {
+        g.fillStyle = S.skyGrad(g, bg, 0, gy); g.fillRect(0, 0, w, h);
+        g.fillStyle = world.layers[3]; g.fillRect(0, gy - R * 0.5, w, R * 0.5);
+        g.fillStyle = world.ground.top; g.fillRect(0, gy, w, h - gy); g.fillStyle = world.ground.topShade; g.fillRect(0, gy + 9, w, h);
+      } else { g.fillStyle = bg === 'dark' ? DARK : GREEN; g.fillRect(0, 0, w, h); }
+      var st = q.state || states[Math.floor(t / 2.5) % states.length];
+      put(g, kind, w / 2, cy, R, t, { state: st, hp: num('hp', 1), theme: world ? bg : undefined });
+      label(g, kind + ' : ' + st + (tk ? '  hp ' + num('hp', 1) : ''), w / 2, 18, world ? bg === 'marsh' : bg === 'dark', 13);
+      report(performance.now() - t0);
+      requestAnimationFrame(frame);
+    };
+    frame();
+    return;
+  }
+
+  /* ------------------------------------------------------------ gallery --------------------------------------- */
+  var sections = [];
+  function section(title, note, bg, cellW, cellH, cells, per, fixedCols) {
+    var h2 = document.createElement('h2'); h2.innerHTML = title + ' <small>' + note + '</small>';
+    var cv = document.createElement('canvas');
+    document.getElementById('root').appendChild(h2); document.getElementById('root').appendChild(cv);
+    sections.push({ cv: cv, g: cv.getContext('2d'), bg: bg, cw: cellW, ch: cellH, cells: cells, dark: bg === DARK || bg === S.world.marsh.sky[0][1], per: per || 0, fixed: fixedCols || 0 });
+  }
+  function heroCells(R, withAcorn) {
+    var out = [];
+    HEROES.forEach(function (k, hi) {
+      HSTATES.forEach(function (st) { out.push({ kind: k, R: R, o: { state: st, seed: hi }, label: (R < 30 ? k.slice(0, 3) + ' ' : k + ' ') + st }); });
+      if (withAcorn) out.push(k === 'squirrel' ? { kind: 'acorn', R: R * 0.5, o: { state: 'fly', v: { x: 9, y: 2 }, rotSpin: 200 }, label: 'acorn' }
+        : { kind: k, R: R, o: { state: 'idle', seed: hi + 20, rotSpin: 40 }, label: k + ' rolling' });
+    });
+    return out;
+  }
+  function tinkerStateCells(R) {
+    var out = [];
+    TINKERS.forEach(function (k, i) { TSTATES.forEach(function (st) { out.push({ kind: k, R: R, o: { state: st, seed: i, hp: st === 'hurt' ? 0.6 : st === 'gone' ? 0 : 1 }, label: (R < 30 ? '' : k + ' ') + st }); }); });
+    return out;
+  }
+  function tinkerHpCells(R) {
+    var out = [];
+    TINKERS.forEach(function (k, i) { HPS.forEach(function (hp) { out.push({ kind: k, R: R, o: { state: 'idle', hp: hp, seed: i + 5 }, label: (R < 30 ? '' : k + ' ') + 'hp ' + hp }); }); });
+    return out;
+  }
+  function largeCells(kinds, tk) {
+    return kinds.map(function (k, i) { return { kind: k, R: 120, cycle: tk ? TSTATES : HSTATES, hpCycle: tk, o: { seed: i }, label: k }; });
+  }
+  var only = q.only;
+  if (q.kind) {
+    only = 'none';
+    var sk = q.kind, sR = num('r', 90), stk = isTinker(sk), cellsS = [];
+    // the largest radius, up to the one asked for, at which every cell fits in the window above the timing bar
+    var nS = stk ? TSTATES.length + HPS.length : HSTATES.length, availW = document.documentElement.clientWidth, availH = window.innerHeight - 34 - 36, bestR = 0, bestCols = 1;
+    for (var cs = 1; cs <= nS; cs++) {
+      if (stk && cs !== 5 && cs !== nS && cs !== 3) continue;
+      var fitR = Math.min(availW / cs / 3.7, availH / Math.ceil(nS / cs) / 3.9);
+      if (fitR > bestR + 0.01) { bestR = fitR; bestCols = cs; }
+    }
+    sR = Math.max(12, Math.min(sR, Math.floor(bestR)));
+    (stk ? TSTATES : HSTATES).forEach(function (st) { cellsS.push({ kind: sk, R: sR, o: { state: st, hp: st === 'gone' ? 0 : num('hp', st === 'hurt' ? 0.6 : 1), seed: 1 }, label: sk + ' ' + st }); });
+    if (stk) HPS.forEach(function (hp) { cellsS.push({ kind: sk, R: sR, o: { state: 'idle', hp: hp, seed: 1 }, label: sk + ' hp ' + hp }); });
+    section(sk, 'every state at ' + sR + ' px', q.bg === 'dark' ? DARK : GREEN, sR * 3.7, sR * 3.9, cellsS, 0, bestCols);
+  }
+  if (!only || only === 'heroes') {
+    section('Heroes, 40 px', 'every state, on mid-green; the last cell of each row rolls, to show the light staying put', GREEN, 150, 146, heroCells(40, true));
+    section('Heroes, 40 px', 'on dark', DARK, 150, 146, heroCells(40, true));
+    section('Heroes, 22 px', 'on mid-green', GREEN, 92, 92, heroCells(22, false));
+    section('Heroes, 22 px', 'on dark', DARK, 92, 92, heroCells(22, false));
+  }
+  if (!only || only === 'large') {
+    section('Heroes, 120 px', 'stepping through the states; mid-green', GREEN, 440, 430, largeCells(HEROES, false));
+    section('Heroes, 120 px', 'dark', DARK, 440, 430, largeCells(HEROES, false));
+    section('Tinkers, 120 px', 'stepping through the states, hp falling; mid-green', GREEN, 400, 460, largeCells(TINKERS, true));
+    section('Tinkers, 120 px', 'dark', DARK, 400, 460, largeCells(TINKERS, true));
+  }
+  if (!only || only === 'tinkers') {
+    section('Tinkers, 40 px', 'every state, on mid-green', GREEN, 140, 160, tinkerStateCells(40), 5);
+    section('Tinkers, 40 px', 'idle at hp 1, 0.7, 0.45, 0.2, on mid-green', GREEN, 140, 160, tinkerHpCells(40), 4);
+    section('Tinkers, 40 px', 'every state, on dark', DARK, 140, 160, tinkerStateCells(40), 5);
+    section('Tinkers, 40 px', 'hp, on dark', DARK, 140, 160, tinkerHpCells(40), 4);
+    section('Tinkers, 22 px', 'states then hp, on mid-green', GREEN, 82, 96, tinkerStateCells(22).concat(tinkerHpCells(22)));
+    section('Tinkers, 22 px', 'on dark', DARK, 82, 96, tinkerStateCells(22).concat(tinkerHpCells(22)));
+  }
+  if (!only || only === 'portraits') {
+    var pc = [];
+    [44, 64, 96].forEach(function (sz) { HEROES.concat(['acorn']).concat(TINKERS).forEach(function (k) { pc.push({ portrait: k, size: sz, label: sz === 44 ? '' : k }); }); });
+    section('Portraits', 'FW.chars.portrait at 44, 64 and 96 px, in the box the interface gives it', P.cream, 104, 118, pc);
+  }
+
+  function layout(sc, w) {
+    var cols = Math.max(1, Math.floor(w / sc.cw));
+    if (sc.per && cols > sc.per) cols = Math.floor(cols / sc.per) * sc.per;
+    if (sc.fixed) cols = sc.fixed;
+    var rows = Math.ceil(sc.cells.length / cols), h = rows * sc.ch;
+    if (sc.cv.width !== Math.round(w * dpr) || sc.cv.height !== Math.round(h * dpr)) {
+      sc.cv.width = Math.round(w * dpr); sc.cv.height = Math.round(h * dpr); sc.cv.style.width = w + 'px'; sc.cv.style.height = h + 'px';
+    }
+    sc.cols = cols; sc.w = w; sc.h = h; sc.cellW = w / cols;
+  }
+  function drawSection(sc, t) {
+    var g = sc.g;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = sc.bg; g.fillRect(0, 0, sc.w, sc.h);
+    var labels = [];
+    sc.cells.forEach(function (c, i) {
+      var cx = (i % sc.cols + 0.5) * sc.cellW, top = Math.floor(i / sc.cols) * sc.ch;
+      if (c.portrait) {
+        var bx = cx - c.size / 2, by = top + (sc.ch - 18 - c.size) / 2;
+        g.fillStyle = P.creamShade; g.fillRect(bx, by, c.size, c.size);
+        g.save(); g.translate(cx, by + c.size / 2); CH.portrait(g, c.portrait, c.size); g.restore(); count++;
+        g.strokeStyle = 'rgba(46,34,48,.35)'; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, c.size - 1, c.size - 1);   // the box the interface gives it
+        if (c.label) labels.push([c.label, cx, top + sc.ch - 6, false, 11]);
+        return;
+      }
+      var o = {}; for (var k in c.o) o[k] = c.o[k];
+      var lab = c.label;
+      if (c.cycle) {
+        var step = Math.floor(t / 2.5 + i * 0);
+        o.state = c.cycle[step % c.cycle.length];
+        if (c.hpCycle) { o.hp = HPS[Math.floor(step / c.cycle.length) % HPS.length]; if (o.state === 'gone') o.hp = 0; lab += ' : ' + o.state + ', hp ' + o.hp; } else lab += ' : ' + o.state;
+      }
+      if (o.rotSpin) o.rot = (t * o.rotSpin) % 360;
+      var cy = top + (sc.ch - 18) * 0.5 + c.R * 0.2;
+      var X = CH.extent ? CH.extent(c.kind) : [-1, -1, 1, 1];          // centre the whole picture, tail and keys included, in its cell
+      put(g, c.kind, cx - (X[0] + X[2]) / 2 * c.R, cy, c.R, t, o);
+      labels.push([lab, cx, top + sc.ch - 6, sc.dark, c.R < 30 ? 9 : 11]);
+    });
+    labels.forEach(function (l) { label(g, l[0], l[1], l[2], l[3], l[4]); });   // after every sprite, so none can cover a label
+  }
+  function frame() {
+    var w = document.documentElement.clientWidth, vh = window.innerHeight, t = now(), t0 = performance.now();
+    count = 0;
+    sections.forEach(function (sc) {
+      if (sc.w !== w) layout(sc, w);
+      var b = sc.cv.getBoundingClientRect();
+      if (b.bottom < -20 || b.top > vh + 20) return;
+      drawSection(sc, t);
+    });
+    report(performance.now() - t0);
+    requestAnimationFrame(frame);
+  }
+  if (q.y) setTimeout(function () { window.scrollTo(0, num('y', 0)); }, 60);
+  frame();
+})();
+</script>
+</body>
+</html>

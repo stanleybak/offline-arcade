@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flingwood style sheet</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #F6E7C6; }
+  body { margin: 0; color: var(--fw-ink); font: 16px/1.45 var(--fw-font-ui); -webkit-text-size-adjust: 100%;
+         background: radial-gradient(1200px 600px at 20% -10%, #FFF8E6 0%, rgba(255,248,230,0) 70%), #F6E7C6; }
+  h1, h2, h3, .disp { font-family: var(--fw-font-display); font-weight: 800; letter-spacing: .2px; }
+  #banner { display: block; width: 100%; height: 240px; border-bottom: 3px solid var(--fw-ink); }
+  main { max-width: 1180px; margin: 0 auto; padding: 8px 14px 60px; }
+  section { margin-top: 30px; }
+  h2 { font-size: 26px; margin: 0 0 2px; display: flex; align-items: center; gap: 10px; }
+  h2 .n { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--fw-honey); border: 3px solid var(--fw-ink);
+          box-shadow: 0 3px 0 var(--fw-ink); font-size: 18px; display: grid; place-items: center; }
+  .lead { margin: 4px 0 14px; color: var(--fw-ink-soft); max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .card { background: var(--fw-cream-hi); border: 3px solid var(--fw-ink); border-radius: 18px; padding: 12px;
+          box-shadow: 0 5px 0 var(--fw-cream-shade), 0 5px 0 3px var(--fw-ink); }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card canvas { display: block; width: 100%; max-width: 360px; margin: 0 auto; border-radius: 10px; }
+  .card p, .card li { font-size: 14px; margin: 6px 0 0; }
+  .card ol, .card ul { margin: 6px 0 0; padding-left: 20px; }
+  .card ol li::marker { font-family: var(--fw-font-display); font-weight: 800; color: var(--fw-honey-shade); }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #F3E4C2; border-radius: 5px; padding: 1px 4px; }
+  .do { color: #2E7D3A; font-weight: 700; } .dont { color: var(--fw-berry-shade); font-weight: 700; }
+
+  /* palette */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+  .sw { border: 3px solid var(--fw-ink); border-radius: 14px; overflow: hidden; background: var(--fw-cream-hi); box-shadow: 0 4px 0 var(--fw-ink); }
+  .sw .tri { display: grid; grid-template-columns: 1fr 1.5fr 1fr; height: 54px; }
+  .sw .tri.one { grid-template-columns: 1fr; }
+  .sw .cap { padding: 5px 8px 6px; border-top: 3px solid var(--fw-ink); }
+  .sw b { font-family: var(--fw-font-display); font-size: 15px; display: block; }
+  .sw small { font: 10.5px ui-monospace, Menlo, Consolas, monospace; color: var(--fw-ink-soft); display: block; white-space: nowrap; }
+  .sw i { font-style: normal; font-size: 11.5px; color: var(--fw-ink-soft); display: block; line-height: 1.25; margin-top: 2px; }
+  h4 { font: 800 15px var(--fw-font-display); margin: 18px 0 8px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--fw-ink-soft); }
+
+  /* worlds */
+  .chips { display: flex; gap: 4px; margin-top: 8px; }
+  .chip { flex: 1; min-width: 0; }
+  .chip span { display: block; height: 26px; border: 2px solid var(--fw-ink); border-radius: 7px; }
+  .chip small { display: block; font: 9px ui-monospace, Menlo, Consolas, monospace; text-align: center; margin-top: 2px; color: var(--fw-ink-soft); overflow: hidden; }
+  .chiprow { font: 700 11px var(--fw-font-ui); text-transform: uppercase; letter-spacing: 1px; color: var(--fw-ink-soft); margin-top: 8px; }
+
+  /* ---------- interface recipe (copy these rules into css/ui.css) ---------- */
+  .fw-btn { -webkit-appearance: none; appearance: none; cursor: pointer; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            min-width: var(--fw-touch); height: var(--fw-btn-h); padding: 0 22px; margin: 0 0 var(--fw-btn-depth);
+            font: 800 var(--fw-t-button)/1 var(--fw-font-display); letter-spacing: .3px; color: var(--fw-ink);
+            --c: var(--fw-honey); --cs: var(--fw-honey-shade); --ch: var(--fw-honey-hi);
+            background: linear-gradient(180deg, var(--ch) 0, var(--c) 46%, var(--c) 100%);
+            border: var(--fw-border) solid var(--fw-ink); border-radius: var(--fw-r-md);
+            box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(42,27,61,.12), 0 var(--fw-btn-depth) 0 var(--cs), 0 var(--fw-btn-depth) 0 var(--fw-border) var(--fw-ink), 0 10px 12px rgba(42,27,61,.22);
+            transition: transform .08s cubic-bezier(.3,1.6,.6,1), box-shadow .08s; -webkit-tap-highlight-color: transparent; user-select: none; }
+  .fw-btn:active, .fw-btn.is-down { transform: translateY(var(--fw-btn-depth));
+            box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(42,27,61,.12), 0 0 0 var(--cs), 0 0 0 var(--fw-border) var(--fw-ink), 0 2px 3px rgba(42,27,61,.2); }
+  .fw-btn.go     { --c: var(--fw-leaf);  --cs: var(--fw-leaf-shade);  --ch: var(--fw-leaf-hi); }
+  .fw-btn.plain  { --c: var(--fw-cream); --cs: var(--fw-cream-shade); --ch: var(--fw-cream-hi); }
+  .fw-btn.danger { --c: var(--fw-berry); --cs: var(--fw-berry-shade); --ch: var(--fw-berry-hi); color: var(--fw-cream-hi); text-shadow: 0 2px 0 var(--fw-berry-shade); }
+  .fw-btn.big    { height: 64px; padding: 0 34px; font-size: 26px; border-radius: var(--fw-r-lg); }
+  .fw-btn.round  { width: var(--fw-btn-h); padding: 0; border-radius: 50%; }
+  .fw-btn[disabled] { --c: #D9CDB8; --cs: #B5A68E; --ch: #E9E0CF; color: var(--fw-ink-soft); opacity: .8; cursor: default; }
+  .fw-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .fw-btn svg .f { fill: currentColor; }
+
+  .fw-panel { position: relative; background: var(--fw-cream); border: var(--fw-border) solid var(--fw-ink); border-radius: var(--fw-r-lg);
+              padding: 34px 18px 18px; text-align: center;
+              box-shadow: inset 0 0 0 4px var(--fw-cream-hi), inset 0 -8px 0 4px var(--fw-cream-shade), 0 6px 0 var(--fw-bark), 0 6px 0 3px var(--fw-ink), 0 18px 28px rgba(31,22,38,.35); }
+  .fw-ribbon { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); white-space: nowrap; padding: 7px 26px 8px;
+               font: 800 var(--fw-t-h2)/1 var(--fw-font-display); color: var(--fw-cream-hi); text-shadow: 0 2px 0 var(--fw-bark-shade);
+               background: linear-gradient(180deg, var(--fw-bark-hi), var(--fw-bark) 55%); border: 3px solid var(--fw-ink); border-radius: 12px;
+               box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 4px 0 var(--fw-bark-shade), 0 4px 0 3px var(--fw-ink); }
+  .fw-pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 8px; border-radius: 999px;
+             background: rgba(46,34,48,.78); border: 3px solid var(--fw-ink); color: var(--fw-cream-hi);
+             font: 800 20px/1 var(--fw-font-display); box-shadow: inset 0 2px 0 rgba(255,255,255,.14); font-variant-numeric: tabular-nums; }
+  .fw-level { width: 64px; height: 64px; border-radius: var(--fw-r-md); border: 3px solid var(--fw-ink); position: relative; display: inline-grid; place-items: center;
+              font: 800 26px/1 var(--fw-font-display); color: var(--fw-cream-hi); text-shadow: 0 2px 0 rgba(42,27,61,.45); padding-bottom: 12px;
+              --c: var(--fw-world-meadow-ui); background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 50%), var(--c);
+              box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 5px 0 color-mix(in srgb, var(--c) 62%, #2A1B3D), 0 5px 0 3px var(--fw-ink); margin-bottom: 5px; }
+  .fw-level canvas { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); width: 54px; height: 20px; }
+  .fw-level.locked { --c: #B9AD9A; color: rgba(255,252,242,.7); padding-bottom: 0; }
+  .fw-level.current { outline: 4px solid var(--fw-honey); outline-offset: 3px; }
+  .fw-toggle { display: inline-block; width: 64px; height: 36px; border-radius: 999px; border: 3px solid var(--fw-ink); background: var(--fw-leaf); position: relative; box-shadow: inset 0 3px 0 rgba(42,27,61,.2); vertical-align: middle; }
+  .fw-toggle::after { content: ""; position: absolute; top: 1px; right: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--fw-cream-hi); border: 3px solid var(--fw-ink); margin: -1px; box-shadow: 0 2px 0 var(--fw-cream-shade) inset; }
+  .fw-toggle.off { background: #B9AD9A; } .fw-toggle.off::after { right: auto; left: 1px; }
+
+  .uirow { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; margin: 12px 0 4px; }
+  .stage { border-radius: 12px; padding: 34px 14px 20px; background: var(--fw-world-marsh-sky); position: relative; overflow: hidden; }
+  .stage::before { content: ""; position: absolute; inset: 0; background: rgba(31,22,38,.6); }
+  .stage > * { position: relative; }
+  .type div { font-family: var(--fw-font-display); font-weight: 800; line-height: 1.15; margin-top: 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .type small { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--fw-ink-soft); font-weight: 400; }
+  .title-demo { font: 900 var(--fw-t-title)/1 var(--fw-font-display); color: var(--fw-honey); -webkit-text-stroke: 7px var(--fw-ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--fw-ink); letter-spacing: 3.5px; margin: 4px 0 6px 4px; }
+  footer { margin-top: 36px; font-size: 13px; color: var(--fw-ink-soft); text-align: center; }
+  @media (max-width: 480px) { main { padding: 6px 10px 50px; } #banner { height: 190px; } h2 { font-size: 22px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<canvas id="banner"></canvas>
+<main>
+
+<section>
+  <h2><span class="n">1</span>Palette</h2>
+  <p class="lead">Every colour family has a <b>shade</b>, a <b>base</b> and a <b>highlight</b>: <code>pal.brassShade</code>, <code>pal.brass</code>, <code>pal.brassHi</code>. Shadows drift towards cool violet and lights towards warm cream; nothing is darkened with black or lightened with pure white.</p>
+  <div id="pal"></div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Line</h2>
+  <p class="lead">One ink, <code>pal.ink</code>, round joins and caps. Weights are in art pixels (64 px = 1 m) and scale with the camera.</p>
+  <div class="grid">
+    <div class="card"><h3>Weights</h3><canvas id="line1" data-h="210"></canvas>
+      <p>The silhouette of anything that can be hit, thrown or tapped gets <b>3</b>. Lines inside a form get <b>2</b> in <code>inkFor(fill)</code>, a softer tinted ink. Hair lines are for grain and cracks.</p></div>
+    <div class="card"><h3>Where the line goes</h3><canvas id="line2" data-h="210"></canvas>
+      <p><span class="do">Do</span> outline the silhouette once, after all paint. <span class="dont">Don't</span> use black, outline a shadow or a highlight, or let two outlines run side by side.</p></div>
+    <div class="card"><h3>The line drops with distance</h3><canvas id="line3" data-h="210"></canvas>
+      <p>Play field: full ink line. Background layers, clouds, glows, shadows, dust and sparks: <b>no outline at all</b>. That is how the eye knows what can be hit.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Light</h2>
+  <p class="lead">The light is up and to the left, <code>light = {x: -0.6, y: -0.8}</code>, in every world. Shading is cel shading: flat tones with hard edges, built in the same order every time by <code>lit()</code>.</p>
+  <div class="grid">
+    <div class="card"><h3>The recipe, step by step</h3><canvas id="light1" data-h="250"></canvas>
+      <ol><li><b>Base</b>: a gentle gradient, lighter top left.</li><li><b>Core shadow</b>: hard crescent bottom right, multiplied in lilac.</li><li><b>Bounce</b>: thin lighter band at the far edge, inside the shadow.</li><li><b>Edge light</b>: thin bright crescent top left.</li><li><b>Gloss and ink line</b>, in that order.</li><li><b>Contact shadow</b> on the ground, drawn first.</li></ol></div>
+    <div class="card"><h3>Lit sphere</h3><canvas id="light2" data-h="250"></canvas>
+      <p><code>ball(g, x, y, r, colour, {shadow: true})</code>. The rim light (<code>rim()</code>) takes the world's rim colour and is only for heroes and Tinkers.</p></div>
+    <div class="card"><h3>Lit box</h3><canvas id="light3" data-h="250"></canvas>
+      <p><code>box(g, x, y, w, h, radius, colour)</code>. Top and left edges catch the light; bottom and right fall into shadow. The same crescents, so a box and a ball sit in the same light.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Shape language</h2>
+  <p class="lead">These two are recipe demonstrations, not the final characters. The heroes and the Tinkers must be told apart by silhouette alone.</p>
+  <div class="grid">
+    <div class="card"><h3>Hero: soft, round, warm</h3><canvas id="hero" data-h="270"></canvas>
+      <ul><li>Built from <code>blob()</code> and <code>smooth()</code>: no straight edge, no corner.</li><li>Bottom-heavy, like a filled bean bag. Small parts overlap the body.</li><li>Bead eyes: glossy ink with two white glints. Pale belly, blush, warm fur.</li><li>Bean-shaped gloss at 35 %; rim light in the world's colour.</li></ul></div>
+    <div class="card"><h3>Tinker: brass, riveted, angular</h3><canvas id="tinker" data-h="270"></canvas>
+      <ul><li>Built from <code>roundPoly()</code>: flat faces, chamfered corners, radius 3 to 6.</li><li>Exactly <b>one</b> round thing: the porthole eye, cyan glass in a copper ring.</li><li>Rivets in even rows. Seams, a grille, a wind-up key, iron feet.</li><li>Gloss is a hard slanted streak, not a bean. Cool accents on warm metal.</li></ul></div>
+    <div class="card"><h3>Silhouette test</h3><canvas id="sil" data-h="270"></canvas>
+      <p>Filled with ink, a hero reads as a pebble with ears and a Tinker as a lantern with a key. If a new character fails this test, change the shape, not the colours.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Materials</h2>
+  <p class="lead">Each material has a finish and three damage stages after sound, chosen by <code>dmgStage(dmg)</code>: scuffed from 0.2, cracked from 0.45, failing from 0.7. Damage only ever adds marks, so a block never looks better after a hit.</p>
+  <div class="grid">
+    <div class="card"><h3>Wood</h3><canvas id="mat-wood" data-h="250"></canvas>
+      <p>Matt, warm. Long wavy grain in hair line, one knot at most, corner radius 4, no gloss. Breaks <b>along</b> the grain: splits from the ends, then a split right through, then splinters and a missing bite.</p></div>
+    <div class="card"><h3>Stone</h3><canvas id="mat-stone" data-h="250"></canvas>
+      <p>Cool grey, corner radius 7, flecks and a faint gloss. Breaks in <b>forks</b>: chipped corners, then a branching crack with a pale lower lip, then a web and a lost chunk.</p></div>
+    <div class="card"><h3>Glass</h3><canvas id="mat-glass" data-h="250"></canvas>
+      <p>72 % opaque so the world shows through, two slanted sheen bars, strong gloss. Breaks in <b>stars</b>: white cracks radiate from a point, then join, then the pane frosts over.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Worlds</h2>
+  <p class="lead">Each world has sky stops, a sun, a haze colour and five layer colours from far to near. Each layer is one flat colour that fades towards the haze at its foot. Layers have no outlines and no detail finer than a tree.</p>
+  <div class="grid" id="worlds"></div>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Motion</h2>
+  <p class="lead">Nothing moves at constant speed and nothing stops dead. Area is kept: what gets taller gets thinner (<code>squash()</code>, <code>stretchAlong()</code>).</p>
+  <div class="grid">
+    <div class="card"><h3>A fling in six poses</h3><canvas id="motion1" data-h="220"></canvas>
+      <ol><li>Rest</li><li>Anticipation: squash back into the pouch</li><li>Stretch along the flight, up to 22 %</li><li>Round again at the top of the arc</li><li>Impact squash, up to 30 %, for 0.08 s</li><li>Overshoot and settle with <code>spring()</code></li></ol></div>
+    <div class="card"><h3>Live</h3><canvas id="motion2" data-h="220"></canvas>
+      <p>Idle is never still: breathing is a 3 % squash at about 0.5 Hz, blinks every 3 to 5 s. Tinkers move in ticks: stepped, with a tiny rattle, never smooth.</p></div>
+    <div class="card"><h3>Easing curves</h3><canvas id="motion3" data-h="220"></canvas>
+      <p>Things arriving use <code>ease.outBack</code> (overshoot). Things leaving use <code>ease.inBack</code> (anticipation). Stars and scores pop with <code>ease.outElastic</code>.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Interface</h2>
+  <p class="lead">Chunky, tactile, readable at arm's length. Every control is a cream, honey, leaf or berry slab with a 3 px ink border and a darker lip beneath it; pressing it sinks it onto the lip. The CSS on this page is the reference.</p>
+  <div class="grid">
+    <div class="card"><h3>Buttons</h3>
+      <div class="uirow"><button class="fw-btn big">Play</button><button class="fw-btn go">Next</button></div>
+      <div class="uirow"><button class="fw-btn plain">Levels</button><button class="fw-btn danger">Retry</button><button class="fw-btn" disabled>Locked</button></div>
+      <div class="uirow">
+        <button class="fw-btn round plain" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button class="fw-btn round plain" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path class="f" d="M19.5 3.5v5h-5z"/></svg></button>
+        <button class="fw-btn round" aria-label="Play"><svg viewBox="0 0 24 24"><path class="f" d="M8 5l11 7-11 7z"/></svg></button>
+        <button class="fw-btn round plain is-down" aria-label="Pressed">OK</button>
+        <span class="fw-toggle"></span><span class="fw-toggle off"></span>
+      </div>
+      <p>Height 52 (big 64), radius 16 (big 24), lip 5, smallest tap target 48. The last round button is shown pressed.</p></div>
+    <div class="card"><h3>Panel, ribbon and stars</h3>
+      <div class="stage"><div class="fw-panel"><div class="fw-ribbon">Level clear!</div>
+        <canvas id="stars" style="width:240px;height:84px;max-width:240px"></canvas>
+        <div class="disp" style="font-size:30px">12,400</div>
+        <div style="font-size:13px;color:var(--fw-ink-soft);margin-bottom:10px">Best 13,150</div>
+        <button class="fw-btn go">Next</button></div></div>
+      <p>Panels sit on a 60 % <code>pal.scrim</code>. Radius 24, a cream inner bevel, a bark lip. Earned stars are honey; missing stars are a sunk cream shape.</p></div>
+    <div class="card"><h3>Type, HUD and map</h3>
+      <div class="title-demo">Flingwood</div>
+      <div class="type">
+        <div style="font-size:30px">Heading <small>h1 30 / 800</small></div>
+        <div style="font-size:22px">Panel title <small>h2 22 / 800</small></div>
+        <div style="font-size:20px">Button <small>20 / 800</small></div>
+        <div style="font-size:16px;font-family:var(--fw-font-ui);font-weight:400">Body text for hints. <small>16 / 400</small></div>
+        <div style="font-size:13px;font-family:var(--fw-font-ui);font-weight:400">Small print and labels. <small>13 / 400</small></div>
+      </div>
+      <div class="uirow"><span class="fw-pill"><canvas id="pillstar" style="width:26px;height:26px"></canvas>12,400</span>
+        <span class="fw-level">3<canvas data-stars="3"></canvas></span><span class="fw-level current" style="--c:var(--fw-world-pine-ui)">4<canvas data-stars="1"></canvas></span><span class="fw-level" style="--c:var(--fw-world-marsh-ui)">5<canvas data-stars="0"></canvas></span><span class="fw-level locked"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>
+    </div>
+  </div>
+</section>
+
+<footer>Flingwood style sheet. Drawn live by <code>js/style.js</code>; the rules in words are in <code>dev/STYLE.md</code>.</footer>
+</main>
+
+<script src="../js/style.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = FW.style, P = S.pal, TAU = Math.PI * 2;
+  var DPR = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  var qz = /[?&]zoom=([\d.]+)/.exec(location.search);     // style.html?zoom=2 enlarges the page crisply, for checking detail
+  if (qz) { DPR *= +qz[1]; document.body.style.zoom = +qz[1]; }
+
+  /* a canvas drawn in logical units: 360 wide (or its CSS size), data-h tall */
+  function fig(id, draw, w, h) {
+    var c = typeof id === 'string' ? document.getElementById(id) : id;
+    w = w || 360; h = h || +c.dataset.h || 200;
+    c.width = Math.round(w * DPR); c.height = Math.round(h * DPR);
+    if (!c.style.height) c.style.aspectRatio = w + ' / ' + h;
+    var g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    draw(g, w, h);
+    return g;
+  }
+  function paper(g, w, h, a, b) {
+    g.fillStyle = S.grad(g, 0, 0, 0, h, [a || '#FBF0D8', b || '#F1E1BE']);
+    g.fillRect(0, 0, w, h);
+    S.grain(g, null, 0.08, 1, [0, 0, w, h]);
+  }
+  function label(g, s, x, y, o) {
+    o = o || {};
+    g.save();
+    g.font = (o.weight || 700) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'ui-monospace, Menlo, Consolas, monospace' : S.font.ui);
+    g.textAlign = o.align || 'center'; g.textBaseline = 'middle'; g.fillStyle = o.colour || P.ink;
+    g.fillText(s, x, y); g.restore();
+  }
+  function callout(g, n, x, y, tx, ty) {
+    g.save();
+    if (tx !== undefined) {
+      g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); S.outline(g, 1.5, P.ink);
+      g.beginPath(); g.arc(tx, ty, 2.6, 0, TAU); g.fillStyle = P.ink; g.fill();
+    }
+    g.beginPath(); g.arc(x, y, 10.5, 0, TAU); g.fillStyle = P.honey; g.fill(); S.outline(g, 2, P.ink);
+    g.font = '800 12px ' + S.font.display; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = P.ink;
+    g.fillText(n, x, y + 0.5);
+    g.restore();
+  }
+
+  /* ---------------------------------------------------------------- sample characters ------------------------- */
+
+  /* A generic hero, to show the recipe. o: {colour, rim, look:{x,y}, blink, sil} */
+  function heroBody(r) {
+    return S.path(function (p) {
+      S.smooth(p, [[0, -0.98 * r], [0.66 * r, -0.74 * r], [1.0 * r, -0.02 * r], [0.82 * r, 0.72 * r], [0, 0.98 * r],
+        [-0.82 * r, 0.72 * r], [-1.0 * r, -0.02 * r], [-0.66 * r, -0.74 * r]], true, 0.5);
+    });
+  }
+  function drawHero(g, r, o) {
+    o = o || {};
+    var c = o.colour || '#D99A5B', rim = o.rim || S.world.meadow.rim, look = o.look || { x: 0.35, y: 0.05 };
+    var body = heroBody(r), sil = o.sil;
+    function part(path, col, q) {
+      if (sil) { g.fillStyle = P.ink; g.fill(path); S.outline(g, 3, P.ink, path); return; }
+      S.lit(g, path, col, q);
+    }
+    // feet (behind)
+    [-1, 1].forEach(function (s) {
+      part(S.path(function (p) { S.ellipse(p, s * 0.42 * r, 0.93 * r, 0.26 * r, 0.13 * r, 0); }), S.shade(c, -0.18), { r: r * 0.25, core: 0.3 });
+    });
+    // ears (behind)
+    [-1, 1].forEach(function (s) {
+      var ex = s * 0.60 * r, ey = -0.78 * r;
+      part(S.path(function (p) { S.blob(p, ex, ey, 0.27 * r, 0.30 * r, { seed: 4, wobble: 0.04 }); }), c, {
+        r: r * 0.3, paint: function (g) { g.fillStyle = P.blush; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(ex + s * 0.01 * r, ey + 0.05 * r, 0.14 * r, 0.17 * r, 0, 0, TAU); g.fill(); }
+      });
+    });
+    if (sil) { g.fillStyle = P.ink; g.fill(body); S.outline(g, 3, P.ink, body); return; }
+    S.lit(g, body, c, {
+      r: r, outline: false, bounceColour: rim, bounceAlpha: 0.0,
+      paint: function (g) {
+        g.fillStyle = P.cream;
+        g.beginPath(); g.ellipse(0.04 * r, 0.62 * r, 0.66 * r, 0.56 * r, 0, 0, TAU); g.fill();
+        g.fillStyle = S.alpha(P.blush, 0.6);
+        g.beginPath(); g.ellipse(-0.56 * r, 0.16 * r, 0.15 * r, 0.10 * r, 0, 0, TAU); g.ellipse(0.62 * r, 0.16 * r, 0.15 * r, 0.10 * r, 0, 0, TAU); g.fill();
+      }
+    });
+    S.rim(g, body, rim, r * 0.07, 0.8);
+    S.gloss(g, -0.42 * r, -0.56 * r, 0.25 * r, 0.11 * r, -0.62, 0.35);
+    S.outline(g, 3, P.ink, body);
+    // face
+    var lx = look.x * 0.05 * r, ly = look.y * 0.05 * r;
+    [-1, 1].forEach(function (s) {
+      var ex = s * 0.33 * r + 0.03 * r + lx, ey = -0.14 * r + ly;
+      if (o.blink) {
+        g.beginPath(); g.moveTo(ex - 0.12 * r, ey); g.quadraticCurveTo(ex, ey + 0.09 * r, ex + 0.12 * r, ey); S.outline(g, 3, P.ink);
+      } else {
+        g.fillStyle = P.ink; g.beginPath(); g.ellipse(ex, ey, 0.125 * r, 0.165 * r, 0, 0, TAU); g.fill();
+        S.glint(g, ex - 0.04 * r + lx * 0.6, ey - 0.07 * r, 0.042 * r);
+      }
+    });
+    g.fillStyle = P.ink;
+    g.beginPath(); S.roundPoly(g, [[-0.075 * r + lx, 0.07 * r], [0.075 * r + lx, 0.07 * r], [lx, 0.17 * r]], 0.03 * r); g.fill();
+    g.beginPath(); g.moveTo(-0.13 * r + lx, 0.24 * r); g.quadraticCurveTo(lx, 0.36 * r, 0.13 * r + lx, 0.24 * r);
+    S.outline(g, 2, S.inkFor(P.cream));
+  }
+
+  /* A generic Tinker, to show the recipe. o: {look, sil} */
+  function tinkerBody(r) {
+    return S.path(function (p) {
+      S.roundPoly(p, [[-0.50 * r, -0.94 * r], [0.50 * r, -0.94 * r], [0.86 * r, -0.58 * r], [0.90 * r, 0.50 * r], [0.62 * r, 0.90 * r],
+        [-0.62 * r, 0.90 * r], [-0.90 * r, 0.50 * r], [-0.86 * r, -0.58 * r]], 0.07 * r);
+    });
+  }
+  function drawTinker(g, r, o) {
+    o = o || {};
+    var sil = o.sil, look = o.look || { x: -0.5, y: 0.1 }, body = tinkerBody(r);
+    function part(path, col, q) {
+      if (sil) { g.fillStyle = P.ink; g.fill(path); S.outline(g, 3, P.ink, path); return; }
+      S.lit(g, path, col, q);
+    }
+    // feet
+    [-1, 1].forEach(function (s) {
+      part(S.path(function (p) { S.roundPoly(p, [[s * 0.50 * r - 0.2 * r, 0.84 * r], [s * 0.50 * r + 0.2 * r, 0.84 * r], [s * 0.50 * r + 0.26 * r, 1.04 * r], [s * 0.50 * r - 0.26 * r, 1.04 * r]], 0.04 * r); }), P.iron, { r: r * 0.2, core: 0.3 });
+    });
+    // antenna: an angular kinked rod with a copper bulb
+    g.beginPath(); g.moveTo(-0.18 * r, -0.9 * r); g.lineTo(-0.18 * r, -1.12 * r); g.lineTo(-0.34 * r, -1.24 * r);
+    S.outline(g, 6, P.ink); if (!sil) S.outline(g, 2.4, P.ironHi);
+    part(S.path(function (p) { S.roundPoly(p, [[-0.34 * r, -1.36 * r], [-0.24 * r, -1.26 * r], [-0.34 * r, -1.16 * r], [-0.44 * r, -1.26 * r]], 0.03 * r); }), P.copper, { r: r * 0.1, core: 0.3 });
+    // wind-up key on the right
+    g.beginPath(); g.moveTo(0.86 * r, 0.02 * r); g.lineTo(1.02 * r, 0.02 * r); S.outline(g, 7, P.ink); if (!sil) S.outline(g, 3, P.ironHi);
+    part(S.path(function (p) {
+      S.roundPoly(p, [[1.0 * r, 0.02 * r], [1.1 * r, -0.26 * r], [1.26 * r, -0.2 * r], [1.2 * r, 0.02 * r], [1.26 * r, 0.24 * r], [1.1 * r, 0.3 * r]], 0.035 * r);
+    }), P.copper, { r: r * 0.22, core: 0.25 });
+    if (sil) { g.fillStyle = P.ink; g.fill(body); S.outline(g, 3, P.ink, body); return; }
+    // body
+    S.lit(g, body, P.brass, {
+      r: r, outline: false, core: 0.22,
+      paint: function (g) {
+        g.fillStyle = P.verdigris; g.fillRect(-r, 0.34 * r, 2 * r, 0.2 * r);                    // patina belt
+        g.fillStyle = S.alpha(P.brassShade, 0.55); g.fillRect(-r, 0.31 * r, 2 * r, 0.03 * r); g.fillRect(-r, 0.54 * r, 2 * r, 0.03 * r);
+        g.beginPath(); g.moveTo(-0.5 * r, -0.94 * r); g.lineTo(-0.5 * r, -0.72 * r); g.lineTo(0.5 * r, -0.72 * r); g.lineTo(0.5 * r, -0.94 * r);
+        S.outline(g, 1.6, S.alpha(S.inkFor(P.brass), 0.55));                                     // top plate seam
+      }
+    });
+    // hard slanted gloss streaks (metal): clipped parallelograms
+    g.save(); g.clip(body); g.globalAlpha = 0.55; g.fillStyle = P.light;
+    g.beginPath(); g.moveTo(-0.80 * r, -0.30 * r); g.lineTo(-0.36 * r, -0.90 * r); g.lineTo(-0.20 * r, -0.90 * r); g.lineTo(-0.80 * r, -0.06 * r); g.closePath(); g.fill();
+    g.globalAlpha = 0.3;
+    g.beginPath(); g.moveTo(-0.80 * r, 0.06 * r); g.lineTo(-0.10 * r, -0.90 * r); g.lineTo(-0.04 * r, -0.90 * r); g.lineTo(-0.80 * r, 0.15 * r); g.closePath(); g.fill();
+    g.restore();
+    S.rim(g, body, S.world.meadow.rim, r * 0.06, 0.6);
+    S.outline(g, 3, P.ink, body);
+    // rivets in an even row on the belt, and two on the top plate
+    for (var i = -2; i <= 2; i++) S.rivet(g, i * 0.34 * r, 0.44 * r, 0.055 * r, P.verdigrisHi);
+    S.rivet(g, -0.38 * r, -0.83 * r, 0.045 * r); S.rivet(g, 0.38 * r, -0.83 * r, 0.045 * r);
+    // grille mouth
+    var gr = S.path(function (p) { S.roundRect(p, -0.26 * r, 0.62 * r, 0.52 * r, 0.16 * r, 0.03 * r); });
+    g.fillStyle = P.ironShade; g.fill(gr); S.outline(g, 2, P.ink, gr);
+    g.beginPath(); for (i = -1; i <= 1; i++) { g.moveTo(i * 0.13 * r, 0.65 * r); g.lineTo(i * 0.13 * r, 0.75 * r); } S.outline(g, 2, P.ironHi);
+    // the porthole: the one round thing
+    var ex = 0.02 * r, ey = -0.2 * r, R = 0.43 * r;
+    S.ball(g, ex, ey, R, P.copper, { gloss: 0, core: 0.2 });
+    var glass = S.path(function (p) { S.circle(p, ex, ey, R * 0.72); });
+    g.fillStyle = S.rgrad(g, ex, ey, 0, R * 0.72, [[0, P.portholeHi], [0.55, P.porthole], [1, P.portholeShade]], ex - R * 0.15, ey - R * 0.2);
+    g.fill(glass);
+    S.crescent(g, glass, 0.6 * R * 0.16, 0.8 * R * 0.16, P.shadeTint, 0.8, 'multiply');
+    S.crescent(g, glass, -0.6 * R * 0.1, -0.8 * R * 0.1, P.shadow, 0.35);                         // the ring casts a shadow into the glass
+    S.outline(g, 2.5, P.ink, glass);
+    g.fillStyle = P.ink; g.beginPath(); g.arc(ex + look.x * R * 0.26, ey + look.y * R * 0.26, R * 0.3, 0, TAU); g.fill();
+    S.glint(g, ex + look.x * R * 0.26 - R * 0.1, ey + look.y * R * 0.26 - R * 0.12, R * 0.085);
+    S.gloss(g, ex - R * 0.3, ey - R * 0.36, R * 0.22, R * 0.08, -0.75, 0.85);
+    for (i = 0; i < 4; i++) { var a = Math.PI / 4 + i * Math.PI / 2; S.rivet(g, ex + Math.cos(a) * R * 0.86, ey + Math.sin(a) * R * 0.86, 0.035 * r, P.copperHi); }
+  }
+
+  /* ---------------------------------------------------------------- sample materials -------------------------- */
+
+  function jag(g, x0, y0, x1, y1, r, amp, steps) {       // adds a jagged line to the current path
+    var dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    g.moveTo(x0, y0);
+    for (var i = 1; i <= steps; i++) {
+      var k = i / steps, o = i === steps ? 0 : (r() * 2 - 1) * amp;
+      g.lineTo(x0 + dx * k + nx * o, y0 + dy * k + ny * o);
+    }
+  }
+  function crack(g, clip, lines, mat, w) {               // dark crack with a pale lip on its lower-right side
+    var M = S.mat[mat];
+    g.save(); g.clip(clip);
+    if (mat !== 'glass') {
+      g.save(); g.translate(1.1, 1.3); g.beginPath(); lines(g); S.outline(g, w * 0.8, S.alpha(M.chip, 0.75)); g.restore();
+      g.beginPath(); lines(g); S.outline(g, w, M.crack);
+    } else {
+      g.save(); g.translate(0.9, 1.1); g.beginPath(); lines(g); S.outline(g, w, S.alpha(P.glassShade, 0.8)); g.restore();
+      g.beginPath(); lines(g); S.outline(g, w, M.crack);
+    }
+    g.restore();
+  }
+  function drawBlock(g, mat, w, h, stage, seed) {
+    var M = S.mat[mat], x = -w / 2, y = -h / 2, r = S.rand(seed), i;
+    // the silhouette; at stage 3 a bite is missing from one corner
+    var shape = S.path(function (p) {
+      if (stage < 3) { S.roundRect(p, x, y, w, h, M.corner); return; }
+      S.roundPoly(p, [[x, y], [x + w - 30, y], [x + w - 24, y + 9], [x + w - 12, y + 7], [x + w - 8, y + 17], [x + w, y + 20], [x + w, y + h], [x, y + h]],
+        [M.corner, 1.5, 1.5, 1.5, 1.5, 1.5, M.corner, M.corner]);
+    });
+    S.softShadow(g, 0, h / 2 + 1, w * 0.5, 5, 0.22);
+    g.save();
+    if (M.alpha) g.globalAlpha = M.alpha;
+    S.lit(g, shape, M.base, {
+      r: h / 2, core: 0.2, edge: 0.1, outline: false,
+      paint: function (g) {
+        if (mat === 'wood') {
+          g.beginPath();
+          for (i = 0; i < 4; i++) {
+            var gy = y + h * (0.2 + 0.2 * i) + (r() - 0.5) * 3, ph = r() * 6;
+            g.moveTo(x - 2, gy);
+            for (var k = 1; k <= 10; k++) g.lineTo(x + w * k / 10, gy + Math.sin(k * 1.1 + ph) * 1.6);
+          }
+          S.outline(g, S.line.hair, S.alpha(M.detail, 0.9));
+          var kx = x + w * (0.3 + r() * 0.4), ky = y + h * 0.5;
+          g.fillStyle = M.detail; g.beginPath(); g.ellipse(kx, ky, 6, 3.4, 0, 0, TAU); g.fill();
+          g.beginPath(); g.ellipse(kx, ky, 10, 6.5, 0, 0, TAU); S.outline(g, S.line.hair, M.detail);
+          g.fillStyle = S.alpha(M.hi, 0.5); g.fillRect(x, y, 7, h);                      // paler end grain
+        } else if (mat === 'stone') {
+          S.speckle(g, null, 16, seed, M.detail, { x: x, y: y, w: w, h: h, min: 1, max: 2.6, alpha: 0.7 });
+          S.speckle(g, null, 8, seed + 9, M.hi, { x: x, y: y, w: w, h: h, min: 0.8, max: 1.8, alpha: 0.8 });
+        } else {
+          g.fillStyle = S.alpha(M.hi, 0.55);
+          g.beginPath(); g.moveTo(x + w * 0.16, y + h); g.lineTo(x + w * 0.16 + h * 0.7, y); g.lineTo(x + w * 0.16 + h * 0.7 + 14, y); g.lineTo(x + w * 0.16 + 14, y + h); g.closePath();
+          g.moveTo(x + w * 0.16 + 22, y + h); g.lineTo(x + w * 0.16 + h * 0.7 + 22, y); g.lineTo(x + w * 0.16 + h * 0.7 + 27, y); g.lineTo(x + w * 0.16 + 27, y + h); g.closePath(); g.fill();
+        }
+        if (stage === 3) { g.fillStyle = mat === 'glass' ? S.alpha(P.white, 0.28) : S.alpha(P.shadow, 0.10); g.fillRect(x, y, w, h); }
+      }
+    });
+    g.restore();
+    if (M.gloss) S.gloss(g, x + w * 0.2, y + h * 0.22, w * 0.11, h * 0.07, -0.12, M.gloss * (mat === 'glass' ? 0.9 : 1));
+    // damage, cumulative
+    var cx = x + w * 0.62, cy = y + h * 0.45;
+    if (mat === 'wood') {
+      if (stage >= 1) crack(g, shape, function (g) { jag(g, x, y + h * 0.36, x + w * 0.2, y + h * 0.4, r, 1.6, 4); jag(g, x + w, y + h * 0.66, x + w * 0.8, y + h * 0.62, r, 1.6, 4); }, mat, 1.6);
+      if (stage >= 2) crack(g, shape, function (g) { jag(g, x + w * 0.2, y + h * 0.4, x + w * 0.8, y + h * 0.62, r, 2.6, 9); jag(g, x + w * 0.5, y + h * 0.5, x + w * 0.62, y, r, 2, 4); }, mat, 2.2);
+      if (stage >= 3) crack(g, shape, function (g) { jag(g, x + w * 0.34, y + h, x + w * 0.4, y + h * 0.46, r, 2, 4); jag(g, x + w * 0.1, y, x + w * 0.16, y + h * 0.38, r, 2, 3); }, mat, 2.2);
+    } else if (mat === 'stone') {
+      if (stage >= 1) {
+        g.save(); g.clip(shape); g.fillStyle = M.chip;
+        g.beginPath(); S.roundPoly(g, [[x - 2, y - 2], [x + 15, y - 2], [x + 9, y + 6], [x - 2, y + 12]], 1); S.roundPoly(g, [[x + w + 2, y + h + 2], [x + w - 18, y + h + 2], [x + w - 8, y + h - 7], [x + w + 2, y + h - 10]], 1); g.fill();
+        g.beginPath(); g.moveTo(x + 15, y); g.lineTo(x + 9, y + 6); g.lineTo(x, y + 12); g.moveTo(x + w - 18, y + h); g.lineTo(x + w - 8, y + h - 7); g.lineTo(x + w, y + h - 10); S.outline(g, 1.5, M.crack);
+        g.restore();
+      }
+      if (stage >= 2) crack(g, shape, function (g) { jag(g, cx, y, cx - 6, cy, r, 3, 4); jag(g, cx - 6, cy, cx - 34, y + h, r, 3, 4); jag(g, cx - 6, cy, cx + 26, y + h * 0.8, r, 3, 4); }, mat, 2.4);
+      if (stage >= 3) crack(g, shape, function (g) { jag(g, cx - 20, cy + 11, x + w * 0.12, y + h * 0.4, r, 3, 5); jag(g, x + w * 0.3, y + h * 0.52, x + w * 0.26, y, r, 2, 3); jag(g, cx + 26, y + h * 0.8, x + w, y + h * 0.62, r, 2, 3); }, mat, 2.4);
+    } else {
+      var rays = stage === 1 ? 5 : stage === 2 ? 7 : 9, len = stage === 1 ? h * 0.36 : 300;
+      if (stage >= 1) crack(g, shape, function (g) {
+        for (i = 0; i < rays; i++) { var a = i / rays * TAU + r() * 0.5; jag(g, cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len, r, stage === 1 ? 1.2 : 5, stage === 1 ? 2 : 7); }
+      }, mat, stage === 1 ? 1.4 : 1.8);
+      if (stage >= 2) crack(g, shape, function (g) {
+        for (var q = 1; q <= (stage === 3 ? 3 : 1); q++) for (i = 0; i < rays; i++) {
+          var a0 = i / rays * TAU + 0.3, a1 = (i + 1) / rays * TAU + 0.3, d = 13 * q + r() * 4;
+          g.moveTo(cx + Math.cos(a0) * d, cy + Math.sin(a0) * d); g.lineTo(cx + Math.cos(a1) * (d + r() * 5), cy + Math.sin(a1) * (d + r() * 5));
+        }
+      }, mat, 1.3);
+    }
+    S.outline(g, 3, P.ink, shape);
+    if (stage === 3 && mat === 'wood') {                 // splinters standing out of the bite
+      g.beginPath(); g.moveTo(x + w - 22, y + 8); g.lineTo(x + w - 16, y - 5); g.moveTo(x + w - 10, y + 15); g.lineTo(x + w + 3, y + 8);
+      S.outline(g, 5, P.ink); S.outline(g, 2, M.chip);
+    }
+  }
+  function matFig(mat) {
+    fig('mat-' + mat, function (g, w, h) {
+      paper(g, w, h, '#DDF0F2', '#CFE6DE');
+      var names = ['0  sound', '1  scuffed', '2  cracked', '3  failing'];
+      for (var i = 0; i < 4; i++) {
+        var cx = 92 + (i % 2) * 176, cy = 62 + Math.floor(i / 2) * 116;
+        g.save(); g.translate(cx, cy); drawBlock(g, mat, 150, 58, i, 11 + (mat === 'stone' ? 5 : 0)); g.restore();
+        label(g, names[i], cx, cy + 50, { size: 12.5 });
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------------- sample worlds ----------------------------- */
+
+  function ridge(theme, i, x, r) {          // height (px, logical 200-tall thumbnail) of layer i above its baseline at x
+    var near = i / 4, a = 16 - near * 6;
+    var y = Math.sin(x * (0.011 + i * 0.004) + i * 1.9) * a + Math.sin(x * (0.031 + i * 0.006) + i * 4.2) * a * 0.4;
+    if (theme === 'marsh') y *= 0.45;
+    return y;
+  }
+  function drawWorld(g, theme, w, h, o) {
+    o = o || {};
+    var W = S.world[theme], hz = h * (o.horizon || 0.8), sc = h / 200, i, x;
+    g.save();
+    g.beginPath(); g.rect(0, 0, w, h); g.clip();
+    g.fillStyle = S.skyGrad(g, W, 0, hz); g.fillRect(0, 0, w, h);
+    var sx = W.sun.x * w, sy = W.sun.y * hz, sr = W.sun.r * h * 1.25;
+    S.glow(g, sx, sy, sr * 4.2, W.sun.glow, 0.55);
+    g.fillStyle = W.sun.colour; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+    // clouds: flat-bottomed, two tones, no outline
+    var cr = S.rand(theme.length * 7 + 3);
+    for (i = 0; i < 3; i++) {
+      var cx = (0.12 + i * 0.36 + cr() * 0.1) * w, cy = (0.12 + cr() * 0.2) * hz, cs = (0.7 + cr() * 0.6) * sc;
+      [[W.cloudShade, 3], [W.cloud, 0]].forEach(function (q) {
+        g.fillStyle = q[0]; g.beginPath();
+        g.ellipse(cx, cy + q[1] * cs, 26 * cs, 9 * cs, 0, 0, TAU); g.ellipse(cx - 12 * cs, cy - 6 * cs + q[1] * cs, 12 * cs, 9 * cs, 0, 0, TAU);
+        g.ellipse(cx + 8 * cs, cy - 9 * cs + q[1] * cs, 15 * cs, 12 * cs, 0, 0, TAU); g.fill();
+      });
+    }
+    for (i = 0; i < 5; i++) {
+      var base = hz - (62 - i * 13) * sc, r = S.rand(i * 31 + theme.length), col = W.layers[i];
+      if (theme === 'marsh' && i === 4) {                 // a band of still water in front of the fourth ridge
+        g.fillStyle = S.grad(g, 0, base - 6 * sc, 0, hz, [W.water, S.mix(W.water, W.layers[4], 0.5)]); g.fillRect(0, base - 6 * sc, w, hz);
+        g.fillStyle = S.alpha(W.waterHi, 0.55);
+        for (var k = 0; k < 5; k++) { var ww = (30 - k * 4) * sc; g.fillRect(sx - ww / 2 + (k % 2 ? 5 : -4) * sc, base - 4 * sc + k * 4 * sc, ww, 1.6 * sc); }
+      }
+      g.fillStyle = S.grad(g, 0, base - 26 * sc, 0, hz, [[0, col], [0.45, col], [1, S.mix(col, W.haze, i === 4 ? 0.12 : 0.4)]]);
+      g.beginPath(); g.moveTo(0, h);
+      var step = 3 * sc;
+      if (theme === 'snow' && i < 2) {                    // far peaks: angular
+        var px = -20 * sc; g.lineTo(px, base);
+        while (px < w + 40 * sc) { var pw = (34 + r() * 40) * sc, ph = (26 + r() * 30) * sc * (i ? 0.75 : 1); g.lineTo(px + pw * 0.5, base - ph); g.lineTo(px + pw, base - r() * 8 * sc); px += pw; }
+      } else {
+        for (x = -step; x <= w + step; x += step) g.lineTo(x, base - ridge(theme, i, x / sc, r) * sc);
+      }
+      g.lineTo(w, h); g.closePath(); g.fill();
+      // trees standing on the ridge, same colour as the layer (one shape)
+      g.beginPath();
+      var gap = (theme === 'pine' ? 15 : theme === 'meadow' ? 46 : 34) * sc * (0.7 + i * 0.16), tx = r() * gap;
+      for (; tx < w; tx += gap * (0.6 + r() * 0.9)) {
+        var ty = base - ridge(theme, i, tx / sc, r) * sc + 3 * sc, s = sc * (0.5 + i * 0.2) * (0.8 + r() * 0.5);
+        if (theme === 'meadow' && i >= 1) { g.moveTo(tx, ty); g.ellipse(tx, ty - 8 * s, 11 * s, 10 * s, 0, 0, TAU); g.moveTo(tx, ty); g.ellipse(tx - 10 * s, ty - 3 * s, 8 * s, 7 * s, 0, 0, TAU); g.moveTo(tx, ty); g.ellipse(tx + 10 * s, ty - 4 * s, 9 * s, 8 * s, 0, 0, TAU); g.moveTo(tx, ty); g.ellipse(tx + 3 * s, ty - 15 * s, 7 * s, 6 * s, 0, 0, TAU); }
+        else if (theme === 'pine' && i >= 1) { g.moveTo(tx - 7 * s, ty); g.lineTo(tx, ty - 30 * s); g.lineTo(tx + 7 * s, ty); g.closePath(); }
+        else if (theme === 'snow' && i >= 2) { if (r() < 0.6) { g.moveTo(tx - 8 * s, ty); g.lineTo(tx, ty - 24 * s); g.lineTo(tx + 8 * s, ty); g.closePath(); } }
+        else if (theme === 'marsh' && i >= 2 && i < 4) { g.moveTo(tx, ty); g.ellipse(tx, ty - 8 * s, 15 * s, 9 * s, 0, 0, TAU); g.rect(tx - 1.5 * s, ty - 3 * s, 3 * s, 6 * s); }
+        else if (theme === 'marsh' && i === 4) { g.rect(tx - 0.7 * s, ty - 22 * s, 1.4 * s, 24 * s); g.moveTo(tx, ty - 22 * s); g.ellipse(tx, ty - 22 * s, 2.2 * s, 6 * s, 0, 0, TAU); }
+      }
+      g.fillStyle = col; g.fill();
+      if (theme === 'snow' && i >= 2) { /* snow caps are left to the environment artist */ }
+    }
+    // the ground: play field, so it has an ink line on top
+    var G = W.ground;
+    g.fillStyle = S.grad(g, 0, hz, 0, h, [G.soil, G.soilShade]); g.fillRect(0, hz, w, h - hz);
+    g.fillStyle = G.top; g.fillRect(0, hz, w, 9 * sc);
+    g.fillStyle = G.topShade; g.fillRect(0, hz + 9 * sc, w, 2.5 * sc);
+    g.fillStyle = G.topHi; g.fillRect(0, hz, w, 2.5 * sc);
+    S.grain(g, null, 0.14, 1, [0, hz, w, h - hz]);
+    g.beginPath(); g.moveTo(0, hz); g.lineTo(w, hz); S.outline(g, Math.max(2, 3 * sc * 0.8), P.ink);
+    g.restore();
+  }
+
+  /* ---------------------------------------------------------------- draw the page ----------------------------- */
+
+  /* banner */
+  function banner() {
+    var c = document.getElementById('banner'), w = c.clientWidth, h = c.clientHeight;
+    fig(c, function (g) {
+      drawWorld(g, 'meadow', w, h, { horizon: 0.8 });
+      var gy = h * 0.8, k = Math.min(1, w / 760), u = Math.min(1, h / 240) * Math.max(0.6, k);
+      // a hero on the left
+      g.save(); g.translate(Math.max(48 * u, w * 0.5 - 300 * k), gy - 40 * u); g.scale(u, u); S.softShadow(g, 0, 40, 40, 8); drawHero(g, 40, {}); g.restore();
+      // a Tinker on a small stack on the right
+      g.save(); g.translate(Math.min(w - 78 * u, w * 0.5 + 290 * k), gy); g.scale(u * 0.9, u * 0.9);
+      g.save(); g.translate(-34, -29); drawBlock(g, 'stone', 58, 58, 0, 4); g.restore();
+      g.save(); g.translate(34, -29); drawBlock(g, 'glass', 58, 58, 1, 4); g.restore();
+      g.save(); g.translate(0, -70); drawBlock(g, 'wood', 150, 24, 0, 8); g.restore();
+      g.save(); g.translate(0, -82 - 40); S.softShadow(g, 0, 40, 34, 6); drawTinker(g, 38, {}); g.restore();
+      g.restore();
+      var ts = Math.min(78 * Math.min(1, h / 240), w * 0.118);
+      S.text(g, 'Flingwood', w / 2, h * 0.36, { size: ts, weight: 900, fill: S.grad(g, 0, h * 0.36 - ts * 0.5, 0, h * 0.36 + ts * 0.5, [[0, P.honeyHi], [0.5, P.honey], [1, P.honeyShade]]), w: ts * 0.2, drop: ts * 0.1 });
+      S.text(g, 'STYLE SHEET', w / 2, h * 0.36 + ts * 0.82, { size: ts * 0.27, fill: P.creamHi, w: ts * 0.085, drop: ts * 0.035 });
+    }, w, h);
+  }
+
+  /* palette */
+  (function () {
+    var host = document.getElementById('pal');
+    var groups = [
+      ['Neutrals', ['cream', 'snow', 'bark']], ['Materials', ['wood', 'stone', 'glass']],
+      ['Tinkers', ['brass', 'copper', 'verdigris', 'iron', 'porthole']],
+      ['Heroes', ['chestnut', 'quill', 'russet', 'plum', 'charcoal', 'pond', 'glow']],
+      ['Nature and accents', ['leaf', 'berry', 'honey', 'acorn']]
+    ];
+    var uses = { cream: 'paper, bellies, panels', snow: 'snow, stripes, teeth', bark: 'sling, frames, twigs', wood: 'wood blocks', stone: 'stone blocks', glass: 'glass blocks',
+      brass: 'Tinker bodies', copper: 'trim, keys, the boss', verdigris: 'patina plates', iron: 'joints, feet, hoops', porthole: 'the eye glass',
+      chestnut: 'hedgehog', quill: 'hedgehog quills', russet: 'squirrel', plum: 'mole', charcoal: 'badger', pond: 'frog', glow: 'firefly lantern',
+      leaf: 'leaves, the go button', berry: 'boomberries, danger', honey: 'stars, score, main button', acorn: "squirrel's shot",
+      ink: 'every outline', inkSoft: 'small text, soft lines', shadow: 'shade() dark end, shadows', light: 'shade() light end, gloss', white: 'glints only',
+      blush: 'hero cheeks', ember: 'sparks, fuse', spark: 'hot centre of flashes', scrim: 'dim behind panels', shadeTint: 'multiplied core shadow' };
+    var html = '';
+    groups.forEach(function (gr) {
+      html += '<h4>' + gr[0] + '</h4><div class="swatches">';
+      gr[1].forEach(function (k) {
+        var f = S.fam[k];
+        html += '<div class="sw"><div class="tri"><span style="background:' + f.shade + '"></span><span style="background:' + f.base + '"></span><span style="background:' + f.hi + '"></span></div>' +
+          '<div class="cap"><b>' + k + '</b><small>' + f.shade.slice(1) + ' ' + f.base.slice(1) + ' ' + f.hi.slice(1) + '</small><i>' + uses[k] + '</i></div></div>';
+      });
+      html += '</div>';
+    });
+    html += '<h4>Single colours</h4><div class="swatches">';
+    ['ink', 'inkSoft', 'shadow', 'shadeTint', 'light', 'white', 'blush', 'ember', 'spark', 'scrim'].forEach(function (k) {
+      html += '<div class="sw"><div class="tri one"><span style="background:' + P[k] + '"></span></div><div class="cap"><b>' + k + '</b><small>' + P[k] + '</small><i>' + uses[k] + '</i></div></div>';
+    });
+    host.innerHTML = html + '</div>';
+  })();
+
+  /* line */
+  fig('line1', function (g, w, h) {
+    paper(g, w, h);
+    var rows = [['bold', 'boss silhouette, interface icons'], ['w', 'silhouettes on the play field'], ['thin', 'lines inside a form, in inkFor(fill)'], ['hair', 'grain, cracks, whiskers']];
+    rows.forEach(function (rw, i) {
+      var y = 34 + i * 46, lw = S.line[rw[0]];
+      g.beginPath(); g.moveTo(22, y + 6); g.bezierCurveTo(50, y - 18, 78, y + 22, 112, y - 2);
+      S.outline(g, lw, rw[0] === 'thin' ? S.inkFor(P.russet) : P.ink);
+      label(g, lw + ' px', 130, y - 7, { align: 'left', size: 17, weight: 800 });
+      label(g, 'line.' + rw[0], 216, y - 7, { align: 'left', size: 11.5, mono: true, weight: 400, colour: P.inkSoft });
+      label(g, rw[1], 130, y + 11, { align: 'left', size: 12, weight: 500, colour: P.inkSoft });
+    });
+  });
+  function acornDemo(g, good) {
+    var nut = S.path(function (p) { S.smooth(p, [[0, 44], [-30, 14], [-32, -14], [0, -22], [32, -14], [30, 14]], true, 0.5); });
+    var cap = S.path(function (p) { S.smooth(p, [[-37, -12], [-30, -34], [0, -46], [30, -34], [37, -12], [0, -6]], true, 0.42); });
+    var ink = good ? P.ink : '#000000';
+    S.softShadow(g, 0, 46, 34, 7);
+    if (good) {
+      S.lit(g, nut, P.acorn, { r: 36 });
+      S.gloss(g, -15, -4, 9, 4.5, -0.7, 0.45);
+      S.lit(g, cap, P.bark, { r: 30, core: 0.22, paint: function (g) {
+        g.beginPath(); for (var i = -3; i <= 3; i++) { g.moveTo(i * 11 - 14, -46); g.lineTo(i * 11 + 14, -4); g.moveTo(i * 11 + 14, -46); g.lineTo(i * 11 - 14, -4); }
+        S.outline(g, S.line.hair, S.alpha(S.inkFor(P.bark), 0.7));
+      } });
+      g.beginPath(); g.moveTo(2, -45); g.quadraticCurveTo(4, -56, 12, -59); S.outline(g, 6, P.ink); S.outline(g, 2.2, P.barkHi);
+    } else {
+      g.fillStyle = P.acorn; g.fill(nut);
+      var sh = S.path(function (p) { S.smooth(p, [[4, 40], [26, 14], [28, -8], [14, 8], [2, 22]], true, 0.5); });
+      g.fillStyle = S.mix(P.acorn, '#000000', 0.4); g.fill(sh); S.outline(g, 2, ink, sh);            // outlined shadow, shaded with black
+      g.beginPath(); g.ellipse(-15, -2, 9, 5, -0.7, 0, TAU); g.fillStyle = '#FFFFFF'; g.fill(); S.outline(g, 2, ink);   // outlined highlight
+      g.lineJoin = 'miter'; g.lineCap = 'butt'; g.lineWidth = 3; g.strokeStyle = ink; g.stroke(nut);
+      g.fillStyle = P.bark; g.fill(cap); g.stroke(cap);
+      g.lineWidth = 1.4; g.save(); g.translate(0, 5); g.stroke(cap); g.restore();                    // a double line
+      g.beginPath(); g.moveTo(2, -45); g.lineTo(10, -58); g.lineWidth = 3; g.stroke();
+    }
+  }
+  fig('line2', function (g, w, h) {
+    paper(g, w, h);
+    g.save(); g.translate(96, 104); g.scale(1.25, 1.25); acornDemo(g, true); g.restore();
+    g.save(); g.translate(264, 104); g.scale(1.25, 1.25); acornDemo(g, false); g.restore();
+    label(g, 'Do', 96, 190, { size: 15, weight: 800, colour: '#2E7D3A' });
+    label(g, "Don't", 264, 190, { size: 15, weight: 800, colour: P.berryShade });
+    g.beginPath(); g.moveTo(180, 20); g.lineTo(180, 190); g.setLineDash([3, 6]); S.outline(g, 1.5, S.alpha(P.inkSoft, 0.5)); g.setLineDash([]);
+  });
+  fig('line3', function (g, w, h) {
+    var W = S.world.meadow;
+    g.fillStyle = S.skyGrad(g, W, 0, h * 0.8); g.fillRect(0, 0, w, h);
+    function bush(x, y, s, col, line) {
+      var p = S.path(function (p) { S.smooth(p, [[-30, 0], [-34, -16], [-18, -30], [0, -38], [20, -30], [34, -14], [30, 0]].map(function (q) { return [x + q[0] * s, y + q[1] * s]; }), true, 0.5); });
+      if (line) { S.softShadow(g, x, y, 34 * s, 6 * s); S.lit(g, p, col, { r: 30 * s }); S.gloss(g, x - 12 * s, y - 24 * s, 7 * s, 3 * s, -0.5, 0.35); }
+      else { g.fillStyle = S.grad(g, 0, y - 38 * s, 0, y + 4, [[0, col], [1, S.mix(col, W.haze, 0.4)]]); g.fill(p); }
+    }
+    g.fillStyle = W.layers[1]; g.fillRect(0, 96, w, h); bush(292, 98, 0.75, W.layers[1], false);
+    g.fillStyle = S.grad(g, 0, 122, 0, 170, [W.layers[3], S.mix(W.layers[3], W.haze, 0.35)]); g.fillRect(0, 122, w, h); bush(182, 124, 1.0, W.layers[3], false);
+    g.fillStyle = W.ground.top; g.fillRect(0, 164, w, h); g.fillStyle = W.ground.topHi; g.fillRect(0, 164, w, 3);
+    g.beginPath(); g.moveTo(0, 164); g.lineTo(w, 164); S.outline(g, 3, P.ink);
+    bush(70, 164, 1.35, P.leaf, true);
+    label(g, 'play field: 3 px ink', 70, 186, { size: 11.5 });
+    label(g, 'near layer: no line', 182, 142, { size: 11.5, colour: P.creamHi });
+    label(g, 'far layer: no line, hazed', 284, 110, { size: 11.5, colour: P.ink });
+  });
+
+  /* light */
+  fig('light1', function (g, w, h) {
+    paper(g, w, h);
+    var c = P.russet, r = 27, L = S.light, i;
+    for (i = 0; i < 5; i++) {
+      var x = 40 + i * 70, y = 70;
+      g.save(); g.translate(x, y);
+      var p = S.path(function (p) { S.circle(p, 0, 0, r); });
+      if (i === 4) S.softShadow(g, 0, r, r * 0.95, r * 0.2);
+      S.lit(g, p, c, { r: r, core: i >= 1 ? 0.26 : 0, bounce: i >= 2 ? 0.07 : 0, edge: i >= 3 ? 0.07 : 0, outline: i === 4 });
+      if (i === 4) S.gloss(g, -r * 0.42, -r * 0.48, r * 0.26, r * 0.13, -0.7, 0.6);
+      g.restore();
+      if (i < 4) callout(g, i + 1, x, y + 46); else { callout(g, 5, x - 12, y + 46); callout(g, 6, x + 12, y + 46); }
+      if (i < 4) label(g, '+', x + 35, y, { size: 18, weight: 800, colour: P.inkSoft });
+    }
+    // the same five steps on a box
+    for (i = 0; i < 5; i++) {
+      x = 40 + i * 70; y = 180;
+      g.save(); g.translate(x, y);
+      p = S.path(function (p) { S.roundRect(p, -25, -22, 50, 44, 6); });
+      if (i === 4) S.softShadow(g, 0, 23, 27, 5);
+      S.lit(g, p, P.stone, { r: 22, core: i >= 1 ? 0.22 : 0, bounce: i >= 2 ? 0.07 : 0, edge: i >= 3 ? 0.1 : 0, outline: i === 4 });
+      if (i === 4) S.gloss(g, -12, -13, 7, 2.6, -0.2, 0.25);
+      g.restore();
+      if (i < 4) label(g, '+', x + 35, y, { size: 18, weight: 800, colour: P.inkSoft });
+    }
+  });
+  function sunMark(g, x, y) {
+    g.save(); g.translate(x, y);
+    g.beginPath(); for (var i = 0; i < 8; i++) { var a = i * TAU / 8; g.moveTo(Math.cos(a) * 13, Math.sin(a) * 13); g.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); }
+    S.outline(g, 2.5, P.honeyShade);
+    g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fillStyle = P.honey; g.fill(); S.outline(g, 2, P.ink);
+    g.beginPath(); g.moveTo(15, 20); g.lineTo(39, 52); g.moveTo(39, 52); g.lineTo(38, 42); g.moveTo(39, 52); g.lineTo(29, 49); S.outline(g, 2, P.ink);
+    g.restore();
+  }
+  fig('light2', function (g, w, h) {
+    paper(g, w, h, '#E9F4EE', '#D7EAD9');
+    var x = 180, y = 122, r = 78;
+    S.softShadow(g, x, y + r, r * 0.95, r * 0.2);
+    var p = S.path(function (p) { S.circle(p, x, y, r); });
+    g.save(); g.translate(x, y); var q = S.path(function (p) { S.circle(p, 0, 0, r); });
+    S.lit(g, q, P.pond, { r: r, outline: false }); S.rim(g, q, S.world.meadow.rim, 5, 0.85);
+    S.gloss(g, -r * 0.42, -r * 0.48, r * 0.26, r * 0.13, -0.7, 0.6); S.outline(g, 3, P.ink, q); g.restore();
+    sunMark(g, 30, 28);
+    callout(g, 1, 318, 86, 204, 100);  label(g, 'base', 318, 104, { size: 11 });
+    callout(g, 2, 318, 146, 226, 176); label(g, 'core', 318, 164, { size: 11 });
+    callout(g, 3, 318, 206, 236, 187); label(g, 'rim', 318, 224, { size: 11 });
+    callout(g, 4, 44, 122, 114, 98);   label(g, 'edge', 44, 140, { size: 11 });
+    callout(g, 5, 96, 34, 148, 84);    label(g, 'gloss', 128, 28, { size: 11 });
+    callout(g, 6, 44, 212, 120, 204);  label(g, 'contact', 44, 230, { size: 11 });
+  });
+  fig('light3', function (g, w, h) {
+    paper(g, w, h, '#E9F4EE', '#D7EAD9');
+    var x = 176, y = 122;
+    S.softShadow(g, x, y + 62, 92, 13);
+    S.box(g, x, y, 170, 122, 12, P.wood, { r: 70 });
+    sunMark(g, 30, 28);
+    callout(g, 1, 322, 80, 196, 104);  label(g, 'base', 322, 98, { size: 11 });
+    callout(g, 2, 322, 150, 244, 164); label(g, 'core', 322, 168, { size: 11 });
+    callout(g, 3, 322, 212, 256, 178); label(g, 'bounce', 322, 230, { size: 11 });
+    callout(g, 4, 44, 128, 96, 100);   label(g, 'edge', 44, 146, { size: 11 });
+    callout(g, 6, 44, 212, 104, 190);  label(g, 'contact', 44, 230, { size: 11 });
+  });
+
+  /* shape language */
+  fig('hero', function (g, w, h) {
+    g.fillStyle = S.grad(g, 0, 0, 0, h, ['#CDEBF6', '#F6F1CF']); g.fillRect(0, 0, w, h);
+    g.fillStyle = S.world.meadow.ground.top; g.fillRect(0, 222, w, h); g.fillStyle = S.world.meadow.ground.topHi; g.fillRect(0, 222, w, 3);
+    g.beginPath(); g.moveTo(0, 222); g.lineTo(w, 222); S.outline(g, 3, P.ink);
+    S.softShadow(g, 180, 224, 84, 15);
+    g.save(); g.translate(180, 136); drawHero(g, 86, {}); g.restore();
+  });
+  fig('tinker', function (g, w, h) {
+    g.fillStyle = S.grad(g, 0, 0, 0, h, ['#CDEBF6', '#F6F1CF']); g.fillRect(0, 0, w, h);
+    g.fillStyle = S.world.meadow.ground.top; g.fillRect(0, 222, w, h); g.fillStyle = S.world.meadow.ground.topHi; g.fillRect(0, 222, w, 3);
+    g.beginPath(); g.moveTo(0, 222); g.lineTo(w, 222); S.outline(g, 3, P.ink);
+    S.softShadow(g, 176, 224, 78, 14);
+    g.save(); g.translate(172, 140); drawTinker(g, 78, {}); g.restore();
+  });
+  fig('sil', function (g, w, h) {
+    paper(g, w, h);
+    g.save(); g.translate(96, 140); drawHero(g, 62, { sil: true }); g.restore();
+    g.save(); g.translate(256, 144); drawTinker(g, 56, { sil: true }); g.restore();
+    label(g, 'hero', 96, 240, { size: 14, weight: 800 }); label(g, 'Tinker', 256, 240, { size: 14, weight: 800 });
+  });
+
+  ['wood', 'stone', 'glass'].forEach(matFig);
+
+  /* worlds */
+  (function () {
+    var host = document.getElementById('worlds');
+    Object.keys(S.world).forEach(function (k) {
+      var W = S.world[k], d = document.createElement('div'); d.className = 'card';
+      function chips(title, list) {
+        return '<div class="chiprow">' + title + '</div><div class="chips">' + list.map(function (c) {
+          return '<div class="chip"><span style="background:' + c + '"></span><small>' + c.slice(1) + '</small></div>'; }).join('') + '</div>';
+      }
+      d.innerHTML = '<h3>' + W.name + ' <code>world.' + k + '</code></h3><canvas data-h="200"></canvas>' +
+        chips('Sky, top to horizon', W.sky.map(function (s) { return s[1]; })) +
+        chips('Layers, far to near', W.layers) +
+        chips('Haze, sun, glow, rim, cloud, cloud shade', [W.haze, W.sun.colour, W.sun.glow, W.rim, W.cloud, W.cloudShade]) +
+        chips('Ground: top hi, top, top shade, soil hi, soil, soil shade', [W.ground.topHi, W.ground.top, W.ground.topShade, W.ground.soilHi, W.ground.soil, W.ground.soilShade]) +
+        chips('Accents and map colour' + (W.water ? ', water' : ''), [W.accent, W.accent2, W.ui].concat(W.water ? [W.water, W.waterHi] : []));
+      host.appendChild(d);
+      fig(d.querySelector('canvas'), function (g, w, h) { drawWorld(g, k, w, h); });
+    });
+  })();
+
+  /* motion */
+  function arcPose(k) { return { x: 46 + k * 268, y: 172 - Math.sin(k * Math.PI) * 112 }; }
+  fig('motion1', function (g, w, h) {
+    paper(g, w, h, '#DDF0F2', '#CFE6DE');
+    g.fillStyle = S.world.meadow.ground.top; g.fillRect(0, 190, w, h); g.beginPath(); g.moveTo(0, 190); g.lineTo(w, 190); S.outline(g, 3, P.ink);
+    g.beginPath(); for (var k = 0.02; k <= 1; k += 0.035) { var q = arcPose(k); g.moveTo(q.x + 1.6, q.y); g.arc(q.x, q.y, 1.6, 0, TAU); } g.fillStyle = S.alpha(P.inkSoft, 0.45); g.fill();
+    var r = 20;
+    function pose(n, x, y, f) { g.save(); g.translate(x, y); f(); drawHero(g, r, {}); g.restore(); callout(g, n, x, n === 3 || n === 4 ? y - 38 : y - 40); }
+    S.softShadow(g, 28, 190, 20, 4);  pose(1, 28, 190 - r, function () {});
+    S.softShadow(g, 78, 190, 25, 4);  pose(2, 78, 190 - r, function () { S.squash(g, 0.74, r); });
+    var a = arcPose(0.3), b = arcPose(0.33);
+    pose(3, a.x + 12, a.y, function () { S.stretchAlong(g, b.x - a.x, b.y - a.y, 0.22); });
+    a = arcPose(0.55); pose(4, a.x + 10, a.y + 4, function () {});
+    S.softShadow(g, 286, 190, 27, 4); pose(5, 286, 190 - r, function () { S.squash(g, 0.7, r); });
+    S.softShadow(g, 336, 190, 18, 4); pose(6, 336, 190 - r, function () { S.squash(g, 1.1, r); });
+  });
+  var motion2 = document.getElementById('motion2'), motion2g = null;
+  function drawMotion2(t) {
+    if (!motion2g) motion2g = fig(motion2, function () {});
+    var g = motion2g, w = 360, h = 220, r = 26, gy = 190;
+    paper(g, w, h, '#DDF0F2', '#CFE6DE');
+    g.fillStyle = S.world.meadow.ground.top; g.fillRect(0, gy, w, h); g.beginPath(); g.moveTo(0, gy); g.lineTo(w, gy); S.outline(g, 3, P.ink);
+    // hero: hop cycle of 1.6 s: crouch 0.25, air 0.8, land and settle 0.55
+    var c = t % 1.6, y = 0, sq = 1;
+    if (c < 0.25) sq = 1 - 0.26 * S.ease.outQuad(c / 0.25);
+    else if (c < 1.05) { var k = (c - 0.25) / 0.8; y = Math.sin(k * Math.PI) * 96; var v = Math.cos(k * Math.PI); sq = 1 + 0.2 * Math.abs(v); }
+    else sq = 1 - 0.3 * S.spring(c - 1.05, 4.5, 7);
+    S.softShadow(g, 100, gy, 26 * (1 - y / 220), 5 * (1 - y / 220), 0.28 * (1 - y / 160));
+    g.save(); g.translate(100, gy - r - y); S.squash(g, sq, r); drawHero(g, r, { blink: (t % 3.7) < 0.12, look: { x: 0.6, y: -0.2 } }); g.restore();
+    // Tinker: ticks. Position steps 8 times a second, with a rattle after each step
+    var tick = Math.floor(t * 4), ph = t * 4 - tick, rattle = S.spring(ph / 4, 14, 18) * 0.05;
+    g.save(); g.translate(252, gy - 30); g.rotate((tick % 2 ? 1 : -1) * 0.035 + rattle); S.softShadow(g, 0, 30, 28, 5);
+    drawTinker(g, 27, { look: { x: Math.round(Math.cos(tick * 0.9)) * 0.7, y: 0.1 } }); g.restore();
+    label(g, 'smooth, springy', 100, 208, { size: 11.5, colour: P.creamHi }); label(g, 'stepped, rattling', 252, 208, { size: 11.5, colour: P.creamHi });
+  }
+  fig('motion3', function (g, w, h) {
+    paper(g, w, h);
+    var list = [['outBack', 'arrive'], ['inBack', 'leave'], ['outElastic', 'pop']];
+    list.forEach(function (e, i) {
+      var x0 = 22 + i * 114, y0 = 150, W = 88, H = 84;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + W, y0); g.moveTo(x0, y0 - H); g.lineTo(x0 + W, y0 - H); g.setLineDash([3, 5]); S.outline(g, 1.25, S.alpha(P.inkSoft, 0.6)); g.setLineDash([]);
+      g.beginPath(); for (var k = 0; k <= 1.001; k += 0.02) { var v = S.ease[e[0]](k); if (k === 0) g.moveTo(x0, y0 - v * H); else g.lineTo(x0 + k * W, y0 - v * H); }
+      S.outline(g, 3, [P.leafShade, P.berry, P.honeyShade][i]);
+      label(g, e[1], x0 + W / 2, 182, { size: 14, weight: 800 }); label(g, 'ease.' + e[0], x0 + W / 2, 200, { size: 10.5, mono: true, weight: 400, colour: P.inkSoft });
+    });
+  });
+
+  /* interface stars */
+  function drawStar(g, x, y, R, on, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot || 0);
+    var p = S.path(function (p) { S.star(p, 0, 0, R, { round: 0.2 }); });
+    if (on) {
+      g.save(); g.translate(0, R * 0.13); g.fillStyle = P.honeyShade; g.fill(p); S.outline(g, 3, P.ink, p); g.restore();
+      S.lit(g, p, P.honey, { r: R, core: 0.16, edge: 0.09 });
+      S.gloss(g, -R * 0.26, -R * 0.3, R * 0.17, R * 0.07, -0.6, 0.8);
+    } else {
+      g.fillStyle = P.creamShade; g.fill(p);
+      S.crescent(g, p, -R * 0.07, -R * 0.1, P.shadow, 0.22);          // sunk: shadow on the TOP-left inside edge
+      S.outline(g, 3, S.alpha(P.inkSoft, 0.7), p);
+    }
+    g.restore();
+  }
+  fig('stars', function (g, w, h) {
+    drawStar(g, 48, 48, 28, true, -0.18); drawStar(g, 120, 38, 34, true, 0); drawStar(g, 192, 48, 28, false, 0.18);
+  }, 240, 84);
+  fig('pillstar', function (g) { drawStar(g, 13, 12.5, 10.5, true, 0); }, 26, 26);
+  Array.prototype.forEach.call(document.querySelectorAll('.fw-level canvas'), function (c) {
+    var n = +c.dataset.stars;
+    fig(c, function (g) { for (var i = 0; i < 3; i++) drawStar(g, 10 + i * 17, 10 + (i === 1 ? -1 : 1), 7.5, i < n, 0); }, 54, 20);
+  });
+
+  banner();
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(banner, 120); });
+  var t0 = performance.now();
+  (function loop(now) { drawMotion2(((now || t0) - t0) / 1000); requestAnimationFrame(loop); })();
+  document.title = 'Flingwood style sheet';
+})();
+</script>
+</body>
+</html>

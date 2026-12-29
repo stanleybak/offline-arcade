@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<!--
+  Flingwood: the world page (environment artist). Shows what js/art_world.js draws, with a frame-time readout.
+  http://127.0.0.1:8769/flingwood/dev/world.html
+
+  Query parameters (all optional):
+    view=scene     (default) one theme full-screen, drawn in the engine's order, with a slowly panning camera
+    view=sheet     the material sheet: every material, shape, size and damage stage, the props, and the sling
+    theme=meadow | pine | marsh | snow      which world (default meadow). On the sheet it sets the backdrop colours
+                                            and the tint of the sling's leaves.
+    t=12.5         freeze time at this many seconds (default: time runs)
+    cam=8          camera centre x in metres; stops the panning (default: pans between 3 and 22 m)
+    camy=2         camera centre height in metres above its resting height (default 0); moves the ground down
+    zoom=40        CSS pixels per metre (default: fits about 11 m of height, or 15 m of width in portrait)
+    pan=0.8        panning speed in metres per second (default 0.8)
+    ground=0.8     where the ground line sits at camy=0, as a fraction of the screen height (default 0.8)
+    demo=0         scene only: hide the demo tower, props and sling and show the bare scenery
+    pull=0.7       scene only: draw the sling pulled back this far (0..1) with a stand-in hero; default at rest
+    hud=0          hide the readout
+    dpr=3          pretend the screen has this device pixel ratio (to test phone sharpness and memory on a desktop)
+    only=wood | stone | glass | props | sling     sheet only: show one section
+    scale=1.5      sheet only: draw everything at this scale (0.4 to 2.5 is the range the game uses)
+    seed=3         sheet only: the first block seed (default 1)
+  The readout shows the average and worst time spent in the drawing calls of a frame over the last second (the browser's
+  own rasterising is not included; the frame rate beside it is the true one), the canvas size, and the size of the caches.
+  The same numbers are written to document.title so that tests/drive.py prints them.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flingwood world</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2E2230; }
+  body.scene { overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 8px; bottom: 8px; max-width: calc(100vw - 36px); overflow: hidden; text-overflow: ellipsis; padding: 5px 10px; border-radius: 999px; background: rgba(46,34,48,.78); border: 2px solid #2E2230;
+         color: #FFFCF2; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; pointer-events: none; z-index: 2; }
+  #nav { position: fixed; right: 8px; top: 8px; display: flex; gap: 6px; z-index: 2; flex-wrap: wrap; justify-content: flex-end; max-width: 70vw; }
+  #nav a { padding: 5px 10px; border-radius: 999px; background: rgba(255,244,220,.9); border: 2px solid #2E2230; color: #2E2230; text-decoration: none;
+           font: 700 12px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="nav"></div>
+<canvas id="c"></canvas>
+<script src="../js/style.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/art_chars.js"></script>
+<script src="../js/art_world.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FW = window.FW, S = FW.style, Wo = FW.world, q = new URLSearchParams(location.search);
+  function num(k, d) { var v = parseFloat(q.get(k)); return isFinite(v) ? v : d; }
+  var view = q.get('view') === 'sheet' ? 'sheet' : 'scene', theme = S.world[q.get('theme')] ? q.get('theme') : 'meadow';
+  var frozen = q.has('t') ? num('t', 0) : null, canvas = document.getElementById('c'), g = canvas.getContext('2d');
+  var hud = document.getElementById('hud'), dpr = Math.min(3, num('dpr', window.devicePixelRatio || 1)), w = 0, h = 0;
+  if (q.get('hud') === '0') { hud.style.display = 'none'; document.getElementById('nav').style.display = 'none'; }
+  document.body.className = view;
+
+  // links to the other views
+  (function () {
+    var nav = document.getElementById('nav'), html = '';
+    ['meadow', 'pine', 'marsh', 'snow'].forEach(function (th) { html += '<a href="?view=' + view + '&theme=' + th + '">' + th + '</a>'; });
+    html += '<a href="?view=' + (view === 'sheet' ? 'scene' : 'sheet') + '&theme=' + theme + '">' + (view === 'sheet' ? 'scene' : 'sheet') + '</a>';
+    nav.innerHTML = html;
+  })();
+
+  /* ---- frame timing ---- */
+  var times = [], lastStamp = 0, fpsN = 0, fpsT0 = 0, fps = 0, hudT = 0;
+  function timed(fn) {
+    var t0 = performance.now(); fn(); var dt = performance.now() - t0;
+    times.push(dt); if (times.length > 60) times.shift();
+    fpsN++;
+    var now = performance.now();
+    if (now - fpsT0 > 1000) { fps = fpsN * 1000 / (now - fpsT0); fpsN = 0; fpsT0 = now; }
+    if (now - hudT > 250) {
+      hudT = now;
+      var avg = 0, worst = 0; times.forEach(function (x) { avg += x; worst = Math.max(worst, x); }); avg /= times.length;
+      var st = Wo.stats ? Wo.stats() : {};
+      var txt = view + ' ' + theme + '  draw ' + avg.toFixed(2) + ' ms (worst ' + worst.toFixed(1) + ')  ' + fps.toFixed(0) + ' fps  ' + w + 'x' + h + ' @' + dpr +
+        (st.sprites !== undefined ? '  sprites ' + st.sprites + ' / ' + (st.spritePixels / 1e6).toFixed(1) + ' Mpx, layers ' + (st.layerPixels / 1e6).toFixed(1) + ' Mpx' : '');
+      hud.textContent = txt; document.title = txt;
+    }
+  }
+  function clock() { return frozen !== null ? frozen : performance.now() / 1000; }
+
+  /* runs fn; if it throws, unwinds whatever g.save() calls it left open (found by a marker on the saved state) and
+     returns false, so the caller can draw a stand-in */
+  function guarded(g, fn) {
+    g.miterLimit = 7.75; g.save(); g.miterLimit = 10;
+    try { fn(); g.restore(); g.miterLimit = 10; return true; }
+    catch (e) { for (var n = 0; n < 64 && g.miterLimit !== 7.75; n++) g.restore(); g.miterLimit = 10; return false; }
+  }
+  /* a stand-in hero, used when the character artist's file is not there yet */
+  function hero(g, kind, r, state, pull, t, vx, vy) {
+    // the character artist's file may be mid-edit: if it throws, fall back to the stand-in and keep this page alive
+    if (FW.chars && FW.chars.draw && guarded(g, function () { FW.chars.draw(g, kind, { r: r, t: t, state: state, look: { x: 1, y: 0 }, vx: vx || 0, vy: vy || 0, pull: pull || 0 }); })) return;
+    S.ball(g, 0, 0, r, S.pal.chestnut, { gloss: 0.35 });
+    g.fillStyle = S.pal.ink; g.beginPath(); g.ellipse(r * 0.2, -r * 0.1, r * 0.1, r * 0.15, 0, 0, 7); g.ellipse(r * 0.6, -r * 0.1, r * 0.1, r * 0.15, 0, 0, 7); g.fill();
+  }
+  function tinker(g, kind, r, t) {
+    if (FW.chars && FW.chars.drawTinker && guarded(g, function () { FW.chars.drawTinker(g, kind, { r: r, t: t, hp: 1, state: 'idle', look: { x: -1, y: 0 } }); })) return;
+    S.box(g, 0, 0, r * 1.7, r * 1.9, 5, S.pal.brass);
+    S.ball(g, 0, -r * 0.2, r * 0.42, S.pal.porthole, { gloss: 0.8 });
+  }
+
+  /* ================================================================ scene ====================================== */
+
+  /* a small demo level: [type, material or kind, x, y (m, centre), w, h (m), angle (deg), damage] */
+  var demo = [
+    ['box', 'stone', 9.0, 0.5, 0.5, 1.0, 0, 0], ['box', 'stone', 11.0, 0.5, 0.5, 1.0, 0, 0.3],
+    ['box', 'wood', 10.0, 1.125, 2.6, 0.25, 0, 0], ['box', 'glass', 9.3, 1.75, 0.25, 1.0, 0, 0], ['box', 'glass', 10.7, 1.75, 0.25, 1.0, 0, 0.5],
+    ['box', 'wood', 10.0, 2.375, 2.0, 0.25, 0, 0.5], ['tri', 'wood', 9.5, 2.9, 0.8, 0.8, 0, 0], ['ball', 'stone', 10.5, 2.85, 0.7, 0.7, 0, 0],
+    ['tinker', 'tinker', 10.0, 1.61, 0, 0, 0, 0],
+    ['crate', '', 12.3, 0.4, 0, 0, 0, 0], ['crate', '', 12.3, 1.2, 0, 0, 0, 0.5], ['barrel', '', 13.3, 0.45, 0, 0, 0, 0],
+    ['box', 'wood', 14.6, 0.75, 0.25, 1.5, 0, 0], ['box', 'wood', 16.2, 0.75, 0.25, 1.5, 0, 0.8], ['box', 'stone', 15.4, 1.65, 2.2, 0.3, 0, 0.6],
+    ['box', 'glass', 15.4, 2.3, 1.0, 1.0, 0, 0.8], ['ball', 'glass', 15.4, 3.1, 0.6, 0.6, 0, 0], ['ball', 'wood', 14.75, 2.05, 0.5, 0.5, 0, 0],
+    ['tinker', 'helmet', 15.4, 0.38, 0, 0, 0, 0],
+    ['spring', '', 18.0, 0.25, 0, 0, 0, 0], ['barrel', '', 19.4, 0.45, 0, 0, 0, 0, true], ['tri', 'stone', 20.6, 0.5, 1.4, 1.0, 0, 0], ['tri', 'glass', 6.4, 0.4, 0.8, 0.8, 0, 0],
+    ['box', 'stone', 22.0, 0.5, 1.0, 1.0, 0, 0], ['box', 'wood', 22.0, 1.5, 1.0, 1.0, 0, 0], ['box', 'wood', 5.0, 0.125, 1.6, 0.25, 0, 0.3]
+  ];
+
+  function scene() {
+    var t = clock(), portrait = h > w;
+    var zoom = num('zoom', portrait ? w / 15 : h / 11), speed = num('pan', 0.8), ground = num('ground', portrait ? 0.72 : 0.8);
+    var lo = 3, hi = 22, span = hi - lo, ph = (performance.now() / 1000 * speed) % (span * 2);
+    var camX = q.has('cam') ? num('cam', 8) : lo + (ph < span ? ph : span * 2 - ph), camY = num('camy', 0);
+    var groundY = h * ground + camY * zoom, k = zoom / 64;
+    var v = { w: w, h: h, camX: camX, camY: camY, zoom: zoom, groundY: groundY, t: t };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Wo.drawBackground(g, theme, v);
+    Wo.drawGround(g, theme, v);
+    if (q.get('demo') === '0') return;
+    var pull = num('pull', 0), R = FW.data ? FW.data.sling.rest : { x: 0, y: 1.75 }, mp = FW.data ? FW.data.sling.maxPull : 1.6;
+    var s = { px: (R.x - Math.cos(0.5) * pull * mp) * 64, py: -(R.y - Math.sin(0.5) * pull * mp) * 64, loaded: true, t: t };
+    function world() { g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (w / 2 - camX * zoom), dpr * groundY); }
+    world(); Wo.drawSling(g, 'back', s);
+    demo.forEach(function (o, i) {
+      world(); g.translate(o[2] * 64, -o[3] * 64); if (o[6]) g.rotate(-o[6] * Math.PI / 180);
+      if (o[0] === 'tinker') { var tr = (FW.data ? FW.data.tinkers[o[1]].r : 0.38) * 64; tinker(g, o[1], tr, t); }
+      else if (o[0] === 'crate' || o[0] === 'barrel' || o[0] === 'spring') Wo.drawProp(g, o[0], { w: FW.data.props[o[0]].w * 64, h: FW.data.props[o[0]].h * 64, t: t, dmg: o[7], lit: !!o[8] });
+      else Wo.drawBlock(g, o[1], o[0], o[4] * 64, o[5] * 64, o[7], i + 1);
+    });
+    world(); g.translate(s.px, s.py); hero(g, 'hedgehog', 27, pull ? 'aim' : 'idle', pull, t);
+    world(); Wo.drawSling(g, 'front', s);
+  }
+
+  /* ================================================================ sheet ====================================== */
+
+  var STAGES = [['sound', 0], ['hairline', 0.3], ['deep cracks', 0.55], ['about to fail', 0.85]];
+  var SHAPES = [
+    ['plank 2 x 0.25 m', 'box', 128, 16], ['beam 1.5 x 0.4', 'box', 96, 26], ['block 1 x 1', 'box', 64, 64], ['slab 2 x 0.75', 'box', 128, 48],
+    ['post 0.3 x 1.5', 'box', 20, 96], ['big 1.5 x 1.5', 'box', 96, 96], ['ball 0.75', 'ball', 48, 48], ['ball 0.4', 'ball', 26, 26],
+    ['wedge 1 x 1', 'tri', 64, 64], ['wedge 1.5 x 0.75', 'tri', 96, 48]
+  ];
+  var only = q.get('only'), sc = S.clamp(num('scale', 0), 0, 3), seed0 = Math.round(num('seed', 1));
+  var COLW = 154, LABW = 20;
+
+  function label(g, str, x, y, size, align, col) {
+    g.font = '700 ' + (size || 12) + 'px ' + S.font.ui; g.textAlign = align || 'center'; g.textBaseline = 'middle';
+    g.fillStyle = col || S.pal.ink; g.fillText(str, x, y);
+  }
+  /* layout: returns the total height; draws when paint is true */
+  function sheet(paint, t) {
+    var y = 14, Wd = S.world[theme], i, j, P = S.pal;
+    var sections = only ? [only] : ['wood', 'stone', 'glass', 'props', 'sling'];
+    function heading(str) { if (paint) label(g, str, 14, y + 12, 17, 'left'); y += 30; }
+    function backdrop(y0, hh) {
+      if (!paint) return;
+      g.fillStyle = S.grad(g, 0, y0, 0, y0 + hh, [[0, Wd.sky[1][1]], [1, Wd.sky[Wd.sky.length - 1][1]]]); g.fillRect(8, y0, LABW + COLW * 4 - 4, hh);
+      g.fillStyle = S.alpha(Wd.layers[3], 0.85); g.fillRect(8, y0 + hh * 0.55, LABW + COLW * 4 - 4, hh * 0.45);
+    }
+    sections.forEach(function (sec) {
+      if (sec === 'wood' || sec === 'stone' || sec === 'glass') {
+        heading(sec + ': every shape, four stages');
+        if (paint) for (j = 0; j < 4; j++) label(g, STAGES[j][0] + '  (dmg ' + STAGES[j][1] + ')', LABW + COLW * (j + 0.5), y + 6, 11.5);
+        y += 18;
+        SHAPES.forEach(function (sh, si) {
+          var rowH = sh[3] + 34;
+          backdrop(y, rowH - 4);
+          if (paint) for (j = 0; j < 4; j++) {
+            g.save(); g.translate(LABW + COLW * (j + 0.5), y + rowH / 2 - 8);
+            Wo.drawBlock(g, sec, sh[1], sh[2], sh[3], STAGES[j][1], seed0 + si);
+            g.restore();
+          }
+          if (paint) label(g, sh[0], LABW + COLW * 2, y + rowH - 14, 10.5, 'center', P.cream);
+          y += rowH;
+        });
+        // the same block with six different seeds
+        heading(sec + ': six seeds of one plank and one block');
+        backdrop(y, 108);
+        if (paint) for (j = 0; j < 6; j++) {
+          g.save(); g.translate(LABW + 62 + (j % 3) * 150, y + 16 + Math.floor(j / 3) * 22); Wo.drawBlock(g, sec, 'box', 112, 16, 0, seed0 + 20 + j); g.restore();
+          g.save(); g.translate(LABW + 500 + (j % 2) * 56, y + 20 + Math.floor(j / 2) * 34); Wo.drawBlock(g, sec, 'box', 48, 28, j * 0.18, seed0 + 30 + j); g.restore();
+        }
+        y += 118;
+      } else if (sec === 'props') {
+        heading('props: crate, boomberry barrel (last one lit), spring pad (last one pressed)');
+        var pd = FW.data ? FW.data.props : { crate: { w: 0.8, h: 0.8 }, barrel: { w: 0.7, h: 0.9 }, spring: { w: 1, h: 0.5 } };
+        backdrop(y, 300);
+        if (paint) {
+          for (j = 0; j < 4; j++) {
+            g.save(); g.translate(LABW + COLW * (j + 0.5), y + 44); Wo.drawProp(g, 'crate', { w: pd.crate.w * 64, h: pd.crate.h * 64, t: t, dmg: STAGES[j][1] }); g.restore();
+            g.save(); g.translate(LABW + COLW * (j + 0.5) - 34, y + 140); Wo.drawProp(g, 'barrel', { w: pd.barrel.w * 64, h: pd.barrel.h * 64, t: t, dmg: STAGES[j][1], lit: false }); g.restore();
+            g.save(); g.translate(LABW + COLW * (j + 0.5) + 34, y + 140); Wo.drawProp(g, 'barrel', { w: pd.barrel.w * 64, h: pd.barrel.h * 64, t: t, dmg: STAGES[j][1], lit: j === 3 }); g.restore();
+            g.save(); g.translate(LABW + COLW * (j + 0.5), y + 240); if (j === 2) g.rotate(-0.5);
+            Wo.drawProp(g, 'spring', { w: pd.spring.w * 64, h: pd.spring.h * 64, t: t, press: j === 3 ? 0.5 + 0.5 * Math.sin(t * 5) : 0 }); g.restore();
+          }
+        }
+        y += 310;
+        heading('props at twice the size');
+        backdrop(y, 170);
+        if (paint) {
+          g.save(); g.translate(LABW + 90, y + 84); g.scale(2.4, 2.4); Wo.drawProp(g, 'crate', { w: 51, h: 51, t: t, dmg: 0 }); g.restore();
+          g.save(); g.translate(LABW + 260, y + 84); g.scale(2.4, 2.4); Wo.drawProp(g, 'barrel', { w: 45, h: 58, t: t, dmg: 0 }); g.restore();
+          g.save(); g.translate(LABW + 400, y + 84); g.scale(2.4, 2.4); Wo.drawProp(g, 'barrel', { w: 45, h: 58, t: t, dmg: 0.5, lit: true }); g.restore();
+          g.save(); g.translate(LABW + 540, y + 110); g.scale(2, 2); Wo.drawProp(g, 'spring', { w: 64, h: 32, t: t }); g.restore();
+        }
+        y += 180;
+      } else if (sec === 'sling') {
+        heading('the sling: at rest (empty, loaded) and pulled (half, full)');
+        var H = 300;
+        if (paint) {
+          g.fillStyle = S.skyGrad(g, Wd, y, y + H - 50); g.fillRect(8, y, LABW + COLW * 4 - 4, H);
+          g.fillStyle = Wd.layers[3]; g.fillRect(8, y + H - 80, LABW + COLW * 4 - 4, 40);
+          g.fillStyle = Wd.ground.soil; g.fillRect(8, y + H - 40, LABW + COLW * 4 - 4, 40);
+          g.fillStyle = Wd.ground.top; g.fillRect(8, y + H - 40, LABW + COLW * 4 - 4, 9);
+          g.beginPath(); g.moveTo(8, y + H - 40); g.lineTo(LABW + COLW * 4 + 4, y + H - 40); S.outline(g, 3, P.ink);
+          var R = FW.data ? FW.data.sling.rest : { x: 0, y: 1.75 }, mp = (FW.data ? FW.data.sling.maxPull : 1.6) * 64;
+          [[0, false], [0, true], [0.5, true], [1, true]].forEach(function (c, n) {
+            var an = n === 3 ? 0.35 : 0.6, s = { px: R.x * 64 - Math.cos(an) * c[0] * mp, py: -R.y * 64 + Math.sin(an) * c[0] * mp, loaded: c[1], t: t, theme: theme };
+            g.save(); g.translate(LABW + COLW * (n + 0.5) + (n >= 2 ? 34 : 0), y + H - 40);
+            Wo.drawSling(g, 'back', s);
+            if (c[1]) { g.save(); g.translate(s.px, s.py); hero(g, n === 3 ? 'squirrel' : 'hedgehog', 27, c[0] ? 'aim' : 'idle', c[0], t); g.restore(); }
+            Wo.drawSling(g, 'front', s);
+            g.restore();
+          });
+        }
+        y += H + 10;
+        heading('the sling let go from full pull: 0.00, 0.09, 0.18 and 0.37 s later (it whips past rest)');
+        if (paint) {
+          g.fillStyle = S.skyGrad(g, Wd, y, y + H - 50); g.fillRect(8, y, LABW + COLW * 4 - 4, H);
+          g.fillStyle = Wd.layers[3]; g.fillRect(8, y + H - 80, LABW + COLW * 4 - 4, 40);
+          g.fillStyle = Wd.ground.soil; g.fillRect(8, y + H - 40, LABW + COLW * 4 - 4, 40);
+          g.fillStyle = Wd.ground.top; g.fillRect(8, y + H - 40, LABW + COLW * 4 - 4, 9);
+          g.beginPath(); g.moveTo(8, y + H - 40); g.lineTo(LABW + COLW * 4 + 4, y + H - 40); S.outline(g, 3, P.ink);
+          var R2 = FW.data ? FW.data.sling.rest : { x: 0, y: 1.75 }, mp2 = (FW.data ? FW.data.sling.maxPull : 1.6) * 64;
+          var scratch = sheet.scratch || (sheet.scratch = document.createElement('canvas').getContext('2d'));
+          [0, 0.09, 0.18, 0.37].forEach(function (age, n) {
+            var T0 = 5000 + n * 1000, rest = { px: R2.x * 64, py: -R2.y * 64, loaded: false, t: T0 + 0.01, theme: theme };
+            // the sling remembers the last pull: show it the full pull, then rest, off screen; then draw it `age` later
+            Wo.drawSling(scratch, 'back', { px: R2.x * 64 - Math.cos(0.5) * mp2, py: -R2.y * 64 + Math.sin(0.5) * mp2, loaded: true, t: T0 });
+            Wo.drawSling(scratch, 'back', rest);
+            rest.t = T0 + 0.01 + age;
+            g.save(); g.translate(LABW + COLW * (n + 0.5) + 20, y + H - 40);
+            Wo.drawSling(g, 'back', rest); Wo.drawSling(g, 'front', rest);
+            g.restore();
+          });
+        }
+        y += H + 10;
+      }
+    });
+    return y + 10;
+  }
+
+  /* ================================================================ run ======================================== */
+
+  function resize() {
+    w = window.innerWidth; h = window.innerHeight;
+    if (view === 'sheet') {
+      var k = sc || Math.min(1.4, (w - 4) / (LABW + COLW * 4 + 12));
+      canvas._k = k; h = Math.ceil(sheet(false, 0) * k); w = Math.max(w, Math.ceil((LABW + COLW * 4 + 12) * k));
+      dpr = Math.min(dpr, Math.sqrt(30e6 / (w * h)));          // keep the long sheet's canvas within what phones allow
+    }
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  function frame() {
+    timed(function () {
+      if (view === 'scene') scene();
+      else {
+        var k = canvas._k;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.fillStyle = S.pal.cream; g.fillRect(0, 0, w, h);
+        g.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+        sheet(true, clock());
+      }
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.FWdev = { canvas: canvas, redraw: frame };
+})();
+</script>
+</body>
+</html>

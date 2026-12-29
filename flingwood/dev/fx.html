@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flingwood effects and sound</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; background: #F6E7C6; color: var(--fw-ink, #2E2230); font: 14px/1.35 var(--fw-font-ui, system-ui, sans-serif); overflow: hidden; }
+  #stageWrap { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; }
+  #stage { display: block; width: 100%; height: 100%; touch-action: none; }
+  #read { position: absolute; left: 8px; top: 8px; padding: 5px 10px; background: rgba(46,34,48,.78); color: #FFF4DC;
+          font: 12px ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-width: calc(100% - 16px); pointer-events: none; border: 2px solid #2E2230; border-radius: 14px; }
+  #panel { flex: 0 0 330px; overflow-y: auto; padding: 10px 12px 30px; background: #FFFCF2; border-left: 3px solid #2E2230; }
+  @media (orientation: portrait) {
+    body { flex-direction: column; }
+    #stageWrap { flex: 0 0 40%; }
+    #panel { flex: 1 1 auto; border-left: 0; border-top: 3px solid #2E2230; }
+  }
+  h1 { font: 800 18px var(--fw-font-display, system-ui); margin: 0 0 2px; }
+  h2 { font: 800 12px var(--fw-font-display, system-ui); text-transform: uppercase; letter-spacing: 1.2px; color: #5B4658; margin: 14px 0 6px; }
+  p { margin: 2px 0 6px; color: #5B4658; font-size: 12.5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: 800 13px var(--fw-font-display, system-ui); color: #2E2230; min-height: 38px; padding: 0 11px; border-radius: 12px; border: 2.5px solid #2E2230;
+           background: linear-gradient(#FFFCF2, #FFF4DC); box-shadow: 0 3px 0 #E8D3AC, 0 3px 0 2.5px #2E2230; cursor: pointer; }
+  button:active { transform: translateY(3px); box-shadow: none; }
+  button.fx { background: linear-gradient(#FFEB9C, #FFC23D); box-shadow: 0 3px 0 #E08A1E, 0 3px 0 2.5px #2E2230; }
+  button.snd { background: linear-gradient(#BCE86F, #6FBE4F); box-shadow: 0 3px 0 #3E8B3C, 0 3px 0 2.5px #2E2230; }
+  button.mus { background: linear-gradient(#E6FDFF, #7EE3EE); box-shadow: 0 3px 0 #2A7F93, 0 3px 0 2.5px #2E2230; }
+  button.on { outline: 3px solid #E2475C; outline-offset: 1px; }
+  table { border-collapse: collapse; width: 100%; font: 11.5px ui-monospace, Menlo, Consolas, monospace; margin-top: 6px; }
+  td, th { text-align: right; padding: 2px 4px; border-bottom: 1px solid #E8D3AC; }
+  td:first-child, th:first-child { text-align: left; }
+  .bad { color: #A22845; font-weight: 700; } .ok { color: #2E7D3A; }
+</style>
+</head>
+<body>
+<div id="stageWrap"><canvas id="stage"></canvas><div id="read">…</div></div>
+<div id="panel">
+  <h1>Effects and sound</h1>
+  <p>Tap the stage to move the target. Every button fires one <code>FW.fx.emit</code> or <code>FW.audio.play</code>. Query: <code>?theme=marsh&amp;zoom=64&amp;art=1</code>.</p>
+  <h2>World</h2><div class="row" id="themes"></div>
+  <h2>Effects</h2><div class="row" id="fxb"></div>
+  <h2>Sounds</h2><div class="row" id="sndb"></div>
+  <h2>Music</h2><div class="row" id="musb"></div>
+  <h2>Measured levels (offline render)</h2>
+  <p>Each sound is rendered with an OfflineAudioContext. "bus" is the sum of the sound's own oscillators before the master chain; "out" is after the compressor and limiter. Silent means a peak under 0.01; clipping means a peak of 1 or more.</p>
+  <div class="row"><button id="measure">Measure all</button></div>
+  <div id="report"></div>
+</div>
+
+<script src="../js/style.js"></script>
+<script>
+  /* optional: ?art=1 loads the art files too, if they exist yet */
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.get('art')) ['data', 'art_chars', 'art_world'].forEach(function (n) { document.write('<script src="../js/' + n + '.js"><\/script>'); });
+  })();
+</script>
+<script src="../js/fx.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FW = window.FW, S = FW.style, fx = FW.fx, au = FW.audio;
+  var q = new URLSearchParams(location.search);
+  var theme = q.get('theme') || 'meadow', zoomQ = parseFloat(q.get('zoom')) || 0;
+  var cv = document.getElementById('stage'), g = cv.getContext('2d'), read = document.getElementById('read');
+  var W = 300, H = 200, dpr = 1, zoom = 40, groundY = 150, originX = 60;
+  var target = { x: 6, y: 1.6 }, frozen = false, heroKind = null, hero = null, tNow = 0;
+  var HEROES = ['hedgehog', 'squirrel', 'mole', 'badger', 'frog', 'firefly'];
+  fx.theme = theme;
+  if (q.get('bare')) document.getElementById('panel').style.display = 'none';   // ?bare=1: stage only, for screenshots
+
+  function size() {
+    var r = cv.getBoundingClientRect();
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(50, r.width); H = Math.max(50, r.height);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    zoom = zoomQ || Math.min(W / 13, H / 6.2);
+    groundY = H - Math.max(26, H * 0.16); originX = zoom * 1.6;
+  }
+  window.addEventListener('resize', size); size();
+
+  cv.addEventListener('pointerdown', function (e) {
+    var r = cv.getBoundingClientRect();
+    target.x = (e.clientX - r.left - originX) / zoom; target.y = Math.max(0, (groundY - (e.clientY - r.top)) / zoom);
+    au.unlock();
+  });
+  document.addEventListener('pointerdown', function () { au.unlock(); }, { once: true });
+
+  /* ---- a plain stage: sky, one hill, ground, three blocks and a brass stand-in, so effects have something to sit on ---- */
+  var BLOCKS = [{ m: 'wood', x: 4.2, y: 0.5, w: 0.5, h: 1 }, { m: 'stone', x: 5.6, y: 0.4, w: 0.9, h: 0.8 }, { m: 'glass', x: 4.9, y: 1.25, w: 2.2, h: 0.3 },
+    { m: 'wood', x: 8, y: 0.3, w: 1.6, h: 0.6 }, { m: 'glass', x: 8, y: 1.0, w: 0.4, h: 0.8 }];
+  function scene(v) {
+    var Wd = S.world[theme] || S.world.meadow, i;
+    if (FW.world && FW.world.drawBackground) { FW.world.drawBackground(g, theme, v); FW.world.drawGround(g, theme, v); return; }
+    g.fillStyle = S.skyGrad(g, Wd, 0, groundY); g.fillRect(0, 0, W, H);
+    g.fillStyle = Wd.layers[2]; g.beginPath(); g.moveTo(0, groundY);
+    for (i = 0; i <= 40; i++) g.lineTo(i / 40 * W, groundY - H * 0.16 - Math.sin(i * 0.33 + 1) * H * 0.07 - Math.sin(i * 0.11) * H * 0.05);
+    g.lineTo(W, groundY); g.fill();
+    g.fillStyle = Wd.layers[4]; g.beginPath(); g.moveTo(0, groundY);
+    for (i = 0; i <= 40; i++) g.lineTo(i / 40 * W, groundY - H * 0.06 - Math.sin(i * 0.21 + 4) * H * 0.04);
+    g.lineTo(W, groundY); g.fill();
+    g.fillStyle = S.grad(g, 0, groundY, 0, H, [Wd.ground.soil, Wd.ground.soilShade]); g.fillRect(0, groundY, W, H - groundY);
+    g.fillStyle = Wd.ground.top; g.fillRect(0, groundY, W, 5);
+    g.fillStyle = S.pal.ink; g.fillRect(0, groundY - 1, W, 2);
+  }
+  function blocks() {
+    for (var i = 0; i < BLOCKS.length; i++) {
+      var b = BLOCKS[i];
+      g.save(); g.translate(b.x * 64, -b.y * 64);
+      if (FW.world && FW.world.drawBlock) FW.world.drawBlock(g, b.m, 'box', b.w * 64, b.h * 64, 0, i + 3);
+      else S.box(g, -b.w * 32, -b.h * 32, b.w * 64, b.h * 64, S.mat[b.m].corner, S.mat[b.m].base);
+      g.restore();
+    }
+    g.save(); g.translate(6.9 * 64, -0.45 * 64);
+    if (FW.chars && FW.chars.drawTinker) FW.chars.drawTinker(g, 'tinker', { r: 0.45 * 64, t: tNow, hp: 1, state: 'idle', look: { x: -1, y: 0 } });
+    else S.ball(g, 0, 0, 0.45 * 64, S.pal.brass);
+    g.restore();
+  }
+  var HCOL = { hedgehog: 'chestnut', squirrel: 'russet', mole: 'plum', badger: 'charcoal', frog: 'pond', firefly: 'glow', acorn: 'acorn' };
+  function drawHero(h) {
+    var r = h.r * 64;
+    g.save(); g.translate(h.x * 64, -h.y * 64);
+    if (FW.chars && FW.chars.draw) FW.chars.draw(g, h.kind, { r: r, t: tNow, state: 'fly', look: { x: 1, y: 0 }, vx: h.vx, vy: -h.vy, pull: 0 });
+    else S.ball(g, 0, 0, r, S.pal[HCOL[h.kind]] || S.pal.chestnut);
+    g.restore();
+  }
+
+  function launchHero(kind) {
+    hero = { kind: kind, x: 0, y: 1.3, vx: 6.2 + Math.random() * 1.5, vy: 8 + Math.random() * 1.5, r: kind === 'badger' ? 0.55 : kind === 'firefly' ? 0.32 : 0.42, bounces: 0, used: false, kids: [] };
+    au.play('launch', { power: 0.9 });
+  }
+  function stepHero(dt) {
+    if (!hero) return;
+    var list = [hero].concat(hero.kids), i, h;
+    for (i = 0; i < list.length; i++) {
+      h = list[i];
+      if (h.done) continue;
+      h.vy -= 10 * dt; h.x += h.vx * dt; h.y += h.vy * dt;
+      fx.emit('trail', h.x, h.y, { kind: h.kind, vx: h.vx, vy: h.vy, r: h.r, ability: h === hero && hero.used && hero.vy < 0 && (h.kind === 'mole' || h.kind === 'hedgehog') });
+      if (h.y < h.r) {
+        h.y = h.r; fx.emit('dust', h.x, 0, { size: Math.min(2, Math.abs(h.vy) / 6) }); au.play('thud', { mat: 'ground', force: Math.min(1, Math.abs(h.vy) / 10) });
+        h.vy = -h.vy * 0.42; h.vx *= 0.7; h.bounces++;
+        if (h.bounces > 2 || h !== hero) { h.done = true; fx.emit('puff', h.x, h.y, { size: h === hero ? 1 : 0.5 }); }
+      }
+    }
+    if (!hero.used && hero.vy < -1.5) {                       // show each ability's sound and effect once per flight
+      hero.used = true; au.play('ability', { kind: hero.kind });
+      if (hero.kind === 'firefly') fx.emit('flash', hero.x, hero.y, {});
+      else if (hero.kind === 'squirrel') for (i = -1; i <= 1; i++) hero.kids.push({ kind: 'acorn', x: hero.x, y: hero.y, vx: hero.vx + 1.5, vy: hero.vy + i * 2.4, r: 0.18 });
+      else if (hero.kind === 'badger') { hero.vy = -14; hero.vx *= 0.3; }
+      else if (hero.kind === 'frog') hero.vy = 7;
+      else fx.emit('stars', hero.x, hero.y, { count: 5, size: 0.7, colour: S.pal.cream });
+    }
+    if (hero.done && hero.kids.every(function (k) { return k.done; })) { hero = null; if (heroKind === 'cycle') launchHero(HEROES[(cyc = (cyc + 1) % HEROES.length)]); else if (heroKind) launchHero(heroKind); }
+  }
+  var cyc = 0;
+
+  /* ---- buttons ---- */
+  function btn(parent, label, cls, fn) {
+    var b = document.createElement('button'); b.textContent = label; b.className = cls || '';
+    b.addEventListener('click', function () { au.unlock(); fn(b); });
+    document.getElementById(parent).appendChild(b); return b;
+  }
+  Object.keys(S.world).forEach(function (k) { btn('themes', k, '', function () { theme = k; fx.theme = k; }); });
+
+  var T = target;
+  var FXB = {
+    'dust': function () { fx.emit('dust', T.x, 0, { size: 1 }); },
+    'dust hard': function () { fx.emit('dust', T.x, 0, { size: 2 }); },
+    'puff': function () { fx.emit('puff', T.x, T.y, {}); },
+    'break wood': function () { fx.emit('break', T.x, T.y, { mat: 'wood', size: 1.4, w: 1.4, h: 0.4, a: 0.3 }); },
+    'break stone': function () { fx.emit('break', T.x, T.y, { mat: 'stone', size: 1, w: 1, h: 0.8 }); },
+    'break glass': function () { fx.emit('break', T.x, T.y, { mat: 'glass', size: 1.6, w: 1.6, h: 0.35 }); },
+    'boom': function () { fx.emit('boom', T.x, T.y, {}); },
+    'badger shock': function () { fx.emit('boom', T.x, 0.1, { kind: 'shock', size: 1.6 }); },
+    'puff drill': function () { fx.emit('puff', T.x, T.y, { kind: 'drill' }); },
+    'puff hop': function () { fx.emit('puff', T.x, T.y, { kind: 'hop' }); },
+    'puff dash': function () { fx.emit('puff', T.x, T.y, { kind: 'dash' }); },
+    'flash': function () { fx.emit('flash', T.x, T.y, {}); },
+    'sparks': function () { fx.emit('sparks', T.x, T.y, { vx: -4, vy: 3 }); },
+    'gears': function () { fx.emit('gears', T.x, T.y, {}); },
+    'gears boss': function () { fx.emit('gears', T.x, T.y, { kind: 'boss' }); },
+    'stars': function () { fx.emit('stars', T.x, T.y, {}); },
+    'score 50': function () { fx.emit('score', T.x, T.y, { text: '50' }); },
+    'score 500': function () { fx.emit('score', T.x, T.y, { text: '500' }); },
+    'score 5000': function () { fx.emit('score', T.x, T.y, { text: '5000' }); },
+    'confetti': function () { fx.emit('confetti', T.x, Math.max(0.2, T.y - 1), {}); },
+    'shake': function () { fx.shake = 12; },
+    'stress x30': function () { for (var i = 0; i < 30; i++) fx.emit('break', 2 + Math.random() * 9, 0.3 + Math.random() * 3, { mat: ['wood', 'stone', 'glass'][i % 3], size: 1 + Math.random() }); fx.emit('boom', 6, 1, {}); fx.emit('gears', 8, 1, {}); fx.emit('confetti', 5, 1, {}); }
+  };
+  Object.keys(FXB).forEach(function (k) { btn('fxb', k, 'fx', FXB[k]); });
+  HEROES.concat(['cycle']).forEach(function (k) {
+    btn('fxb', 'fly ' + k, 'fx', function (b) {
+      var on = heroKind !== k; heroKind = on ? k : null;
+      Array.prototype.forEach.call(document.querySelectorAll('#fxb button'), function (x) { x.classList.remove('on'); });
+      if (on) { b.classList.add('on'); launchHero(k === 'cycle' ? HEROES[cyc] : k); }
+    });
+  });
+
+  /* every sound, as the list used for both the buttons and the measurements */
+  var SOUNDS = [
+    ['stretch (pull 0 to 1)', 'stretch', null, 1.4], ['launch', 'launch', {}, 0.8],
+    ['thud wood soft', 'thud', { mat: 'wood', force: 0.2 }, 0.5], ['thud wood hard', 'thud', { mat: 'wood', force: 1 }, 0.5],
+    ['thud stone soft', 'thud', { mat: 'stone', force: 0.2 }, 0.5], ['thud stone hard', 'thud', { mat: 'stone', force: 1 }, 0.5],
+    ['thud glass soft', 'thud', { mat: 'glass', force: 0.2 }, 0.5], ['thud glass hard', 'thud', { mat: 'glass', force: 1 }, 0.5],
+    ['thud ground hard', 'thud', { mat: 'ground', force: 1 }, 0.5], ['thud spring', 'thud', { mat: 'spring', force: 1 }, 0.7], ['thud metal hard', 'thud', { mat: 'metal', force: 1 }, 0.6],
+    ['break wood', 'break', { mat: 'wood' }, 0.7], ['break stone', 'break', { mat: 'stone' }, 0.9], ['break glass', 'break', { mat: 'glass' }, 1.0],
+    ['boom', 'boom', {}, 2.4], ['tinkerOuch', 'tinkerOuch', {}, 0.7], ['tinkerGone', 'tinkerGone', {}, 1.9],
+    ['ability hedgehog', 'ability', { kind: 'hedgehog' }, 0.6], ['ability squirrel', 'ability', { kind: 'squirrel' }, 0.6], ['ability mole', 'ability', { kind: 'mole' }, 0.9],
+    ['ability badger', 'ability', { kind: 'badger' }, 0.8], ['ability frog', 'ability', { kind: 'frog' }, 0.7], ['ability firefly', 'ability', { kind: 'firefly' }, 0.8],
+    ['star 1', 'star', { n: 0 }, 1.6], ['star 2', 'star', { n: 1 }, 1.6], ['star 3', 'star', { n: 2 }, 1.8],
+    ['win', 'win', {}, 2.8], ['lose', 'lose', {}, 3.4], ['tap', 'tap', {}, 0.3]
+  ];
+  SOUNDS.forEach(function (s) {
+    btn('sndb', s[0], 'snd', function () {
+      if (s[1] === 'stretch') { var i = 0, id = setInterval(function () { au.play('stretch', { amount: i / 40 }); if (++i > 40) clearInterval(id); }, 25); }
+      else au.play(s[1], s[2]);
+    });
+  });
+  btn('sndb', 'three stars', 'snd', function () { [0, 1, 2].forEach(function (i) { setTimeout(function () { au.play('star', { n: i }); fx.emit('stars', T.x - 1 + i, T.y, {}); }, i * 350); }); });
+  btn('sndb', 'mute sound', '', function (b) { b.classList.toggle('on'); au.setMuted(b.classList.contains('on'), au.state().mutedMusic); });
+  au.themes.forEach(function (k) { btn('musb', k, 'mus', function () { theme = k; au.music(k); }); });
+  btn('musb', 'stop', '', function () { au.music(null); });
+  btn('musb', 'mute music', '', function (b) { b.classList.toggle('on'); au.setMuted(au.state().mutedSound, b.classList.contains('on')); });
+
+  /* ---- offline measurement ---- */
+  function measure() {
+    var jobs = [], out = [];
+    SOUNDS.forEach(function (s) {
+      jobs.push({ name: s[0], secs: s[3], script: function (fire) {
+        if (s[1] === 'stretch') { for (var i = 0; i <= 40; i++) fire('stretch', { amount: i / 40 }, 0.02 + i * 0.03); }
+        else fire(s[1], s[2], 0.02);
+      } });
+    });
+    au.themes.forEach(function (k) { jobs.push({ name: 'music ' + k + ' (one loop, ' + au.tuneSeconds(k).toFixed(1) + ' s)', secs: au.tuneSeconds(k) + 0.1, music: true, script: function (fire, music) { music(k, 0.05); } }); });
+    jobs.push({ name: 'stress: 40 breaks in 0.4 s', secs: 1.4, stress: true, script: function (fire) { for (var i = 0; i < 40; i++) fire('break', { mat: ['wood', 'stone', 'glass'][i % 3] }, 0.02 + i * 0.01); } });
+    jobs.push({ name: 'stress: 60 thuds in 0.3 s', secs: 1, stress: true, script: function (fire) { for (var i = 0; i < 60; i++) fire('thud', { mat: ['wood', 'stone', 'glass'][i % 3], force: 1 }, 0.02 + i * 0.005); } });
+    jobs.push({ name: 'stress: boom + 12 breaks + gone + win + music', secs: 3, stress: true, script: function (fire, music) {
+      music('meadow', 0.05); fire('boom', {}, 0.1); for (var i = 0; i < 12; i++) fire('break', { mat: ['wood', 'stone', 'glass'][i % 3] }, 0.12 + i * 0.03);
+      fire('tinkerGone', {}, 0.2); fire('tinkerGone', {}, 0.3); fire('win', {}, 0.4); fire('star', { n: 2 }, 0.5); } });
+    var p = Promise.resolve();
+    jobs.forEach(function (j) {
+      p = p.then(function () { return au.render(j.script, j.secs, true); }).then(function (raw) {
+        return au.render(j.script, j.secs, false).then(function (m) { out.push({ name: j.name, bus: raw.peak, out: m.peak, rms: m.rms, played: m.played, music: !!j.music, stress: !!j.stress }); });
+      });
+    });
+    return p.then(function () {
+      var h = '<table><tr><th>sound</th><th>bus peak</th><th>out peak</th><th>out rms</th><th></th></tr>';
+      out.forEach(function (r) {
+        var silent = r.out < 0.01, clip = r.out >= 0.999;
+        h += '<tr><td>' + r.name + (r.stress ? ' [' + r.played + ' voices let through]' : '') + '</td><td>' + r.bus.toFixed(3) + '</td><td>' + r.out.toFixed(3) + '</td><td>' + r.rms.toFixed(3) +
+          '</td><td class="' + (silent || clip ? 'bad' : 'ok') + '">' + (silent ? 'SILENT' : clip ? 'CLIPS' : 'ok') + '</td></tr>';
+      });
+      document.getElementById('report').innerHTML = h + '</table>';
+      window.__audio = out;
+      return out;
+    });
+  }
+  window.measureAudio = measure;
+  document.getElementById('measure').addEventListener('click', measure);
+  if (q.get('measure')) measure();
+
+  /* ---- for screenshots: emit some kinds at the target, run the simulation to a given age, and hold it there ---- */
+  window.shot = function (kinds, age, x, y) {
+    fx.clear(); frozen = true;
+    if (x !== undefined) { target.x = x; target.y = y; }
+    kinds.forEach(function (k) {
+      if (FXB[k]) FXB[k]();
+      else if (k.indexOf('trail:') === 0) { var kind = k.slice(6), hx = 0.5, hy = 1.3, vx = 7, vy = 8.5; for (var i = 0; i < 46; i++) { vy -= 10 / 60; hx += vx / 60; hy += vy / 60; fx.emit('trail', hx, hy, { kind: kind }); fx.update(1 / 60); } hero = { kind: kind, x: hx, y: hy, vx: vx, vy: vy, r: 0.42, kids: [], done: true }; }
+    });
+    for (var t = 0; t < age; t += 1 / 60) fx.update(1 / 60);
+    return fx.count;
+  };
+
+  /* ---- loop, with a frame-time readout ---- */
+  var last = performance.now(), ftSum = 0, ftMax = 0, ftN = 0, fxSum = 0, fxMax = 0, shown = '';
+  function frame(now) {
+    var ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; tNow = now / 1000;
+    ftSum += ms; ftN++; if (ms > ftMax) ftMax = ms;
+    var t0 = performance.now();
+    if (!frozen) { stepHero(dt); fx.update(dt); }
+    var v = { w: W, h: H, camX: (W / 2 - originX) / zoom, camY: 0, zoom: zoom, groundY: groundY, t: tNow };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scene(v);
+    var sx = fx.shakeX, sy = fx.shakeY, k = zoom / 64;
+    g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (originX + sx), dpr * (groundY + sy));
+    var t1 = performance.now();
+    fx.draw(g, 'back', v);
+    var t2 = performance.now();
+    blocks();
+    if (hero) { drawHero(hero); for (var i = 0; i < hero.kids.length; i++) if (!hero.kids[i].done) drawHero(hero.kids[i]); }
+    if (!frozen || !hero) {                       // the target cross
+      g.strokeStyle = 'rgba(46,34,48,.35)'; g.lineWidth = 2; g.beginPath();
+      g.moveTo(target.x * 64 - 8, -target.y * 64); g.lineTo(target.x * 64 + 8, -target.y * 64); g.moveTo(target.x * 64, -target.y * 64 - 8); g.lineTo(target.x * 64, -target.y * 64 + 8); g.stroke();
+    }
+    var t3 = performance.now();
+    fx.draw(g, 'front', v);
+    var t4 = performance.now(), cost = (t1 - t0 > 0 ? 0 : 0) + (t2 - t1) + (t4 - t3);
+    fxSum += cost; if (cost > fxMax) fxMax = cost;
+    if (ftN >= 30) {
+      shown = 'frame ' + (ftSum / ftN).toFixed(1) + ' ms (max ' + ftMax.toFixed(1) + ')   fx draw ' + (fxSum / ftN).toFixed(2) + ' ms (max ' + fxMax.toFixed(2) + ')\nparticles ' + fx.count + '   shake ' + fx.shake.toFixed(1) + ' px' + '   zoom ' + zoom.toFixed(0) + ' px/m   audio ' + au.state().ctx + (au.state().music ? ' ♪ ' + au.state().music : '');
+      read.textContent = shown; window.__perf = { frame: ftSum / ftN, frameMax: ftMax, fx: fxSum / ftN, fxMax: fxMax, count: fx.count };
+      ftSum = ftMax = ftN = fxSum = fxMax = 0;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

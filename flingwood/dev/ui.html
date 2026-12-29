@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Flingwood interface test</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2E2230; touch-action: none; }
+  #fake { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<canvas id="fake"></canvas>
+<!-- Interface test page (owner: interface designer). The real art, data and level files are loaded when they exist;
+     the engine is NOT loaded: a small fake FW.game stands in for it. Drive it from the console or tests/drive.py:
+       FAKE.win(3) FAKE.lose() FAKE.launch() FAKE.score(1200) FAKE.setProgress(n) ; FW.ui.show('map') ; FW.ui.play(3)
+     Query: ?done=N marks the first N levels finished; ?real=0 skips the sibling art files. -->
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), real = q.get('real') !== '0';
+  var files = ['style.js'].concat(real ? ['data.js', 'art_chars.js', 'art_world.js', 'fx.js', 'levels_a.js', 'levels_b.js'] : []);
+  function load(i) {
+    if (i >= files.length) { fake(); var s = document.createElement('script'); s.src = '../js/ui.js'; document.body.appendChild(s); return; }
+    var s2 = document.createElement('script'); s2.src = '../js/' + files[i]; s2.onload = s2.onerror = function () { load(i + 1); };
+    document.body.appendChild(s2);
+  }
+  function fake() {
+    window.FW = window.FW || {};
+    var FW = window.FW;
+    FW.data = FW.data || {};
+    FW.data.heroes = FW.data.heroes || {
+      hedgehog: { r: .42, name: 'Bramble the hedgehog', hint: 'Drag back on the sapling and let go.' },
+      squirrel: { r: .38, name: 'Pip the squirrel', hint: 'Tap while flying to scatter three acorns.' },
+      mole: { r: .44, name: 'Digby the mole', hint: 'Tap while flying to drill straight ahead.' },
+      badger: { r: .56, name: 'Ottoline the badger', hint: 'Tap while flying to drop like a stone.' },
+      frog: { r: .4, name: 'Skip the frog', hint: 'Bounces once more than you expect.' },
+      firefly: { r: .32, name: 'Ember the firefly', hint: 'Tap to burst in a flash of light.' }
+    };
+    var kinds = Object.keys(FW.data.heroes).filter(function (k) { return k !== 'acorn'; }), themes = ['meadow', 'pine', 'marsh', 'snow'];
+    var names = ['First Fling', 'The Fence', 'Two Towers', 'Glass House', 'Rolling Stones', 'The Gatekeeper'];
+    FW.levels = FW.levels || [];
+    for (var i = FW.levels.length; i < 24; i++) {
+      var shots = []; for (var k = 0; k < 3 + (i % 4); k++) shots.push(kinds[(i + k * (1 + i % 3)) % Math.min(kinds.length, 1 + Math.floor(i / 2))]);
+      FW.levels.push({ id: 'fake' + i, world: themes[Math.floor(i / 6)], name: names[i % 6], shots: shots, stars: [3000, 6000, 9000], hint: i === 1 ? 'Glass breaks easily. Stone does not.' : undefined, objs: [] });
+    }
+    var done = parseInt(q.get('done') || '8', 10), prog = {};
+    function setProgress(n) { for (var k in prog) delete prog[k]; for (var j = 0; j < n && j < FW.levels.length; j++) prog[FW.levels[j].id] = { stars: 1 + (j * 7) % 3, best: 4000 + j * 730 }; }
+    setProgress(done);
+    var subs = {}, st = { level: 0, score: 0, shots: [], tinkers: 3, stars: 0 }, before = 'aim';
+    function fire(ev, d) { (subs[ev] || []).forEach(function (f) { f(d); }); }
+    function setState(s) { G.state = s; fire('state', s); }
+    var G = FW.game = {
+      state: 'menu', progress: prog,
+      start: function (i) { st.level = i; st.score = 0; st.shots = FW.levels[i].shots.slice(); st.tinkers = 3; st.stars = 0; setState('aim'); fire('start', { level: i }); },
+      restart: function () { G.start(st.level); },
+      pause: function (b) { if (b) { if (G.state !== 'paused') { before = G.state; setState('paused'); } } else if (G.state === 'paused') setState(before); },
+      info: function () { return { level: st.level, score: st.score, shotsLeft: st.shots.slice(), tinkersLeft: st.tinkers, stars: st.stars }; },
+      on: function (ev, fn) { (subs[ev] = subs[ev] || []).push(fn); }
+    };
+    window.FAKE = {
+      setProgress: setProgress,
+      score: function (n) { st.score += n; fire('score', { score: st.score }); },
+      launch: function () { st.shots.shift(); setState('flying'); fire('launch'); setTimeout(function () { if (G.state === 'flying') setState('aim'); }, 1500); },
+      win: function (stars, score) {
+        st.stars = stars == null ? 3 : stars; st.score = score || st.score || 9870; st.tinkers = 0;
+        var id = FW.levels[st.level].id, old = prog[id] || { stars: 0, best: 0 };
+        prog[id] = { stars: Math.max(old.stars, st.stars), best: Math.max(old.best, st.score) };
+        setState('won'); fire('win', { score: st.score, stars: st.stars, best: prog[id].best });
+      },
+      lose: function (left) { st.tinkers = left == null ? 1 : left; setState('lost'); fire('lose'); }
+    };
+    // a stand-in for the engine's picture, so the HUD and panels are seen over something like the game
+    var cv = document.getElementById('fake'), g = cv.getContext('2d');
+    function draw() {
+      requestAnimationFrame(draw);
+      if (G.state === 'menu') return;
+      var w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+      if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+      g.setTransform(d, 0, 0, d, 0, 0);
+      var theme = themes[Math.floor(st.level / 6)] || 'meadow', zoom = Math.min(w / 22, h / 9), gy = Math.round(h * .82);
+      var v = { w: w, h: h, camX: 9, camY: (gy - h / 2) / zoom, zoom: zoom, groundY: gy, t: performance.now() / 1000 };
+      try {
+        if (FW.world && FW.world.drawBackground) { g.save(); FW.world.drawBackground(g, theme, v); g.restore(); g.save(); FW.world.drawGround(g, theme, v); g.restore(); }
+        else { g.fillStyle = ['#9EDBF4', '#86C3E2', '#5B3878', '#B5D8F2'][Math.floor(st.level / 6)] || '#9EDBF4'; g.fillRect(0, 0, w, h); g.fillStyle = '#7FCB4B'; g.fillRect(0, gy, w, h - gy); }
+      } catch (e) { g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#9EDBF4'; g.fillRect(0, 0, w, h); }
+    }
+    draw();
+  }
+  load(0);
+})();
+</script>
+</body>
+</html>
