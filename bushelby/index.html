@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#74c043">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bushelby">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<title>Bushelby</title>
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="pill" id="coins"><img src="img/icons/coin.webp" alt="Coins"><b id="ncoins">0</b></div>
+  <div class="pill" id="carry"><img src="img/icons/storage.webp" alt="Carrying"><b id="ncarry">0/6</b></div>
+  <span id="place"></span>
+  <button class="ib" id="bmenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+</div>
+<div id="toast"></div>
+<div id="hint"></div>
+
+<div class="ov show" id="home"><div class="card">
+  <canvas id="hero" width="10" height="10"></canvas>
+  <h1>Bushelby</h1>
+  <p>Pick it, carry it, sell it. A garden first, then a little grocery of your own.</p>
+  <button class="btn pri" id="play" disabled>Loading</button>
+  <a id="back" href="../">&larr; Offline Arcade</a>
+</div></div>
+
+<div class="ov" id="menu"><div class="card">
+  <h2>Bushelby</h2>
+  <p id="mstats"></p>
+  <button class="btn pri" id="bresume">Keep going</button>
+  <div class="row"><button class="btn" id="bsound">Sound is on</button><button class="btn" id="fs">Full screen</button></div>
+  <button class="btn quiet" id="breset">Start over</button>
+  <a id="back2" href="../">&larr; Save and leave for the Offline Arcade</a>
+</div></div>
+
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
