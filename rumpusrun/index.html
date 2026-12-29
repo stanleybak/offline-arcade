@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffe9c8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<title>Rumpus Run</title>
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="floats"></div>
+
+  <div id="hud" class="hide">
+    <div class="hud-top">
+      <div id="prog"><i id="prog-fill"></i><span id="prog-dab"></span><span id="prog-boss"></span></div>
+      <div id="hud-coins" class="pill coin"><i class="ic-coin"></i><b id="coins-run">0</b></div>
+      <button id="b-pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.2 5.5v13M15.8 5.5v13"/></svg></button>
+    </div>
+    <div id="bossbar" class="hide"><b id="boss-name"></b><div><i id="boss-fill"></i></div></div>
+    <div id="count"><b id="count-n">5</b></div>
+    <div id="stairs" class="hide"><small>Step</small><b id="stair-n">0</b><span id="stair-of"></span></div>
+    <div id="tutor" class="hide"><svg viewBox="0 0 120 60"><path class="arr" d="M14 30h92M14 30l12-10M14 30l12 10M106 30l-12-10M106 30l-12 10"/><g class="hand"><circle cx="60" cy="30" r="13"/><circle cx="60" cy="30" r="6" class="dot"/></g></svg></div>
+    <div id="banner"></div>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="title-box">
+      <h1 class="logo"><span>Rumpus</span><span>Run</span></h1>
+      <div class="title-btns">
+        <button id="b-play" class="btn pri">Play</button>
+        <div class="row">
+          <button id="b-map" class="btn"><svg class="bi" viewBox="0 0 24 24"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.500v13M15 6.500v13"/></svg>Levels</button>
+          <button id="b-shop" class="btn"><svg class="bi" viewBox="0 0 24 24"><path d="M12 20V6M6 11l6-6 6 6"/></svg>Boosts</button>
+        </div>
+        <div class="row">
+          <button id="b-coll" class="btn"><svg class="bi" viewBox="0 0 24 24"><path d="M5 19h14M7 19l-2-9 4.500 3L12 6l2.500 7L19 10l-2 9"/></svg>Collection</button>
+          <button id="b-saves" class="btn" onclick="window.ArcadeSaves&&ArcadeSaves.open()">Saved games</button>
+        </div>
+        <div class="row">
+          <button id="b-sound" class="round snd" aria-label="Sound"></button>
+          <button id="b-full" class="round" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        </div>
+      </div>
+      <div id="loadnote"></div>
+    </div>
+  </section>
+
+  <section id="map" class="screen page hide">
+    <header class="head"><button class="round b-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19.500 12h-14M11 6l-6 6 6 6"/></svg></button><h2>Levels</h2><div class="pill star-total"><i class="ic-star"></i><b id="star-total">0</b></div><div class="pill coin"><i class="ic-coin"></i><b class="coins-all">0</b></div></header>
+    <div id="worlds" class="scroll"></div>
+  </section>
+
+  <section id="shop" class="screen page hide">
+    <header class="head"><button class="round b-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19.500 12h-14M11 6l-6 6 6 6"/></svg></button><h2>Boosts</h2><div class="pill coin"><i class="ic-coin"></i><b class="coins-all">0</b></div></header>
+    <div id="ups" class="scroll"></div>
+  </section>
+
+  <section id="coll" class="screen page hide">
+    <header class="head"><button class="round b-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19.500 12h-14M11 6l-6 6 6 6"/></svg></button><h2>Collection</h2><div class="pill coin"><i class="ic-coin"></i><b class="coins-all">0</b></div></header>
+    <div class="scroll"><div id="coll-me"></div><h3>Hats</h3><div id="hats" class="grid"></div><h3>Colours</h3><div id="cols" class="grid"></div><h3>Trophy shelf</h3><div id="trophies" class="grid shelf"></div></div>
+  </section>
+
+  <section id="pause" class="overlay hide"><div class="panel">
+    <h2>Paused</h2>
+    <button id="b-resume" class="btn pri">Carry on</button>
+    <button id="b-retry-p" class="btn">Start again</button>
+    <button id="b-quit" class="btn">Levels</button>
+    <div class="row"><button id="b-sound-p" class="round snd" aria-label="Sound"></button><button id="b-full-p" class="round" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  </div></section>
+
+  <section id="lost" class="overlay hide"><div class="panel">
+    <div class="lost-art"></div>
+    <h2>Splat!</h2>
+    <div class="row"><button id="b-lost-map" class="btn">Levels</button><button id="b-lost-retry" class="btn pri">Try again</button></div>
+  </div></section>
+
+  <section id="result" class="overlay hide"><div class="panel">
+    <small id="res-world"></small><h2 id="res-title"></h2>
+    <div id="res-stars"></div>
+    <div id="res-coins" class="pill coin big"><i class="ic-coin"></i><b id="res-c">0</b></div>
+    <div id="res-prize" class="hide"><img id="prize-img" alt=""><div><small>New!</small><b id="prize-name"></b></div></div>
+    <div id="res-trophy" class="hide"><img id="trophy-img" alt=""><div><small>Trophy</small><b id="trophy-name"></b></div></div>
+    <div class="row"><button id="b-res-map" class="btn">Levels</button><button id="b-res-retry" class="btn">Again</button><button id="b-res-next" class="btn pri">Next</button></div>
+  </div></section>
+</div>
+<script>window.ARCADE_SAVES={game:'rumpusrun',prefixes:['rumpusrun.'],carry:['rumpusrun.settings'],accent:'#17a597',label:function(g){try{var o=JSON.parse(g('rumpusrun.save')||'null');if(!o||!o.reached)return '';var n=0;(o.stars||[]).forEach(function(s){n+=(s&1)+((s>>1)&1)+((s>>2)&1)});return 'Level '+(o.reached+1)+' \u00b7 '+n+(n===1?' star':' stars')}catch(e){return ''}}}</script>
+<script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){return window.__rr&&__rr.back?__rr.back():false}}</script>
+<script src="../shared/home.js"></script>
+<script type="module" src="js/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('../sw.js').catch(function () {});
+  /* A first visit straight to this page loads its files before the arcade's worker is in charge, so they would not
+     be saved for offline play. Once the worker has the page, ask for each file again: the worker saves what it fetches. */
+  var FILES = ['./', 'css/ui.css', 'js/main.js', 'js/game.js', 'js/world.js', 'js/levels.js', 'js/ui.js', 'js/audio.js',
+               'vendor/three.module.js', 'vendor/GLTFLoader.js', 'vendor/BufferGeometryUtils.js', 'models/models.json', 'models/rumpus.glb'];
+  var kept = false;
+  var keep = function () {
+    if (kept || !navigator.serviceWorker.controller) return;
+    kept = true;
+    FILES.forEach(function (f) { try { fetch(f).catch(function () {}); } catch (e) { /* no fetch */ } });
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', keep);
+  navigator.serviceWorker.ready.then(keep).catch(function () {});
+}
+</script>
+</body>
+</html>

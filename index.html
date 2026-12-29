@@ -105,7 +105,8 @@ const GAMES=[
  {id:'flingwood',name:'Flingwood',g:'linear-gradient(135deg,#6a8fd8,#4a5fa8)',pg:()=>{const o=rd('flingwood.v1');let n=0;for(const k in o||{})n+=(o[k]&&+o[k].stars)||0;return n?n+(n===1?' star':' stars'):''}},
  {id:'nibbleton',name:'Nibbleton',g:'linear-gradient(135deg,#2fb8a6,#e8806a)',pg:()=>{const o=rd('nibbleton.v1');let n=0;for(const s of(o&&o.stars)||[])n+=+s||0;return n?n+(n===1?' star':' stars'):''}},
  {id:'bushelby',name:'Bushelby',g:'linear-gradient(135deg,#5cc267,#2fa69a)',pg:()=>{const o=rd('bushelby.save.v1');return o&&(o.earned||o.coins)?(o.coins||0)+' coins':''}},
- {id:'needlewend',name:'Needlewend',g:'linear-gradient(135deg,#2e2a6b,#ea7a6c)',pg:()=>{const o=rd('needlewend.save.v1');return o&&o.done?'Quilt '+(o.done+1):''}}];
+ {id:'needlewend',name:'Needlewend',g:'linear-gradient(135deg,#2e2a6b,#ea7a6c)',pg:()=>{const o=rd('needlewend.save.v1');return o&&o.done?'Quilt '+(o.done+1):''}},
+ {id:'rumpusrun',name:'Rumpus Run',g:'linear-gradient(135deg,#17a597,#f2b35c)',pg:()=>{const o=rd('rumpusrun.save');return o&&o.reached?'Level '+(o.reached+1):''}}];
 function rd(k){try{const o=JSON.parse(localStorage.getItem(k)||'null');return o&&typeof o==='object'?o:null}catch(e){return null}}
 function lastPlayed(id){let t=0;try{t=+(rd('arcade.last')||{})[id]||0;const m=rd('arcade.saves.'+id);for(const s of(m&&m.slots)||[])t=Math.max(t,+s.t||0)}catch(e){}return t}
 // One small drawn scene per game, played over its tile.
@@ -116,6 +117,7 @@ const FX={
  flingwood:'<svg viewBox="0 0 100 100"><g class="a-fling"><circle cx="0" cy="0" r="9" fill="#b9783f" stroke="#6b3f1a" stroke-width="2.500"/><circle cx="3" cy="-2" r="1.800" fill="#2a1a10"/><path d="M-9 -3l-5 -4M-9 0l-6 0M-9 3l-5 4" stroke="#6b3f1a" stroke-width="2" stroke-linecap="round"/></g></svg>',
  nibbleton:'<svg viewBox="0 0 100 100"><ellipse cx="50" cy="70" rx="20" ry="9" fill="#2a1830" stroke="#2fb9a9" stroke-width="4" class="a-gulp"/><g class="a-fall"><rect x="43" y="20" width="14" height="14" rx="3" fill="#f4b93e" stroke="#9a6a12" stroke-width="2.500"/></g></svg>',
  bushelby:'<svg viewBox="0 0 100 100"><g class="a-stack"><path d="M44 74l6 14 6-14z" fill="#f28a3c" stroke="#a8521a" stroke-width="2"/><path d="M47 74c-2-6 0-9 3-11 3 2 5 5 3 11z" fill="#59b04a"/></g><g class="a-stack s2"><path d="M44 56l6 14 6-14z" fill="#f28a3c" stroke="#a8521a" stroke-width="2"/><path d="M47 56c-2-6 0-9 3-11 3 2 5 5 3 11z" fill="#59b04a"/></g><g class="a-stack s3"><path d="M44 38l6 14 6-14z" fill="#f28a3c" stroke="#a8521a" stroke-width="2"/><path d="M47 38c-2-6 0-9 3-11 3 2 5 5 3 11z" fill="#59b04a"/></g></svg>',
+ rumpusrun:'<svg viewBox="0 0 100 100"><g fill="#2fd0bd" stroke="#0c6b62" stroke-width="2"><circle cx="42" cy="62" r="7"/><circle cx="58" cy="62" r="7"/><circle cx="50" cy="50" r="7"/><g class="a-stack"><circle cx="30" cy="50" r="7"/><circle cx="70" cy="50" r="7"/></g><g class="a-stack s2"><circle cx="38" cy="38" r="7"/><circle cx="62" cy="38" r="7"/></g><g class="a-stack s3"><circle cx="50" cy="26" r="7"/></g></g></svg>',
  needlewend:'<svg viewBox="0 0 100 100"><path class="a-sew" d="M12 30h56v22H30v22h58" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7"/></svg>'};
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.720l-11-6.5A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
 function build(){
@@ -134,7 +136,7 @@ function build(){
 build();addEventListener('pageshow',e=>{if(e.persisted)build()});
 // Every few seconds one tile, picked in turn, plays its scene.
 let fxI=0;setInterval(()=>{if(document.hidden||document.body.classList.contains('leaving'))return;const ts=document.querySelectorAll('.game');if(!ts.length)return;const t=ts[(fxI=(fxI+3)%ts.length)];t.classList.remove('show');void t.offsetWidth;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)},3200);
-const VERSION='22'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='23'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
