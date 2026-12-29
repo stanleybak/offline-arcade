@@ -116,7 +116,7 @@ function build(){
 (function(){const h=document.getElementById('ttl');[...'Offline Arcade'].forEach((c,i)=>{const s=document.createElement('span');if(c===' ')s.className='sp';else s.textContent=c;s.setAttribute('aria-hidden','true');s.style.animationDelay=(i*.045)+'s,'+(.8+i*.18)+'s';h.appendChild(s)});
   const sky=document.getElementById('sky');for(let i=0;i<26;i++){const d=document.createElement('i');d.style.left=(Math.random()*100)+'%';d.style.top=(Math.random()*100)+'%';d.style.animationDelay=(-Math.random()*3)+'s';d.style.animationDuration=(2+Math.random()*3)+'s';sky.appendChild(d)}})();
 build();addEventListener('pageshow',e=>{if(e.persisted)build()});
-const VERSION='18'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='19'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
