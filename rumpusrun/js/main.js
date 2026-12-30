@@ -1,6 +1,6 @@
 // Rumpus Run: start-up, the frame loop, steering, sounds, rewards, and the test hook.
 import { level, WORLDS } from './levels.js';
-import { Game, botSteer, troopR, gateText, landingPay, goldPay_ } from './game.js';
+import { Game, botSteer, CAREFUL, ORDINARY, troopR, gateLines, WEAPONS, landingPay, goldPay_ } from './game.js';
 import { World } from './world.js';
 import { initUI, store, prizeInfo, PRIZES } from './ui.js';
 
@@ -23,7 +23,7 @@ const canvas = document.getElementById('c');
 const world = new World(canvas);
 let ready = false, game = null, mode = 'title';      // title, map, shop, coll, run, down (boss beaten), stairs, result, lost
 let levelIndex = 0, paused = false, auto = false, res = null, info = null, downT = 0, coinsRun = 0, starT = 0, starK = 0, coinT = 0, lostT = 0;
-let steer = null, tutorMove = 0, shots = 0;
+let steer = null, tutorMove = 0, shots = 0, autoSkill = CAREFUL;
 const ptr = { down: false, id: -1, x0: 0, tx0: 0 }, keys = new Set(), sp = { x: 0, y: 0 };
 
 const app = {
@@ -129,12 +129,17 @@ function handle(ev) {
   for (const e of ev) {
     switch (e.t) {
       case 'gate': {
-        const g = e.shown, txt = g.op === 'F' ? 'Quick flick!' : gateText(g);
-        floatAt(txt, game.x, 2.4, game.d, 'big ' + (e.good ? 'good' : 'bad'));
-        if (e.op === '?') A.sfx('mystery');
-        if (g.op === 'F') A.sfx('rate'); else if (e.after >= e.before) A.sfx('gate_good', { n: clamp((e.after - e.before) / Math.max(20, e.before), 0, 1) }); else A.sfx('gate_bad');
+        const g = e.shown, names = { f: 'Flick rate ', p: 'Paint power ', r: 'Reach ' }, lines = gateLines(g).map((t, i) => (names[g.steps[i].op] || '') + t);
+        const up = e.after > e.before || (e.after === e.before && g.steps.some(q => 'fpr'.includes(q.op) && q.n > 0));
+        floatAt(lines.join('  '), game.x, 2.4, game.d, (lines.join('').length > 9 ? '' : 'big ') + (e.stat ? 'gold' : up ? 'good' : 'bad'));
+        if (e.myst) A.sfx('mystery');
+        if (e.stat && up) A.sfx('rate'); else if (up) A.sfx('gate_good', { n: clamp((e.after - e.before) / Math.max(20, e.before), 0, 1) }); else A.sfx('gate_bad');
         break;
       }
+      case 'canhit': A.sfx('hit'); break;
+      case 'canbreak': A.sfx('cage'); break;
+      case 'clonk': A.sfx('deny'); break;
+      case 'weapon': A.sfx('equip'); A.sfx('rate'); ui.weapon(e.key, e.tier, world.weaponIcon(e.key)); ui.banner(WEAPONS[e.key].name + (e.tier > 1 ? ' \u00d7' + e.tier : '')); break;
       case 'lose': floatAt('\u2212' + e.n, e.x, 1.6, e.d, 'bad'); A.sfx(e.why === 'gap' ? 'fall' : e.why === 'stomp' || e.why === 'sweep' ? 'ouch' : 'ouch'); break;
       case 'clash': A.sfx('clash'); break;
       case 'rhit': A.sfx('hit'); break;
@@ -168,7 +173,7 @@ function frame(now) {
     if (!paused) {
       if (mode === 'run') {
         const k = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0); if (k) { steer = game.tx + k * 14 * dt; tutorMove += 3; }
-        if (auto) steer = botSteer(game);
+        if (auto) steer = botSteer(game, autoSkill, dt);
       }
       const gdt = dt * world.slow;
       game.step(gdt, mode === 'run' ? steer : null); steer = null;
@@ -208,7 +213,7 @@ function fast(seconds, bot) {
   if (!game || (mode !== 'run' && mode !== 'down')) return;
   const dt = 1 / 60, keep = ['bossIn', 'bossDown', 'lost'];
   for (let t = 0; t < seconds && game.phase !== 'won' && game.phase !== 'lost'; t += dt) {
-    game.step(dt, bot ? botSteer(game) : null);
+    game.step(dt, bot ? botSteer(game, bot === 'ordinary' ? ORDINARY : CAREFUL, dt) : null);
     const ev = game.ev.filter(e => keep.includes(e.t)); game.ev.length = 0;
     for (const e of ev) { if (e.t === 'bossIn') { ui.bossBar(game.lv.boss.name); world.onEvent(game, e); } else if (e.t === 'lost') { mode = 'lost'; lostT = 0; } }
   }
@@ -220,7 +225,7 @@ window.__rr = {
     const g = game, b = g && g.boss;
     return {
       ready, mode, paused, level: levelIndex, name: g ? g.lv.name : '', world: g ? g.lv.worldKey : '', phase: g ? g.phase : '', count: g ? g.count : 0, x: g ? g.x : 0, d: g ? g.d : 0, len: g ? g.lv.len : 0, t: g ? g.t : 0,
-      fireMul: g ? g.fireMul : 1, fireRate: g ? g.fireRate() : 0, power: g ? g.power : 1, start: store.upgrades().start, arrive: g ? g.arrive : 0, freed: g ? g.freed : 0, cages: g ? g.cages.length : 0, lost: g ? g.lost : 0, gold: g ? g.goldGot : false,
+      fireMul: g ? g.fireMul : 1, powMul: g ? g.powMul : 1, range: g ? g.range() : 0, weapon: g ? { ...g.weapon } : null, dps: g ? g.dps() : 0, fireRate: g ? g.fireRate() : 0, power: g ? g.power : 1, start: store.upgrades().start, arrive: g ? g.arrive : 0, freed: g ? g.freed : 0, cages: g ? g.cages.length : 0, lost: g ? g.lost : 0, gold: g ? g.goldGot : false,
       boss: b ? { kind: b.kind, hp: b.hp, hpMax: b.hpMax, st: b.st, atk: b.atk } : null, onRoute: g ? g.onRoute : 0,
       result: res ? { steps: res.steps, top: res.top, coins: res.coins, stars: res.stars, nStars: res.nStars, stairCoins: res.stairCoins, prize: res.prize && res.prize.name, trophy: res.trophy && res.trophy.name } : null,
       stairs: world.st ? { phase: world.st.phase, step: world.st.step, total: world.st.total } : null, coinsRun,
@@ -228,14 +233,16 @@ window.__rr = {
     };
   },
   start(i) { startLevel(i, true); return this.state(); },
-  bot(seconds) { fast(seconds, true); return this.state(); },
+  bot(seconds, kind) { fast(seconds, kind === 'ordinary' ? 'ordinary' : true); return this.state(); },       // kind: 'careful' (default) or 'ordinary'
   skip(seconds) { fast(seconds, false); return this.state(); },
-  auto(on) { auto = on !== false; return auto; },                         // the bot steers while the game is drawn at normal speed
+  auto(on, kind) { auto = on !== false; autoSkill = kind === 'ordinary' ? ORDINARY : CAREFUL; return auto; },                         // the bot steers while the game is drawn at normal speed
   // Jumps to just before the boss with n Dabs (default: the count now).
   toBoss(n) { if (!game) return; for (const r of game.rows) r.done = true; for (const r of game.rivals) r.gone = true; for (const h of game.haz) h.done = true; if (game.gold) game.gold.st = 'gone'; game.pel.length = 0; if (n) game.count = n; game.d = game.lv.len - 2; world.dabs.length = 0; world.syncTroop(game, 0, true); world.camSnap = true; return this.state(); },
   // Beats the boss now with n Dabs and starts the staircase show.
   toStairs(n) { if (!game) return; if (game.phase === 'run') { this.toBoss(n); game.step(.4, null); } if (n) game.count = n; world.update(game, 0, game.ev.splice(0)); game.hitBoss(1e9, 0); handle(game.ev); world.update(game, 0, game.ev.splice(0)); downT = 2; return this.state(); },
-  set(o) { if (!game) return; if (o.count != null) game.count = o.count; if (o.x != null) { game.x = game.tx = o.x; } if (o.d != null) { game.d = o.d; for (const r of game.rows) if (r.d < o.d) r.done = true; for (const r of game.rivals) if (r.d < o.d + 4) r.gone = true; for (const h of game.haz) if (h.d < o.d + 14) h.done = true; for (const c of game.cages) if (c.d < o.d) c.open = true; } world.dabs.length = 0; world.syncTroop(game, 0, true); world.camSnap = true; return this.state(); },
+  set(o) { if (!game) return; if (o.count != null) game.count = o.count; if (o.x != null) { game.x = game.tx = o.x; if (game._bot) game._bot.out = o.x; } if (o.d != null) { game.d = o.d; for (const r of game.rows) if (r.d < o.d) r.done = true; for (const r of game.rivals) if (r.d < o.d + 4) r.gone = true; for (const h of game.haz) if (h.d < o.d + 14) h.done = true; for (const c of game.cages) if (c.d < o.d) c.open = true; } world.dabs.length = 0; world.syncTroop(game, 0, true); world.camSnap = true; return this.state(); },
+  weapon(key, tier) { if (!game || !WEAPONS[key]) return; game.weapon = { key, tier: tier || 1 }; ui.weapon(key, tier || 1, world.weaponIcon(key)); return this.state().weapon; },
+  pelletPx(key) { return game ? world.pelletPx(game, key) : null; },
   give(coins) { store.data.coins += coins; store.save(); ui.coins(); return store.data.coins; },
   unlock(n) { store.data.reached = Math.max(store.data.reached, n); store.save(); return store.data.reached; },
   go(name) { toScreen(name); return mode; },

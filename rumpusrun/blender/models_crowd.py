@@ -347,3 +347,15 @@ def boss_coo():
 def boss_coo_arm():
     for i, (ln, z) in enumerate([(2.6, 0), (2.3, -.45), (1.9, -.9)]):
         with at(0, 0, z, ry=.18 * i): B(ln / 2, 0, -.25, ln, .3, .62, ('slate', 'slateDark', 'lilac')[i], bev=.12)
+
+
+# A weapon canister: a fat paint tin with a spray nozzle. Shoot it open to get what is inside.
+@model('prop')
+def canister():
+    L(0, 0, 0, [(.78, 0), (.84, .06), (.84, .2), (.8, .24), (.8, 1.2), (.84, 1.24), (.84, 1.38), (.6, 1.5), (.3, 1.54)],
+      ['metalDark', 'metal', 'metal', 'cream', 'metal', 'metal', 'steel', 'steel'], n=12, angle=40)
+    L(0, 0, .45, [(.815, 0), (.815, .5)], 'ink', n=12, cap=False)
+    C(0, 0, 1.54, .2, .22, 'ink', n=8)
+    C(0, 0, 1.76, .27, .16, 'sun', n=8)
+    C(0, -.26, 1.84, .07, .16, 'ink', n=5, axis='y')
+    T(0, 0, 1.3, .86, .05, 'sun', n=12, m=4)

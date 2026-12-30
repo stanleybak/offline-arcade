@@ -1,6 +1,6 @@
-// Rumpus Run: the run itself, with no drawing. One Game is one attempt at a level: the troop, pellets, gates, rivals,
-// hazards, cages, the golden Dab, side routes and the boss. The view (world.js) reads this state and the event list.
-// Distances are metres; d runs forward along the track, x across it (the track is HALF metres wide on each side).
+// Rumpus Run: the run itself, with no drawing. One Game is one attempt at a level: the troop, pellets, gates, weapon
+// canisters, rivals, hazards, cages, the golden Dab, side routes and the boss. The view (world.js) reads this state and
+// the event list. Distances are metres; d runs forward along the track, x across it (HALF metres wide on each side).
 
 export const HALF = 5;            // half the width of the main track
 export const SP = 0.23;           // formation spacing: Dab i stands SP * sqrt(i) from the middle of the troop
@@ -9,6 +9,7 @@ export const ROUTE_X = 7.5, ROUTE_HALF = 1.5, ROUTE_RAMP = 7;   // a side route:
 export const PEL_SPEED = 30, PEL_RANGE = 24;
 export const MAX_COUNT = 999;
 export const BOSS_GAP = 20;       // the boss stands this far beyond the line where the troop stops
+export const REVEAL = 13;         // a late-reveal row shows its labels when the troop is this close
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const GOLDEN = 2.39996323;
@@ -21,55 +22,88 @@ export const troopR = n => Math.min(4.4, SP * Math.sqrt(Math.max(n, 1)) + .15);
 // Share of a disc (radius 1, centred on 0) that lies left of the line x = u.
 const discLeft = u => { u = clamp(u, -1, 1); return (u * Math.sqrt(1 - u * u) + Math.asin(u)) / Math.PI + .5; };
 
-// What each boss family does, in order, over and over.
+/* Weapons. A canister broken and then run through gives its weapon for the rest of the run. A different weapon replaces
+   the one held (at tier 1); the same weapon again raises its tier (to 3 at most), each tier adding three tenths to its damage.
+   rate and dmg multiply the troop's own fire rate and pellet power; n pellets leave per shot, fanned by `fan` m/s sideways
+   or set `gap` metres apart; `pierce` more things can be hit after the first; `block` multiplies damage to rival blocks. */
+export const WEAPONS = {
+  flick: { name: 'Flick', rate: 1, dmg: 1, n: 1, speed: 30, range: 0, col: null, size: 1 },
+  twin: { name: 'Twin flick', rate: 1, dmg: .85, n: 2, gap: .7, speed: 30, range: 0, col: '#4db8ff', size: .9 },
+  spray: { name: 'Wide spray', rate: 1, dmg: .72, n: 3, fan: 6, speed: 28, range: -2, col: '#c58cff', size: .85 },
+  blob: { name: 'Heavy blob', rate: .4, dmg: 4.6, n: 1, speed: 19, range: 0, col: '#ff9a2e', size: 2.1 },
+  streak: { name: 'Streak', rate: .8, dmg: 2, n: 1, speed: 46, range: 10, pierce: 2, block: 1.5, col: '#ffe14a', size: .8 },
+  drizzle: { name: 'Drizzle', rate: 2.6, dmg: .68, n: 1, speed: 34, range: -7, col: '#e8fbff', size: .62 },
+};
+export const WEAPON_KEYS = Object.keys(WEAPONS);
+
+/* What each boss family does, in order, over and over. Each family has one attack of its own:
+   flood (Gloop): paint over the whole floor but one lane;  clap (Clatterbot): both arms close on the middle;
+   steam (Whistler): a jet where you stand, then one where you ran to;  needles (Prickle): a comb of thin strips;
+   dive (Coo): the boss itself swoops down the lane you are in. */
 export const FAMILY = {
-  gloop: { pat: ['stomp', 'summon', 'stomp', 'stomp', 'summon'], sway: 1.6 },
-  clatter: { pat: ['sweep', 'stomp', 'sweep', 'summon', 'sweep'], sway: 2.2 },
-  whistler: { pat: ['stomp', 'stomp', 'summon', 'sweep', 'stomp'], sway: 1.2 },
-  prickle: { pat: ['summon', 'sweep', 'summon', 'stomp', 'sweep'], sway: .8 },
-  coo: { pat: ['sweep', 'stomp', 'summon', 'stomp', 'sweep', 'summon'], sway: 2.6 },
+  gloop: { pat: ['stomp', 'summon', 'flood', 'stomp', 'summon', 'flood'], sway: 1.6 },
+  clatter: { pat: ['sweep', 'clap', 'stomp', 'summon', 'clap', 'sweep'], sway: 2.2 },
+  whistler: { pat: ['stomp', 'steam', 'summon', 'sweep', 'steam'], sway: 1.2 },
+  prickle: { pat: ['summon', 'needles', 'sweep', 'needles', 'summon', 'stomp'], sway: .8 },
+  coo: { pat: ['dive', 'sweep', 'summon', 'stomp', 'dive', 'summon'], sway: 2.6 },
 };
 
-export function gateText(g) {
-  if (g.op === '?') return '?';
-  if (g.op === 'F') return 'F';
-  return (g.op === '-' ? '\u2212' : g.op === '/' ? '\u00f7' : g.op === 'x' ? '\u00d7' : '+') + g.n;
+/* A gate is a list of steps done in order. A step is { op, n }:
+   + - x /  change the head count;  %  adds n per cent of it (n may be negative);  =  sets it to n;
+   f p      add n per cent to the fire rate / pellet power;  r  adds n metres of range;  ?  a mystery. */
+const num = n => Number.isInteger(n) ? String(n) : n === .5 ? '\u00bd' : n === 1.5 ? '1\u00bd' : n === 2.5 ? '2\u00bd' : n === .25 ? '\u00bc' : n === .75 ? '\u00be' : String(n);
+export function stepText(s) {
+  const sg = s.n < 0 ? '\u2212' : '+', a = Math.abs(s.n);
+  switch (s.op) {
+    case '+': return '+' + s.n; case '-': return '\u2212' + s.n; case 'x': return '\u00d7' + num(s.n); case '/': return '\u00f7' + s.n;
+    case '%': return sg + a + '%'; case '=': return '=' + s.n; case 'f': case 'p': return sg + a + '%'; case 'r': return sg + a + 'm';
+    default: return '?';
+  }
 }
-// The head count after a gate. Gates never take the last Dab.
+export const gateLines = g => g.steps.map(stepText);
+// The head count after a gate (steps that change the weapon's numbers leave it alone). Gates never take the last Dab.
 export function applyGate(g, c) {
   let r = c;
-  if (g.op === '+') r = c + g.n; else if (g.op === '-') r = c - g.n; else if (g.op === 'x') r = c * g.n; else if (g.op === '/') r = Math.ceil(c / g.n);
-  else if (g.op === 'F') r = c - Math.floor(c * .25);
-  return clamp(Math.round(r), 1, MAX_COUNT);
+  for (const s of g.steps) {
+    if (s.op === '+') r += s.n; else if (s.op === '-') r -= s.n; else if (s.op === 'x') r *= s.n; else if (s.op === '/') r = Math.ceil(r / s.n);
+    else if (s.op === '%') r += r * s.n / 100; else if (s.op === '=') r = s.n;
+    r = Math.max(1, Math.round(r));
+  }
+  return clamp(r, 1, MAX_COUNT);
 }
+const G = (...steps) => ({ steps: steps.map(([op, n]) => ({ op, n })) });
+export const MYSTERY = [G(['+', 40]), G(['x', 2]), G(['+', 25]), G(['%', 50]), G(['-', 15]), G(['/', 2]), G(['f', 40]), G(['+', 60]), G(['%', -30]), G(['p', 40])];
 
 export class Game {
   // o: { start, fire, power } from the upgrades.
   constructor(lv, o = {}) {
     this.lv = lv; this.rng = mulberry((lv.seed || 7) * 7919 + 11);
     this.x = 0; this.tx = 0; this.d = 0; this.t = 0;
-    this.count = Math.max(1, o.start || 5); this.fire = o.fire || 1; this.power = o.power || 1; this.fireMul = 1;
+    this.count = Math.max(1, o.start || 5); this.fire = o.fire || 1; this.power = o.power || 1;
+    this.fireMul = 1; this.powMul = 1; this.rangeAdd = 0; this.weapon = { key: 'flick', tier: 1 };
     this.speed = lv.speed || SPEED;
     this.phase = 'run';                               // run, boss, won, lost
-    this.rows = lv.rows.map(r => ({ ...r, gates: r.gates.map(g => ({ ...g, hits: 0 })), order: r.gates.map((_, i) => i), from: r.gates.map((_, i) => i), swaps: 0, swapT: 1, done: false, picked: -1 }));
-    this.rivals = lv.rivals.map(r => this.block(r.n, r.x, r.d, r));
+    this.rows = lv.rows.map(r => ({ ...r, gates: r.gates.map(g => g.can ? { ...g, hp: g.hp0, broken: false } : { ...g, steps: g.steps.map(s => ({ ...s })), hits: 0 }), order: r.gates.map((_, i) => i), from: r.gates.map((_, i) => i), swaps: 0, swapT: 1, done: false, picked: -1 }));
+    const rm = lv.rm || 1;
+    this.rivals = lv.rivals.map(r => this.block(Math.max(1, Math.round(r.n * rm)), r.x, r.d, r));
     this.haz = lv.haz.map(h => ({ ...h, done: false, d0: h.d }));
     this.cages = lv.cages.map(c => ({ ...c, hp: 4, open: false }));
     this.gold = lv.gold ? { d: lv.gold.d, x: 0, ph: this.rng() * 6, st: 'idle', run: 0 } : null;
     this.routes = lv.routes;
-    this.pel = []; this.ev = []; this.fireAcc = 0; this.clashAcc = 0;
+    this.pel = []; this.ev = []; this.fireAcc = 0; this.clashAcc = 0; this.shots = 0;
     this.boss = null; this.arrive = 0; this.freed = 0; this.strays = 0; this.goldGot = false; this.lost = 0; this.peak = this.count;
     this.onRoute = 0;                                 // -1 or 1 while the troop is on a side route
   }
 
+  // o.helm: bucket heads (3 hits each). o.brute: big ones (8 hits each, and each takes 3 Dabs with it).
   block(n, x, d, o = {}) {
-    const hpEach = o.helm ? 3 : 1, cols = clamp(Math.round(Math.sqrt(n * 1.7)), 2, 13);
-    return { n, n0: n, hp: n * hpEach, hpEach, x, d, cols, w: cols * .52, helm: !!o.helm, hunt: !!o.hunt, speed: o.speed || 2.6, awake: !!o.awake, gone: false, clash: false, id: (this.bid = (this.bid || 0) + 1) };
+    const hpEach = o.brute ? 8 : o.helm ? 3 : 1, sp = o.brute ? .9 : .52, cols = clamp(Math.round(Math.sqrt(n * 1.7)), o.brute ? 1 : 2, o.brute ? 8 : 13);
+    return { n, n0: n, hp: n * hpEach, hpEach, x, d, cols, sp, w: cols * sp, helm: !!o.helm, brute: !!o.brute, takes: o.brute ? 3 : 1, hunt: !!o.hunt, speed: o.speed || 2.6, awake: !!o.awake, gone: false, clash: false, id: (this.bid = (this.bid || 0) + 1) };
   }
 
   hw() { const r = troopR(this.count); return this.onRoute ? Math.min(r, ROUTE_HALF) : r; }
-
   route() { for (const r of this.routes) if (this.d >= r.d0 - 1 && this.d <= r.d1 + 1) return r; return null; }
+  revealed(r) { return !r.hide || r.d - this.d < REVEAL; }
 
   // Where the middle of the troop may be.
   limits(out) {
@@ -90,18 +124,26 @@ export class Game {
 
   // Share of the troop standing between x = a and x = b.
   share(a, b) { const h = this.hw(); return discLeft((b - this.x) / h) - discLeft((a - this.x) / h); }
+  shareAll(zones) { let f = 0; for (const z of zones) f += this.share(z.a, z.b); return Math.min(1, f); }
 
   lose(n, why, x, d) {
     n = Math.min(n, this.count); if (n <= 0) return 0;
     this.count -= n; this.lost += n; this.ev.push({ t: 'lose', n, why, x, d }); return n;
   }
 
+  range() { return Math.max(10, PEL_RANGE + this.rangeAdd + WEAPONS[this.weapon.key].range); }
+  dmg() { return this.power * this.powMul * WEAPONS[this.weapon.key].dmg * (1 + .3 * (this.weapon.tier - 1)); }
+  // Shots a second (a shot may be several pellets).
+  fireRate() { return 2.1 * this.fire * this.fireMul * WEAPONS[this.weapon.key].rate * Math.sqrt(Math.min(this.count, 400)); }
+  // Damage a second if every pellet lands on one thing.
+  dps() { const W = WEAPONS[this.weapon.key]; return this.fireRate() * W.n * this.dmg(); }
+
   hasTarget() {
-    const far = this.d + PEL_RANGE + 6;
+    const far = this.d + this.range() + 6;
     if (this.boss && this.boss.st !== 'intro') return true;
-    for (const b of this.rivals) if (!b.gone && b.n > 0 && b.d > this.d && b.d - b.n / b.cols * .52 < far) return true;
+    for (const b of this.rivals) if (!b.gone && b.n > 0 && b.d > this.d && b.d - b.n / b.cols * b.sp < far) return true;
     for (const c of this.cages) if (!c.open && c.d > this.d && c.d < far) return true;
-    for (const r of this.rows) if (!r.done && r.d > this.d && r.d < far) for (const g of r.gates) if (g.grow) return true;
+    for (const r of this.rows) if (!r.done && r.d > this.d && r.d < far) for (const g of r.gates) if (g.grow || (g.can && !g.broken)) return true;
     return false;
   }
 
@@ -122,51 +164,54 @@ export class Game {
     if (this.count <= 0 && this.phase !== 'won') { this.count = 0; this.phase = 'lost'; this.ev.push({ t: 'lost' }); }
   }
 
-  fireRate() { return 2.1 * this.fire * this.fireMul * Math.sqrt(Math.min(this.count, 400)); }
-
   stepFire(dt) {
     if (!this.hasTarget()) { this.fireAcc = Math.min(this.fireAcc, .5); return; }
     this.fireAcc += this.fireRate() * dt;
-    const h = this.hw();
+    const h = this.hw(), W = WEAPONS[this.weapon.key], key = this.weapon.key, dmg = this.dmg(), rg = this.range();
     while (this.fireAcc >= 1) {
       this.fireAcc -= 1;
-      const a = this.rng() * 6.283, r = Math.sqrt(this.rng()) * h * .9;
-      this.pel.push({ x: this.x + Math.cos(a) * r, d: this.d + Math.abs(Math.sin(a)) * r * .8, d0: this.d });
-      this.shots = (this.shots || 0) + 1;
+      const a = this.rng() * 6.283, r = Math.sqrt(this.rng()) * h * .9, x = this.x + Math.cos(a) * r, d = this.d + Math.abs(Math.sin(a)) * r * .8;
+      for (let k = 0; k < W.n; k++) {
+        const u = W.n > 1 ? k / (W.n - 1) * 2 - 1 : 0;
+        this.pel.push({ x: x + u * (W.gap || 0) / 2, d, d0: d, vx: u * (W.fan || 0), w: key, dmg, speed: W.speed, range: rg, pierce: W.pierce || 0, last: null });
+      }
+      this.shots++; this.muzzle = { x, d };
     }
   }
 
   stepPellets(dt) {
-    const P = this.pel, pw = this.power; let w = 0;
+    const P = this.pel; let w = 0;
     for (let i = 0; i < P.length; i++) {
-      const p = P[i], was = p.d; p.d += PEL_SPEED * dt;
-      let hit = false;
+      const p = P[i], was = p.d; p.d += p.speed * dt; p.x += p.vx * dt;
+      let hit = false, what = null;
       for (const b of this.rivals) {
-        if (b.gone || b.n <= 0) continue;
-        const front = b.d - Math.ceil(b.n / b.cols) * .52;
+        if (b.gone || b.n <= 0 || p.last === b) continue;
+        const front = b.d - Math.ceil(b.n / b.cols) * b.sp;
         if (p.d >= front && was <= b.d + .5 && Math.abs(p.x - b.x) <= b.w / 2 + .2) {
-          b.hp -= pw; const n = Math.max(0, Math.ceil(b.hp / b.hpEach - 1e-9)), k = b.n - n; b.n = n;
-          this.ev.push({ t: 'rhit', x: p.x, d: front, k, helm: b.helm }); if (n <= 0) b.gone = true; hit = true; break;
+          b.hp -= p.dmg * (WEAPONS[p.w].block || 1); const n = Math.max(0, Math.ceil(b.hp / b.hpEach - 1e-9)), k = b.n - n; b.n = n;
+          this.ev.push({ t: 'rhit', x: p.x, d: front, k, helm: b.helm, w: p.w }); if (n <= 0) b.gone = true; hit = true; what = b; break;
         }
       }
-      if (!hit && this.boss && this.boss.hp > 0 && this.boss.st !== 'intro') {
+      if (!hit && this.boss && this.boss.hp > 0 && this.boss.st !== 'intro' && p.last !== this.boss) {
         const b = this.boss;
-        if (p.d >= b.d - 1.3 && Math.abs(p.x - b.x) < b.hw) { this.hitBoss(pw, p.x); hit = true; }
+        if (p.d >= b.d - 1.3 && Math.abs(p.x - b.x) < b.hw) { this.hitBoss(p.dmg, p.x, p.w); hit = true; what = b; }
       }
       if (!hit) for (const c of this.cages) {
-        if (c.open || was > c.d || p.d < c.d - .6 || Math.abs(p.x - c.x) > 1) continue;
-        c.hp -= pw; this.ev.push({ t: 'chit', x: c.x, d: c.d }); hit = true; if (c.hp <= 0) this.openCage(c); break;
+        if (c.open || was > c.d || p.d < c.d - .6 || Math.abs(p.x - c.x) > 1 || p.last === c) continue;
+        c.hp -= p.dmg; this.ev.push({ t: 'chit', x: c.x, d: c.d }); hit = true; what = c; if (c.hp <= 0) this.openCage(c); break;
       }
       if (!hit) for (const r of this.rows) {
-        if (r.done || was > r.d || p.d < r.d) continue;
+        if (r.done || was > r.d || p.d < r.d || p.last === r) continue;
         const k = r.gates.length, li = Math.floor((p.x - r.x0) / (r.x1 - r.x0) * k);
         if (li < 0 || li >= k) continue;
         const g = r.gates[r.order[li]];
-        if (g.grow && g.n < g.max) { g.n = Math.min(g.max, g.n + g.grow); g.hits++; this.ev.push({ t: 'grow', row: r, g, x: p.x, d: r.d }); hit = true; }
-        else if (g.grow) hit = true;
+        if (g.can) {
+          if (!g.broken) { g.hp = Math.max(0, g.hp - p.dmg); hit = true; what = r; this.ev.push({ t: 'canhit', row: r, g, x: p.x, d: r.d, w: p.w }); if (g.hp <= 0) { g.broken = true; this.ev.push({ t: 'canbreak', row: r, g, x: r.x0 + (li + .5) * (r.x1 - r.x0) / k, d: r.d }); } }
+        } else if (g.grow && this.revealed(r)) { if (g.steps[0].n < g.max) { g.steps[0].n = Math.min(g.max, g.steps[0].n + g.grow); g.hits++; this.ev.push({ t: 'grow', row: r, g, x: p.x, d: r.d }); } hit = true; what = r; }
         break;
       }
-      if (!hit && p.d - p.d0 < PEL_RANGE + (p.d0 - this.d < -1 ? 0 : 0)) P[w++] = p;
+      if (hit) { if (p.pierce > 0) { p.pierce--; p.last = what; hit = false; } }
+      if (!hit && p.d - p.d0 < p.range && Math.abs(p.x) < 11) P[w++] = p;
     }
     P.length = w;
   }
@@ -185,19 +230,30 @@ export class Game {
       const k = r.gates.length, f = (this.x - r.x0) / (r.x1 - r.x0);
       if (f < -.12 || f > 1.12) continue;                          // the troop is on the other strip
       const li = clamp(Math.floor(f * k), 0, k - 1), g = r.gates[r.order[li]];
-      r.picked = li; this.passGate(g, r, li);
+      r.picked = li;
+      const x = r.x0 + (li + .5) * (r.x1 - r.x0) / k;
+      if (g.can) this.passCan(g, r, x); else this.passGate(g, r, li, x);
     }
   }
 
-  passGate(g, r, li) {
-    const before = this.count; let shown = g, kind = g.op;
-    if (g.op === '?') {
-      const pool = this.lv.mystery || MYSTERY; shown = { ...pool[Math.floor(this.rng() * pool.length)] }; g.rev = shown;
-      if (shown.op === 'F') this.fireMul *= 1.5;
-    } else if (g.op === 'F') this.fireMul *= 1.5;
+  passCan(g, r, x) {
+    if (!g.broken) { this.ev.push({ t: 'clonk', x, d: r.d, row: r }); return; }
+    const W = this.weapon;
+    if (W.key === g.weapon) W.tier = Math.min(3, W.tier + 1); else { W.key = g.weapon; W.tier = 1; }
+    g.taken = true; this.ev.push({ t: 'weapon', key: W.key, tier: W.tier, x, d: r.d, row: r });
+  }
+
+  passGate(g, r, li, x) {
+    const before = this.count; let shown = g; const myst = g.steps[0].op === '?';
+    if (myst) { const pool = this.lv.mystery || MYSTERY, m = pool[Math.floor(this.rng() * pool.length)]; shown = { steps: m.steps.map(s => ({ ...s })) }; g.rev = shown; }
     this.count = applyGate(shown, before);
-    const x = r.x0 + (li + .5) * (r.x1 - r.x0) / r.gates.length;
-    this.ev.push({ t: 'gate', op: kind, shown, before, after: this.count, x, d: r.d, row: r, li, good: this.count >= before || shown.op === 'F' });
+    let stat = false;
+    for (const s of shown.steps) {
+      if (s.op === 'f') { this.fireMul = Math.max(.3, this.fireMul * (1 + s.n / 100)); stat = true; }
+      else if (s.op === 'p') { this.powMul = Math.max(.3, this.powMul * (1 + s.n / 100)); stat = true; }
+      else if (s.op === 'r') { this.rangeAdd = clamp(this.rangeAdd + s.n, -12, 20); stat = true; }
+    }
+    this.ev.push({ t: 'gate', myst, shown, before, after: this.count, x, d: r.d, row: r, li, stat });
   }
 
   stepRivals(dt) {
@@ -205,7 +261,7 @@ export class Game {
     for (const b of this.rivals) {
       if (b.gone) continue;
       if (b.n <= 0) { b.gone = true; continue; }
-      const depth = Math.ceil(b.n / b.cols) * .52, gap = b.d - depth - this.d;
+      const depth = Math.ceil(b.n / b.cols) * b.sp, gap = b.d - depth - this.d;
       if (!b.awake && gap < 46) b.awake = true;
       b.clash = false;
       if (b.awake) {
@@ -219,8 +275,8 @@ export class Game {
         b.d = Math.max(b.d, this.d + h * .85 + depth);            // the troop pushes the block along while they fight
         this.clashAcc += (22 + .45 * Math.min(this.count, b.n)) * dt;
         while (this.clashAcc >= 1 && b.n > 0 && this.count > 0) {
-          this.clashAcc -= 1; b.n--; b.hp -= b.hpEach; this.count--; this.lost++;
-          this.ev.push({ t: 'clash', x: clamp(b.x, this.x - h, this.x + h), d: this.d + h * .85 });
+          this.clashAcc -= 1; b.n--; b.hp -= b.hpEach; const k = Math.min(b.takes, this.count); this.count -= k; this.lost += k;
+          this.ev.push({ t: 'clash', x: clamp(b.x, this.x - h, this.x + h), d: this.d + h * .85, k });
         }
         if (b.n <= 0) b.gone = true;
       } else if (b.d < this.d - h - 3) b.gone = true;
@@ -241,8 +297,8 @@ export class Game {
       h.done = true;
       const f = this.share(a, b);
       if (f < .03) continue;
-      const cap = Math.max(3, Math.round(this.count * .3));
-      const n = clamp(Math.round(f * this.count * (h.type === 'gap' ? .5 : .42)), 1, cap);
+      const k = this.lv.hazK || 1, cap = Math.max(3, Math.round(this.count * .38));
+      const n = clamp(Math.round(f * this.count * (h.type === 'gap' ? .55 : .46) * k), 1, cap);
       h.took = this.lose(n, h.type, clamp(this.x, a, b), at);
     }
   }
@@ -274,40 +330,56 @@ export class Game {
   startBoss() {
     const B = this.lv.boss, F = FAMILY[B.kind];
     this.boss = { kind: B.kind, grand: !!B.grand, hp: B.hp, hpMax: B.hp, x: 0, d: this.lv.len + 6 + BOSS_GAP, hw: B.grand ? 2.7 : 2.3, t: 0, st: 'intro', stT: 1.6,
-      zone: null, atk: null, pi: 0, pat: F.pat, sway: F.sway, tempo: B.tempo || 1, sum: B.sum || 8, hitT: 0, swayT: 0 };
+      zone: null, zones: null, next: null, second: false, atk: null, pi: 0, pat: F.pat, sway: F.sway, tempo: B.tempo || 1, sum: B.sum || 8, hitT: 0, swayT: 0, bite: B.bite || 1 };
     this.ev.push({ t: 'bossIn' });
   }
 
-  hitBoss(pw, x) {
-    const b = this.boss; b.hp -= pw; b.hitT = .12; this.ev.push({ t: 'bhit', x, d: b.d - 1.3 });
-    if (b.hp <= 0) { b.hp = 0; b.st = 'down'; this.phase = 'won'; this.pel.length = 0; for (const r of this.rivals) r.gone = true; this.ev.push({ t: 'bossDown' }); }
+  hitBoss(pw, x, w) {
+    const b = this.boss; b.hp -= pw; b.hitT = .12; this.ev.push({ t: 'bhit', x, d: b.d - 1.3, w });
+    if (b.hp <= 0) { b.hp = 0; b.st = 'down'; b.zones = b.zone = null; this.phase = 'won'; this.pel.length = 0; for (const r of this.rivals) r.gone = true; this.ev.push({ t: 'bossDown' }); }
+  }
+
+  // The strips an attack covers, from where the troop stands now.
+  zonesFor(a, b) {
+    const x = this.x, E = HALF + .3;
+    if (a === 'stomp') { const w = b.grand ? 2.2 : 1.9, c = clamp(x, -HALF + w, HALF - w); return [{ a: c - w, b: c + w }]; }
+    if (a === 'sweep') return [x < 0 ? { a: -E, b: 1 } : { a: -1, b: E }];
+    if (a === 'flood') { const c = x < 0 ? 3.1 : -3.1; return [{ a: -E, b: c - 1.7 }, { a: c + 1.7, b: E }]; }        // one dry lane, on the far side
+    if (a === 'clap') return [{ a: -E, b: -1.9 }, { a: 1.9, b: E }];
+    if (a === 'needles') { const o = this.rng() * 2.6, z = []; for (let c = -HALF - 1 + o; c < HALF + 1; c += 2.6) z.push({ a: c - .42, b: c + .42 }); return z; }
+    if (a === 'dive') { const c = clamp(x, -HALF + 2.4, HALF - 2.4); return [{ a: c - 2.4, b: c + 2.4 }]; }
+    const c = clamp(x, -HALF + 1.7, HALF - 1.7); return [{ a: c - 1.7, b: c + 1.7 }];                             // steam
   }
 
   stepBoss(dt) {
     const b = this.boss; if (b.st === 'down') return;
     b.t += dt; b.hitT = Math.max(0, b.hitT - dt); b.stT -= dt;
+    const tempo = b.tempo * (1 + Math.min(1, b.t / 45) * .5);              // the longer the fight, the faster the boss
     if (b.st === 'idle' || b.st === 'intro') { if (b.st === 'idle') b.swayT += dt; b.x = Math.sin(b.swayT * .7) * b.sway; }
     if (b.stT > 0) return;
-    const h = this.hw();
-    if (b.st === 'intro') { b.st = 'idle'; b.stT = 1.1 / b.tempo; }
+    if (b.st === 'intro') { b.st = 'idle'; b.stT = 1.1 / tempo; }
     else if (b.st === 'idle') {
-      const a = b.pat[b.pi % b.pat.length]; b.pi++; b.atk = a;
-      if (a === 'stomp') { const w = b.grand ? 2.2 : 1.9, c = clamp(this.x, -HALF + w, HALF - w); b.zone = { a: c - w, b: c + w }; b.st = 'warn'; b.stT = 1.15 / b.tempo; }
-      else if (a === 'sweep') { b.zone = this.x < 0 ? { a: -HALF - .3, b: 1 } : { a: -1, b: HALF + .3 }; b.st = 'warn'; b.stT = 1.3 / b.tempo; }
-      else { b.zone = null; b.st = 'call'; b.stT = .8; }
-      this.ev.push({ t: 'warn', atk: a, zone: b.zone });
+      const second = !!b.next, a = b.next || b.pat[b.pi++ % b.pat.length]; b.atk = a; b.next = null;
+      if (a === 'summon') { b.zones = b.zone = null; b.st = 'call'; b.stT = .8; }
+      else {
+        b.zones = this.zonesFor(a, b); b.zone = b.zones[0]; b.st = 'warn';
+        b.stT = (a === 'sweep' ? 1.3 : a === 'flood' ? 1.7 : a === 'clap' ? 1.25 : a === 'needles' ? 1.2 : a === 'dive' ? .95 : a === 'steam' ? (second ? .75 : 1.05) : 1.15) / tempo;
+        if (a === 'dive') b.x = (b.zone.a + b.zone.b) / 2;
+      }
+      this.ev.push({ t: 'warn', atk: a, zones: b.zones, zone: b.zone });
     } else if (b.st === 'warn') {
-      const f = this.share(b.zone.a, b.zone.b), z = b.zone;
-      let n = 0;
-      if (f > .03) n = this.lose(clamp(Math.round(f * this.count * (b.atk === 'sweep' ? .3 : .26)), 1, Math.max(3, Math.round(this.count * .3))), b.atk, clamp(this.x, z.a, z.b), this.d);
-      this.ev.push({ t: 'strike', atk: b.atk, zone: z, n });
-      b.st = 'strike'; b.stT = .55;
+      const f = this.shareAll(b.zones), z = b.zone, a = b.atk;
+      let n = 0; const k = (a === 'sweep' || a === 'dive' ? .3 : a === 'needles' ? .3 : a === 'flood' || a === 'clap' ? .28 : .26) * b.bite;
+      if (f > .03) n = this.lose(clamp(Math.round(f * this.count * k), 1, Math.max(3, Math.round(this.count * .34))), a, clamp(this.x, z.a, z.b), this.d);
+      this.ev.push({ t: 'strike', atk: a, zones: b.zones, zone: z, n });
+      if (a === 'steam' && !b.second) { b.second = true; b.next = 'steam'; b.st = 'idle'; b.stT = .12; }        // the second jet follows at once
+      else { b.second = false; b.st = 'strike'; b.stT = .55; }
     } else if (b.st === 'call') {
       const two = b.grand || b.sum >= 16, n = two ? Math.ceil(b.sum / 2) : b.sum;
       for (const sx of two ? [-2.6, 2.6] : [clamp(this.x, -3, 3)]) this.rivals.push(this.block(n, sx, b.d - 2.5, { awake: true, hunt: true, speed: 4.2 }));
       this.ev.push({ t: 'summon', n: b.sum });
       b.st = 'strike'; b.stT = .4;
-    } else { b.st = 'idle'; b.zone = null; b.atk = null; b.stT = (1.5 + this.rng() * .5) / b.tempo; }
+    } else { b.st = 'idle'; b.zones = b.zone = null; b.atk = null; b.stT = (1.5 + this.rng() * .5) / tempo; }
   }
 
   /* ---------------------------------------------------------------- results */
@@ -323,68 +395,89 @@ export class Game {
   }
 }
 
-// Coins for reaching the k-th landing of the staircase (every tenth step): they rise as you climb.
 export const goldPay_ = lv => 30 + lv.index * 3;
+// Coins for reaching the k-th landing of the staircase (every tenth step): they rise as you climb.
 export const landingPay = k => 2 + Math.floor(k / 2);
 
-export const MYSTERY = [{ op: '+', n: 40 }, { op: 'x', n: 2 }, { op: '+', n: 25 }, { op: 'x', n: 2 }, { op: '-', n: 15 }, { op: '/', n: 2 }, { op: 'F', n: 0 }, { op: '+', n: 60 }];
+/* ------------------------------------------------------------------ the bots ------------------------------------ */
+// Two players for testing. CAREFUL reads every label exactly and reacts at once. ORDINARY misjudges labels (more so the
+// harder they are to work out), sometimes picks a lane without thinking, decides late, moves its finger at a human
+// speed and does not always see a hazard or a boss's warning in time.
+export const CAREFUL = { noise: 0, miss: 0, see: 15, far: 40, hand: 99, blind: 0, lag: 0 };
+export const ORDINARY = { noise: .22, miss: .1, see: 10, far: 22, hand: 11, blind: .3, lag: .4 };
 
-/* ------------------------------------------------------------------ the bot ------------------------------------- */
+// What a lane is worth to the troop, as a head count: Dabs after it, plus a guess at what firepower is worth.
+function laneWorth(g, q, gap) {
+  const c = g.count;
+  if (q.can) {
+    if (!q.broken && q.hp > g.dps() * Math.max(0, Math.min(gap, g.range()) - 1) / g.speed * .9) return c * .96;
+    const W = g.weapon, gain = (g.wBias || 0) + (W.key === q.weapon ? (W.tier < 3 ? .25 : 0) : W.key === 'flick' ? .6 : W.tier > 1 ? -.1 : .12);
+    return c * (1 + gain) + 6;
+  }
+  if (q.steps[0].op === '?') return c * 1.1 + 6;
+  let v = applyGate(q, c), f = 0;
+  if (q.grow) v = applyGate({ steps: [{ op: '+', n: Math.min(q.max, q.steps[0].n + g.fireRate() * WEAPONS[g.weapon.key].n * Math.max(0, gap - 4) / g.speed * .8 * q.grow) }] }, c);
+  for (const s of q.steps) { if (s.op === 'f' || s.op === 'p') f += s.n / 100 * .55; else if (s.op === 'r') f += s.n * .012; }
+  return v * (1 + f) + (f > 0 ? 4 : 0);
+}
+const hardness = q => q.can ? .6 : q.steps.length > 1 ? 1.6 : '%x/='.includes(q.steps[0].op) ? 1.2 : 'fpr'.includes(q.steps[0].op) ? 1.5 : .5;
 
-function gateValue(g, c, pump) {
-  if (g.op === '?') return c * 1.12 + 6;
-  if (g.op === 'F') return c >= 40 ? c * .98 : c * .7;
-  if (g.grow) return applyGate({ op: '+', n: Math.min(g.max, g.n + pump) }, c);
-  return applyGate(g, c);
+// The x with the least of the troop inside the strips, nearest to where it is now.
+function safeX(g, zones, L) {
+  let best = g.x, bv = 9; const keep = g.x;
+  for (let x = L.lo; x <= L.hi + .01; x += .2) { g.x = x; const f = g.shareAll(zones) + Math.abs(x - keep) * .004; if (f < bv - 1e-6) { bv = f; best = x; } }
+  g.x = keep; return best;
 }
 
-// Where a sensible player would put the middle of the troop right now.
-export function botSteer(g) {
+// Where this player would put the middle of the troop right now. S: CAREFUL or ORDINARY; dt: the time step.
+export function botSteer(g, S = CAREFUL, dt = 1 / 60) {
+  const B = g._bot || (g._bot = { rng: mulberry((g.lv.seed || 1) * 31 + (g.botSeed || 0) * 977 + 5), rows: new Map(), haz: new Map(), out: g.x, seenT: 0, seenZ: null, sawIt: true });
+  const want = botWant(g, S, B), L = g.limits({});
+  B.out += clamp(want - B.out, -S.hand * dt, S.hand * dt);
+  return clamp(B.out, L.lo, L.hi);
+}
+
+function botWant(g, S, B) {
   const h = g.hw(), L = g.limits({}), c = g.count;
   let tx = g.tx, why = '';
   if (g.phase === 'boss' && g.boss) {
     const b = g.boss; tx = clamp(b.x, -3.6, 3.6);
     let near = null; for (const r of g.rivals) if (!r.gone && (!near || r.d < near.d)) near = r;
     if (near && near.d - g.d < 14) tx = clamp(near.x, -4, 4);
-    if (b.zone && b.st === 'warn') {
-      const z = b.zone, m = h * .8;
-      if (tx + m > z.a && tx - m < z.b) {
-        const left = z.a - m, right = z.b + m, okL = left >= L.lo - .01, okR = right <= L.hi + .01;
-        if (okL && okR) tx = Math.abs(left - g.x) < Math.abs(right - g.x) ? left : right;
-        else if (okL) tx = left; else if (okR) tx = right;
-        else tx = (z.a - L.lo) > (L.hi - z.b) ? L.lo : L.hi;
-      }
+    if (b.zones && b.st === 'warn') {
+      if (B.seenZ !== b.zones) { B.seenZ = b.zones; B.seenT = g.t; B.sawIt = B.rng() >= S.blind * .5; }
+      if (g.t - B.seenT >= S.lag && B.sawIt) { const keep = g.x; g.x = tx; const bad = g.shareAll(b.zones) > .02; g.x = keep; if (bad) tx = safeX(g, b.zones, L); }
     }
     return clamp(tx, L.lo, L.hi);
   }
-  const route = g.route(), on = g.onRoute;
+  const on = g.onRoute;
   let row = null;
-  for (const r of g.rows) { if (r.done || r.d <= g.d) continue; const side = r.x0 > HALF ? 1 : r.x1 < -HALF ? -1 : 0; if (side !== on && !(side && route && g.d < route.d0 + ROUTE_RAMP)) { if (side === 0 && on === 0) { row = r; break; } continue; } row = r; break; }
+  for (const r of g.rows) { if (r.done || r.d <= g.d) continue; if ((r.side || 0) === on) { row = r; break; } }
   const rowGap = row ? row.d - g.d : 1e9;
-  const growRow = row && row.gates.some(q => q.grow && q.n < q.max);
-  if (row && row.gates.length > 1 && (rowGap < 15 || (growRow && rowGap < 40) || (row.swap && rowGap < 26))) {
+  const early = row && g.revealed(row) && row.gates.some(q => (q.grow && q.steps[0].n < q.max) || (q.can && !q.broken));
+  if (row && row.gates.length > 1 && g.revealed(row) && (rowGap < S.see || (early && rowGap < S.far) || (row.swap && rowGap < S.see + 11))) {
     let order = row.order;
-    for (let s = row.swaps; s < row.swap; s++) order = order.length === 2 ? [order[1], order[0]] : [order[1], order[2], order[0]];
-    const k = row.gates.length, pump = g.fireRate() * Math.max(0, rowGap - 4) / g.speed * .8;
+    if (S.noise === 0) for (let s = row.swaps; s < row.swap; s++) order = order.length === 2 ? [order[1], order[0]] : [order[1], order[2], order[0]];
+    const k = row.gates.length;
+    let M = B.rows.get(row); if (!M) { M = { miss: B.rng() < S.miss ? Math.floor(B.rng() * k) : -1, n: row.gates.map(q => 1 + (B.rng() - .5) * 2 * S.noise * hardness(q)) }; B.rows.set(row, M); }
     let best = -1, bv = -1e9;
-    for (let li = 0; li < k; li++) { const q = row.gates[order[li]]; const v = gateValue(q, c, q.grow ? pump * q.grow : 0); if (v > bv) { bv = v; best = li; } }
+    for (let li = 0; li < k; li++) { const gi = order[li], q = row.gates[gi]; let v = laneWorth(g, q, rowGap); v = c + (v - c) * M.n[gi] + (M.n[gi] - 1) * c * .5; if (M.miss === gi) v = 1e9; if (M.lock === gi && (q.broken || rowGap > 5)) v += c * .5; if (v > bv) { bv = v; best = li; } }
+    { const q = row.gates[order[best]]; if (q.can && M.lock == null) M.lock = order[best]; }
     tx = row.x0 + (best + .5) * (row.x1 - row.x0) / k; why = 'gate';
   } else {
-    // nearest other thing worth steering for
     let pick = null, pd = 1e9;
     for (const cg of g.cages) { const gap = cg.d - g.d; if (!cg.open && gap > -1 && gap < 24 && gap < pd && (Math.abs(cg.x) > HALF + .5 ? on !== 0 : on === 0) && rowGap - gap > 4) { pd = gap; pick = { x: cg.x - Math.sign(cg.x) * Math.min(h, .9), why: 'cage' }; } }
     if (g.gold && g.gold.st !== 'caught' && g.gold.st !== 'gone' && on === 0) { const gap = g.gold.d - g.d; if (gap < 12 && gap < pd && rowGap > 8) { pd = gap; pick = { x: g.gold.x, why: 'gold' }; } }
     for (const b of g.rivals) {
-      if (b.gone) continue; const gap = b.d - Math.ceil(b.n / b.cols) * .52 - g.d; if (gap < -1 || gap > 30 || gap >= pd) continue;
+      if (b.gone) continue; const gap = b.d - Math.ceil(b.n / b.cols) * b.sp - g.d; if (gap < -1 || gap > 30 || gap >= pd) continue;
       if ((Math.abs(b.x) > HALF + .5) !== (on !== 0)) continue;
-      const kills = g.fireRate() * g.power / b.hpEach * Math.max(0, gap - 2) / (g.speed + b.speed) * .7, left = b.n - kills;
+      const kills = g.dps() / b.hpEach * Math.max(0, gap - 2) / (g.speed + b.speed) * .7, left = (b.n - kills) * b.takes;
       if (b.hunt || left < Math.max(2, c * .12)) { pd = gap; pick = { x: b.x, why: 'fight' }; }
       else { const away = (b.x >= g.x ? -1 : 1), x = b.x + away * (b.w / 2 + h + .7); pd = gap; pick = { x: (x < L.lo - .3 || x > L.hi + .3) ? b.x - away * (b.w / 2 + h + .7) : x, why: 'dodge' }; }
     }
-    for (const r of g.routes) { const gap = r.d0 - g.d; if (on === 0 && gap < 6 && gap > -ROUTE_RAMP + 2 && r.take !== false && h < 2.6) { pick = { x: r.side * ROUTE_X, why: 'route' }; pd = 0; } }
+    for (const r of g.routes) { const gap = r.d0 - g.d; if (on === 0 && gap < 6 && gap > -ROUTE_RAMP + 2 && h < 2.6 && S.noise === 0) { pick = { x: r.side * ROUTE_X, why: 'route' }; pd = 0; } }
     if (on !== 0 && !pick) pick = { x: on * ROUTE_X, why: 'route' };
     if (pick) { tx = pick.x; why = pick.why; }
-    else if (row && row.gates.length > 1 && rowGap < 40 && !on) tx = g.x * .98;
   }
   // hazards close ahead come first
   if (why !== 'gate' || rowGap > 6) {
@@ -394,7 +487,9 @@ export function botSteer(g) {
       if (z.type === 'pin') { gap = (z.d - g.d) * g.speed / (g.speed + z.v); a = z.x - z.hw; b = z.x + z.hw; }
       else if (z.type === 'brush') { gap = z.d - g.d; const x = z.cx + z.amp * Math.sin(z.w * (g.t + gap / g.speed) + z.ph); a = x - z.hw; b = x + z.hw; }
       else { gap = z.d - g.d; a = z.a; b = z.b; }
-      if (gap < -1 || gap > (z.type === 'brush' ? 7 : 12)) continue;
+      if (gap < -1 || gap > (z.type === 'brush' ? 7 : S.noise ? 9 : 12)) continue;
+      let seen = B.haz.get(z); if (seen === undefined) { seen = B.rng() >= S.blind; B.haz.set(z, seen); }
+      if (!seen) break;
       const m = h * .85;
       if (tx + m > a && tx - m < b) {
         const left = a - m - .15, right = b + m + .15, okL = left >= L.lo - .05, okR = right <= L.hi + .05;

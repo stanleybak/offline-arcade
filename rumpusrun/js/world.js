@@ -1,7 +1,7 @@
 // Rumpus Run: everything drawn in 3D. The run's state comes from game.js; this file only shows it.
 // World x is the game's x, world z is minus the distance along the track, y is up. The track's top is y = 0.
 import * as THREE from '../vendor/three.module.js';
-import { HALF, slot, troopR, ROUTE_X, ROUTE_HALF, ROUTE_RAMP, BOSS_GAP, gateText } from './game.js';
+import { HALF, slot, troopR, ROUTE_X, ROUTE_HALF, ROUTE_RAMP, BOSS_GAP, REVEAL, gateLines, WEAPONS } from './game.js';
 import { COLOURS } from './levels.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -10,6 +10,8 @@ const ease = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const hex = c => new THREE.Color(c);
 const GROUND_Y = -.6;
+const INK = '#241c3a';
+const LANE = ['#6f7bf7', '#b06be0', '#f5a623'];      // gate lanes take these in turn; the colour carries no meaning
 
 // The look of each world: sky (top, bottom), fog, ground and track patterns, lights.
 const LOOK = {
@@ -131,7 +133,7 @@ export class World {
     this.dabHi = this.dabGeo('dab', colour, hat); this.dabLo = this.dabGeo('dab_lo', colour, hat);
     const C = COLOURS.find(c => c.key === colour) || COLOURS[0]; this.teamCol = hex(C.c[0]); this.teamLight = hex(C.c[2]);
     if (this.poolDab) { this.poolDab.setGeo(this.dabHi); this.lodHi = true; }
-    if (this.pelMat) this.pelMat.color.copy(this.teamCol).lerp(new THREE.Color(1, 1, 1), .25);
+    this.flickCol = this.teamCol.clone().lerp(new THREE.Color(1, 1, 1), .08);
   }
 
   makeShared() {
@@ -139,8 +141,12 @@ export class World {
     this.poolDab = new Pool(S, this.g('dab'), this.crowdMat, 720, true);
     this.poolRiv = new Pool(S, this.g('rival'), this.crowdMat, 520, true);
     this.poolHelm = new Pool(S, this.g('bucket'), this.mat, 260, false);
-    this.pelMat = new THREE.MeshBasicMaterial({ color: 0x8cf0df });
-    this.poolPel = new Pool(S, new THREE.IcosahedronGeometry(.11, 1), this.pelMat, 260, false);
+    // pellets: a dark shell drawn inside-out behind a bright core (an outline that shows on any floor), and a pale tail
+    const ball = new THREE.IcosahedronGeometry(.17, 1);
+    this.poolPelOut = new Pool(S, ball, new THREE.MeshBasicMaterial({ color: hex(INK), side: THREE.BackSide }), 420, false);
+    this.poolPel = new Pool(S, ball, new THREE.MeshBasicMaterial({ color: 0xffffff }), 420, false, true);
+    this.poolTail = new Pool(S, new THREE.ConeGeometry(.15, 1, 6).rotateX(-Math.PI / 2).translate(0, 0, .5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }), 420, false, true);
+    this.wCol = {}; for (const k in WEAPONS) this.wCol[k] = WEAPONS[k].col ? hex(WEAPONS[k].col) : null;
     this.poolPart = new Pool(S, new THREE.IcosahedronGeometry(.1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), 420, false, true);
     // a paint splat: a lumpy disc lying on the floor
     const sh = new THREE.Shape(); for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, r = .5 + .22 * Math.sin(i * 2.7) + .12 * Math.sin(i * 5.3 + 1); if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -177,7 +183,7 @@ export class World {
   clearLevel() {
     const kill = o => { if (o.geometry && o.userData.own) o.geometry.dispose(); if (o.material && o.userData.ownMat) { if (o.material.map && o.userData.ownMap) o.material.map.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); };
     this.level.traverse(kill); this.level.clear(); this.fx.traverse(kill); this.fx.clear();
-    this.gates = []; this.cages = []; this.hazV = []; this.bossV = null; this.goldMesh = null; this.zone = null; this.stairs = null; this.chest = null; this.st = null;
+    this.gates = []; this.cages = []; this.hazV = []; this.bossV = null; this.goldMesh = null; this.zoneM = []; this.stairs = null; this.chest = null; this.st = null;
     this.parts.length = 0; this.splats.length = 0; this.conf.length = 0; this.dabs.length = 0; this.faceCam = false;
   }
   setLook(key) {
@@ -263,8 +269,7 @@ export class World {
       const s = r.side, len = r.d1 - r.d0 - 2 * ROUTE_RAMP, m = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, len), new THREE.MeshStandardMaterial({ color: hex(L.curb[0]), roughness: .8 }));
       m.position.set(s * (HALF + .5), .35, -(r.d0 + r.d1) / 2); m.castShadow = true; m.receiveShadow = true; this.level.add(this.own(m, true));
     }
-    this.zone = this.own(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3355, transparent: true, opacity: .4, depthWrite: false })), true);
-    this.zone.visible = false; this.zone.position.y = .04; this.fx.add(this.zone);
+    this.zoneM = []; for (let i = 0; i < 6; i++) { const z = this.own(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3355, transparent: true, opacity: .4, depthWrite: false })), true); z.visible = false; z.position.y = .04; this.fx.add(z); this.zoneM.push(z); }
     this.dabs.length = 0; this.syncTroop(game, 0, true);
     this.camSnap = true; this.pulse = 9;
   }
@@ -331,31 +336,65 @@ export class World {
     });
   }
 
-  /* ---------------------------------------------------------------- gates */
-  gateColour(g) { return g.op === '?' ? '#9b6bff' : g.op === 'F' ? '#ff9a2e' : g.grow ? '#ffc21f' : (g.op === '+' || g.op === 'x') ? '#2f9bff' : '#ff4466'; }
-  drawLabel(v, g) {
+  /* ---------------------------------------------------------------- gates and canisters */
+  // A lane's colour says nothing about what its gate does: levels.js deals the three colours out at random.
+  laneColour(r, gi) { return LANE[r.cols ? r.cols[gi % 3] : gi % 3]; }
+  // The little picture of a weapon: its pellets as they fly.
+  glyph(x, key, cx, cy, s) {
+    const W = WEAPONS[key], col = W.col || '#5fe6d4', dot = (px, py, r) => { x.beginPath(); x.arc(cx + px * s, cy + py * s, r * s, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(cx + px * s, cy + py * s, r * s * .68, 0, TAU); x.fillStyle = col; x.fill(); };
+    if (key === 'twin') { dot(-.42, 0, .4); dot(.42, 0, .4); }
+    else if (key === 'spray') { dot(-.62, .2, .32); dot(0, -.3, .32); dot(.62, .2, .32); }
+    else if (key === 'blob') dot(0, 0, .82);
+    else if (key === 'drizzle') { for (const [a, b] of [[-.6, -.4], [.1, -.55], [.6, -.05], [-.25, .15], [.3, .55], [-.6, .55]]) dot(a, b, .24); }
+    else if (key === 'streak') { x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = .62 * s; x.beginPath(); x.moveTo(cx - .55 * s, cy + .6 * s); x.lineTo(cx + .55 * s, cy - .6 * s); x.stroke(); x.strokeStyle = col; x.lineWidth = .36 * s; x.stroke(); }
+    else dot(0, 0, .5);
+  }
+  weaponIcon(key) {
+    this.wIcons = this.wIcons || {}; if (this.wIcons[key]) return this.wIcons[key];
+    const c = document.createElement('canvas'); c.width = c.height = 64; this.glyph(c.getContext('2d'), key, 32, 32, 28); return (this.wIcons[key] = c.toDataURL());
+  }
+  // Draws a lane's label. lines: the text of each step; icons: for each line 'f', 'p', 'r' or nothing.
+  drawLabel(v, g, hidden) {
     const c = v.canvas, x = c.getContext('2d'); x.clearRect(0, 0, 256, 128);
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-    const text = g.op === 'F' ? '\u00d71.5' : gateText(g), big = g.op === 'F' ? 60 : text.length > 3 ? 78 : 96;
-    x.font = '900 ' + big + 'px ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif';
-    const cx = g.op === 'F' ? 152 : 128, cy = g.op === 'F' ? 52 : g.grow ? 58 : 66;
-    x.lineWidth = 14; x.strokeStyle = 'rgba(40,30,70,.85)'; x.strokeText(text, cx, cy); x.fillStyle = '#fff'; x.fillText(text, cx, cy);
-    if (g.op === 'F') {       // a lightning bolt and the price
-      x.fillStyle = '#ffe14a'; x.strokeStyle = 'rgba(40,30,70,.85)'; x.lineWidth = 7; x.beginPath(); x.moveTo(62, 8); x.lineTo(30, 62); x.lineTo(52, 62); x.lineTo(40, 104); x.lineTo(82, 44); x.lineTo(58, 44); x.closePath(); x.stroke(); x.fill();
-      x.font = '900 34px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; x.lineWidth = 8; x.strokeText('\u221225%', 150, 104); x.fillStyle = '#ffd9d9'; x.fillText('\u221225%', 150, 104);
-    } else if (g.grow) { x.fillStyle = '#fff'; x.strokeStyle = 'rgba(40,30,70,.85)'; x.lineWidth = 6; for (const k of [-1, 0, 1]) { x.beginPath(); x.moveTo(128 + k * 30 - 10, 124); x.lineTo(128 + k * 30, 108); x.lineTo(128 + k * 30 + 10, 124); x.closePath(); x.stroke(); x.fill(); } }
-    v.tex.needsUpdate = true; v.shown = g.op + g.n;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineCap = 'round';
+    const FONT = 'px ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif';
+    const text = (t, cx, cy, px) => { x.font = '900 ' + px + FONT; x.lineWidth = px * .16; x.strokeStyle = INK; x.strokeText(t, cx, cy); x.fillStyle = '#fff'; x.fillText(t, cx, cy); };
+    if (g.can) {
+      if (g.broken) this.glyph(x, g.weapon, 128, 62, 54);
+      else { this.glyph(x, g.weapon, 62, 64, 40); text(String(Math.ceil(g.hp)), 172, 66, g.hp >= 100 ? 70 : 88); }
+      v.shown = 'can' + (g.broken ? 'x' : Math.ceil(g.hp));
+    } else if (hidden) { for (const k of [-1, 0, 1]) { x.beginPath(); x.arc(128 + k * 44, 64, 15, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(128 + k * 44, 64, 10, 0, TAU); x.fillStyle = '#fff'; x.fill(); } v.shown = 'hidden'; }
+    else {
+      const lines = gateLines(g), two = lines.length > 1;
+      lines.forEach((t, i) => {
+        const op = g.steps[i].op, icon = op === 'f' || op === 'p' || op === 'r', cy = two ? 34 + i * 60 : g.grow ? 56 : 66;
+        const px = two ? (t.length > 4 || icon ? 50 : 58) : icon ? 62 : t.length > 4 ? 64 : t.length > 3 ? 78 : 96;
+        text(t, icon ? 152 : 128, cy, px);
+        if (icon) {         // what the number changes: a bolt for fire rate, a drop for pellet power, an arrow for range
+          const ix = 152 - x.measureText(t).width / 2 - px * .5, k = px / 62; x.save(); x.translate(ix, cy); x.scale(k, k); x.lineWidth = 7; x.strokeStyle = INK; x.fillStyle = '#ffe14a'; x.beginPath();
+          if (op === 'f') { x.moveTo(8, -30); x.lineTo(-16, 4); x.lineTo(-2, 4); x.lineTo(-10, 30); x.lineTo(18, -8); x.lineTo(2, -8); x.closePath(); }
+          else if (op === 'p') { x.moveTo(0, -30); x.bezierCurveTo(22, -2, 22, 26, 0, 26); x.bezierCurveTo(-22, 26, -22, -2, 0, -30); }
+          else { x.moveTo(-22, -8); x.lineTo(4, -8); x.lineTo(4, -22); x.lineTo(26, 0); x.lineTo(4, 22); x.lineTo(4, 8); x.lineTo(-22, 8); x.closePath(); }
+          x.stroke(); x.fill(); x.restore();
+        }
+      });
+      if (g.grow) { x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 6; for (const k of [-1, 0, 1]) { x.beginPath(); x.moveTo(128 + k * 30 - 10, 124); x.lineTo(128 + k * 30, 108); x.lineTo(128 + k * 30 + 10, 124); x.closePath(); x.stroke(); x.fill(); } }
+      v.shown = lines.join(' ');
+    }
+    v.tex.needsUpdate = true;
   }
   makeGateRow(r) {
     const k = r.gates.length, lw = (r.x1 - r.x0) / k, grp = new THREE.Group(); grp.position.z = -r.d; grp.visible = false;
-    const views = r.gates.map(g => {
+    const views = r.gates.map((g, gi) => {
       const o = new THREE.Group(), frame = this.mesh(lw > 4 ? 'gate2' : 'gate3');
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(lw - .5, 2.9), new THREE.MeshBasicMaterial({ color: hex(this.gateColour(g)), transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); pane.position.y = 1.5;
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(lw - .5, 2.9), new THREE.MeshBasicMaterial({ color: hex(this.laneColour(r, gi)), transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); pane.position.y = 1.5;
       const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128;
       const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
       const lwid = Math.min(lw - .3, 3.6), lab = new THREE.Mesh(new THREE.PlaneGeometry(lwid, lwid / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); lab.position.set(0, 1.75, .06);
       this.own(pane, true); this.own(lab, true, true); o.add(frame, pane, lab); grp.add(o);
-      return { g, o, pane, lab, canvas, tex, shown: '', pop: 0 };
+      let can = null;
+      if (g.can) { can = this.mesh('canister'); can.scale.setScalar(1.15); can.position.z = .9; o.add(can); pane.visible = false; lab.position.set(0, 3.9, .9); lab.scale.setScalar(1.05); }
+      return { g, o, pane, lab, canvas, tex, can, shown: '', pop: 0 };
     });
     this.level.add(grp);
     return { r, grp, views, lw, drawn: false, out: 0 };
@@ -365,19 +404,24 @@ export class World {
       const r = G.r, gap = r.d - game.d;
       if (gap > 125 || (r.done && G.out > .7)) { G.grp.visible = false; continue; }
       G.grp.visible = true;
-      if (!G.drawn) { G.drawn = true; for (const v of G.views) this.drawLabel(v, v.g); }
+      const hidden = r.hide && gap >= REVEAL && !r.done;
       const e = ease(r.swapT);
       if (r.done) G.out += dt;
       G.views.forEach((v, gi) => {
         const now = r.order.indexOf(gi), was = r.from.indexOf(gi), lane = lerp(was, now, e);
         v.o.position.x = r.x0 + (lane + .5) * G.lw; v.o.position.z = Math.sin(Math.PI * e) * (now > was ? 1.4 : now < was ? -1.4 : 0);
         v.o.position.y = r.swapT < 1 ? Math.sin(Math.PI * e) * .5 : 0;
-        const g = v.g.rev || v.g; if (v.shown !== g.op + g.n) { this.drawLabel(v, g); if (v.g.rev) v.pane.material.color.set(this.gateColour(g)); v.pop = 1; }
+        const g = v.g.rev || v.g, key = g.can ? 'can' + (g.broken ? 'x' : Math.ceil(g.hp)) : hidden ? 'hidden' : gateLines(g).join(' ');
+        if (v.shown !== key) { const first = v.shown === ''; this.drawLabel(v, g, hidden); if (!first) v.pop = 1; }
         v.pop = Math.max(0, v.pop - dt * 5);
         let sc = 1 + v.pop * .22;
-        if (r.done) { const hit = r.picked === now; sc = hit ? 1 + G.out * 1.2 : 1; v.pane.material.opacity = Math.max(0, .5 - G.out * (hit ? 1.6 : .9)); v.lab.material.opacity = Math.max(0, 1 - G.out * (hit ? 2.2 : 1.6)); v.lab.position.y = 1.75 + (hit ? G.out * 2.5 : 0); }
-        else v.pane.material.opacity = .42 + .1 * Math.sin(this.t * 3 + gi);
-        v.lab.scale.setScalar(sc);
+        if (v.can) {
+          v.can.visible = !g.broken; if (!g.broken) { v.can.rotation.z = Math.sin(this.t * 40) * v.pop * .12; v.can.scale.setScalar(1.15 * (1 + v.pop * .08)); }
+          else { v.lab.position.y = 1.9 + Math.sin(this.t * 4) * .18; sc = 1.25 + Math.sin(this.t * 6) * .08; }
+          if (r.done) v.lab.material.opacity = Math.max(0, 1 - G.out * 2.4);
+        } else if (r.done) { const hit = r.picked === now; sc = hit ? 1 + G.out * 1.2 : 1; v.pane.material.opacity = Math.max(0, .5 - G.out * (hit ? 1.6 : .9)); v.lab.material.opacity = Math.max(0, 1 - G.out * (hit ? 2.2 : 1.6)); v.lab.position.y = 1.75 + (hit ? G.out * 2.5 : 0); }
+        else v.pane.material.opacity = .46 + .08 * Math.sin(this.t * 3 + (r.i || 0));
+        v.lab.scale.setScalar((v.can ? 1.05 : 1) * sc);
       });
     }
   }
@@ -430,7 +474,7 @@ export class World {
   }
   stepFx(dt) {
     const P = this.parts, pp = this.poolPart; let w = 0; pp.begin();
-    for (let i = 0; i < P.length; i++) { const p = P[i]; p.life -= dt; if (p.life <= 0) continue; p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .05 && !p.fall) { p.y = .05; p.vy *= -.35; p.vx *= .6; p.vz *= .6; } const s = p.s * Math.min(1, p.life * 3); const k = pp.put(p.x, p.y, p.z, 0, s, s, s); if (k >= 0) pp.tint(k, p.c); P[w++] = p; }
+    for (let i = 0; i < P.length; i++) { const p = P[i]; p.life -= dt; if (p.life <= 0) continue; if (p.flash) { const s = p.s * (1.2 - p.life * 4); const k = pp.put(p.x, p.y, p.z, 0, s, s, s); if (k >= 0) pp.tint(k, p.c); P[w++] = p; continue; } p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .05 && !p.fall) { p.y = .05; p.vy *= -.35; p.vx *= .6; p.vz *= .6; } const s = p.s * Math.min(1, p.life * 3); const k = pp.put(p.x, p.y, p.z, 0, s, s, s); if (k >= 0) pp.tint(k, p.c); P[w++] = p; }
     P.length = w; pp.end();
     const S = this.splats, ps = this.poolSplat; w = 0; ps.begin();
     for (let i = 0; i < S.length; i++) { const p = S[i]; p.life -= dt; if (p.life <= 0) continue; p.grow = Math.min(1, p.grow + dt * 9); const s = p.s * p.grow * Math.min(1, p.life * 1.5); const k = ps.put(p.x, p.y, p.z, p.a, s, 1, s); if (k >= 0) ps.tint(k, p.c); S[w++] = p; }
@@ -460,16 +504,16 @@ export class World {
     const pr = this.poolRiv, ph = this.poolHelm; pr.begin(); ph.begin(); let rn = 0;
     for (const b of game.rivals) {
       if (b.gone || b.n <= 0) continue; const gap = b.d - game.d; if (gap > 115) continue;
-      const cols = b.cols, rows = Math.ceil(b.n / cols), shake = b.clash ? .08 : 0;
+      const cols = b.cols, rows = Math.ceil(b.n / cols), shake = b.clash ? .08 : 0, sp = b.sp, big = b.brute ? 1.75 : 1;
       for (let j = 0; j < b.n && rn < this.cap + 60; j++, rn++) {
         const r = Math.floor(j / cols), inRow = r === rows - 1 ? b.n - r * cols : cols, c = j - r * cols;
-        const x = b.x + (c - (inRow - 1) / 2) * .52 + (shake ? Math.sin(this.t * 40 + j) * shake : 0), d = b.d - r * .52 - .26;
+        const x = b.x + (c - (inRow - 1) / 2) * sp + (shake ? Math.sin(this.t * 40 + j) * shake : 0), d = b.d - r * sp - sp / 2;
         const hop = b.awake ? Math.abs(Math.sin(this.t * 7 + j * 1.3 + b.id)) : Math.max(0, Math.sin(this.t * 3 + j)) * .4, sy = 1 + .14 * (hop - .5);
-        pr.put(x, hop * .13, -d, 0, 1, sy, 1); if (b.helm) ph.put(x, hop * .13 + .3 * sy, -d, 0, 1, 1, 1);
+        pr.put(x, hop * .13, -d, 0, big, sy * big, big); if (b.helm || b.brute) ph.put(x, hop * .13 + .3 * sy * big, -d, 0, big, big, big);
       }
     }
     pr.end(); ph.end();
-    const pp = this.poolPel; pp.begin(); for (const p of game.pel) pp.put(p.x, .42, -p.d, 0, .8, .8, 1.9); pp.end();
+    this.drawPellets(game);
     for (const H of this.hazV) {
       const h = H.h, gap = h.d - game.d; H.m.visible = gap < 120 && gap > -30;
       if (h.type === 'pin') { H.m.position.set(h.x, .55, -h.d); H.m.rotation.x = -(h.d0 - h.d) / .55; }
@@ -485,20 +529,48 @@ export class World {
     this.runCamera(game, dt);
   }
 
+  // Each weapon's shots have their own colour, size and shape.
+  pelletShape(key, out) {
+    const s = WEAPONS[key].size; out.w = s; out.l = key === 'streak' ? 9 : key === 'blob' ? s * 1.15 : key === 'drizzle' ? s * 2.6 : s * 2; out.tail = key === 'streak' ? 0 : key === 'blob' ? 1.6 : key === 'drizzle' ? .9 : 1.5; return out;
+  }
+  drawPellets(game) {
+    const pp = this.poolPel, po = this.poolPelOut, pt = this.poolTail, sh = this._sh || (this._sh = {}); pp.begin(); po.begin(); pt.begin();
+    for (const p of game.pel) {
+      this.pelletShape(p.w, sh); const col = this.wCol[p.w] || this.flickCol, yaw = Math.atan2(-p.vx, p.speed), wob = p.w === 'blob' ? 1 + Math.sin(this.t * 22 + p.d0) * .12 : 1;
+      po.put(p.x, .58, -p.d, yaw, sh.w * 1.36 * wob, sh.w * 1.36 / wob, sh.l + sh.w * .36);
+      const k = pp.put(p.x, .58, -p.d, yaw, sh.w * wob, sh.w / wob, sh.l); if (k >= 0) pp.tint(k, col);
+      if (sh.tail) { const j = pt.put(p.x, .58, -p.d + sh.l * .1, yaw, sh.w, sh.w, sh.tail * Math.min(1, (p.d - p.d0) / 2 + .2)); if (j >= 0) pt.tint(j, col); }
+    }
+    pp.end(); po.end(); pt.end();
+    // a pop of paint where the last shot left the troop
+    if (game.muzzle) { const m = game.muzzle, col = this.wCol[game.weapon.key] || this.flickCol; game.muzzle = null; if (this.parts.length < 360) this.parts.push({ x: m.x, y: .6, z: -m.d - .3, vx: 0, vy: 0, vz: 0, life: .11, s: 3.2 * WEAPONS[game.weapon.key].size, c: col, flash: true }); }
+  }
+  // How big a pellet is on screen where the troop stands: [width, length] in CSS pixels, for a weapon and for the first version.
+  pelletPx(game, key = 'flick') {
+    const a = { x: 0, y: 0 }, b = { x: 0, y: 0 }, c = { x: 0, y: 0 }, z = -game.d - 2, sh = this.pelletShape(key, {});
+    this.screenOf(game.x - .5, .58, z, a); this.screenOf(game.x + .5, .58, z, b); this.screenOf(game.x, .58, z - 1, c);
+    const pxX = Math.abs(b.x - a.x), pxZ = Math.hypot(c.x - (a.x + b.x) / 2, c.y - (a.y + b.y) / 2);
+    return { pxPerMetreAcross: +pxX.toFixed(1), now: [+(sh.w * 1.36 * .34 * pxX).toFixed(1), +((sh.l + sh.w * .36 + sh.tail) * .34 * pxZ).toFixed(1)], core: [+(sh.w * .34 * pxX).toFixed(1), +(sh.l * .34 * pxZ).toFixed(1)], v1: [+(.176 * pxX).toFixed(1), +(.418 * pxZ).toFixed(1)] };
+  }
+
   onEvent(game, e) {
     const z = e.d != null ? -e.d : -game.d;
-    if (e.t === 'gate') { this.pulse = 0; this.pulseSign = e.after >= e.before ? 1 : -1; if (e.after < e.before) this.dropNear(Math.min(this.dabs.length - Math.min(e.after, this.cap), 60), game.x, -game.d + 9); this.burst(e.x, 1.6, z, hex(this.gateColour(e.shown)), 14, 5); }
+    if (e.t === 'gate') { this.pulse = 0; this.pulseSign = e.after >= e.before ? 1 : -1; if (e.after < e.before) this.dropNear(Math.min(this.dabs.length - Math.min(e.after, this.cap), 60), game.x, -game.d + 9); this.burst(e.x, 1.6, z, e.stat ? this.gold : this.teamLight, 14, 5); }
     else if (e.t === 'lose') { const vis = Math.min(game.count, this.cap), drop = this.dabs.length - vis; if (drop > 0) this.dropNear(drop, e.x, z); else this.burst(e.x, .4, z, this.teamCol, Math.min(e.n, 10), 3); if (e.why !== 'gap') this.shake = Math.max(this.shake, .35); else for (let i = 0; i < Math.min(e.n, 8); i++) this.parts.push({ x: e.x + (Math.random() - .5) * 2, y: 0, z: z + Math.random() * 2, vx: 0, vy: -1, vz: -6, life: .5, s: 3.5, c: this.teamCol, fall: true }); }
     else if (e.t === 'clash') { const drop = this.dabs.length - Math.min(game.count, this.cap); if (drop > 0) this.dropNear(drop, e.x, z); this.burst(e.x, .4, z - .3, this.crimson, 3, 2.5); this.burst(e.x, .4, z, this.teamCol, 2, 2.5); if (Math.random() < .4) this.splat(e.x + (Math.random() - .5), z - Math.random(), Math.random() < .5 ? this.crimson : this.teamCol, .6 + Math.random() * .5); this.shake = Math.max(this.shake, .12); }
-    else if (e.t === 'rhit') { this.burst(e.x, .45, z, e.k ? this.crimson : this.teamLight, e.k ? 5 : 2, 2.4); if (e.k && Math.random() < .5) this.splat(e.x, z, this.teamCol, .45 + Math.random() * .4); }
+    else if (e.t === 'rhit') { const wc = this.wCol[e.w] || this.flickCol; this.burst(e.x, .45, z, e.k ? this.crimson : wc, e.k ? 5 : 2, 2.4); this.burst(e.x, .6, z, wc, e.w === 'blob' ? 8 : 2, e.w === 'blob' ? 5 : 2.5); if (e.k && Math.random() < .5) this.splat(e.x, z, this.teamCol, .45 + Math.random() * .4); }
     else if (e.t === 'chit') this.burst(e.x, 1, z, this.teamLight, 3, 2);
+    else if (e.t === 'canhit') this.burst(e.x, 1.2, z + .9, this.wCol[e.w] || this.flickCol, 3, 3);
+    else if (e.t === 'canbreak') { this.burst(e.x, 1.2, z + .9, hex('#cfd8e2'), 22, 6); this.burst(e.x, 1.4, z + .9, this.wCol[e.g.weapon] || this.gold, 18, 5); this.shake = Math.max(this.shake, .3); }
+    else if (e.t === 'weapon') { this.pulse = 0; this.pulseSign = 1; this.burst(e.x, 1.4, z, this.wCol[e.key] || this.gold, 30, 6); }
+    else if (e.t === 'clonk') this.shake = Math.max(this.shake, .25);
     else if (e.t === 'grow') { if (Math.random() < .5) this.burst(e.x, 1.4, z, this.gold, 2, 2); }
     else if (e.t === 'join') { const D = this.dabs, want = Math.min(game.count, this.cap); while (D.length < want) { const i = D.length; D.push({ x: e.x + (Math.random() - .5), z: z + (Math.random() - .5), s: .2, ph: (i * 2.399) % TAU, k: 5 + (i * 7 % 6) }); } this.burst(e.x, 1.2, z, hex('#ffe9a8'), 16, 5); this.pulse = 0; this.pulseSign = 1; }
     else if (e.t === 'gold') { this.burst(e.x, .8, z, this.gold, 40, 6); this.confetti(e.x, 1, z, 40, 3); }
-    else if (e.t === 'bhit') { this.burst(e.x, 1.2 + Math.random() * 2.5, z, this.teamCol, 2, 3); if (this.bossV && this.bossV.flash <= 0) this.bossV.flash = 1; }
+    else if (e.t === 'bhit') { this.burst(e.x, 1.2 + Math.random() * 2.5, z, this.wCol[e.w] || this.teamCol, e.w === 'blob' ? 7 : 2, 3); if (this.bossV && this.bossV.flash <= 0) this.bossV.flash = 1; }
     else if (e.t === 'bossIn') this.bossV = this.makeBoss(game);
-    else if (e.t === 'warn') { if (this.bossV) { this.bossV.act = e.atk; this.bossV.actT = 0; this.bossV.zone = e.zone; } }
-    else if (e.t === 'strike') { this.shake = Math.max(this.shake, e.atk === 'stomp' ? .8 : .6); if (this.bossV) { this.bossV.strikeT = 0; this.bossV.struck = e.atk; } const zn = e.zone; if (zn) for (let i = 0; i < 26; i++) { const x = lerp(zn.a, zn.b, Math.random()), d = game.d - 4 + Math.random() * (BOSS_GAP + 2); this.burst(x, .2, -d, this.crimson, 1, 3.5); if (i % 3 === 0) this.splat(x, -d, this.crimson, .8 + Math.random() * .8); } }
+    else if (e.t === 'warn') { if (this.bossV) { this.bossV.act = e.atk; this.bossV.actT = 0; this.bossV.zone = e.zone; this.bossV.zones = e.zones; } }
+    else if (e.t === 'strike') { this.shake = Math.max(this.shake, e.atk === 'stomp' ? .8 : .6); if (this.bossV) { this.bossV.strikeT = 0; this.bossV.struck = e.atk; this.bossV.zonesHit = e.zones; } for (const zn of e.zones || []) for (let i = 0; i < Math.ceil(26 / e.zones.length); i++) { const x = lerp(zn.a, zn.b, Math.random()), d = game.d - 4 + Math.random() * (BOSS_GAP + 2); this.burst(x, .2, -d, this.crimson, 1, 3.5); if (i % 3 === 0) this.splat(x, -d, this.crimson, .8 + Math.random() * .8); } }
     else if (e.t === 'summon') { if (this.bossV) { this.bossV.act = 'summon'; this.bossV.actT = 0; } this.burst(game.boss.x, 1, -(game.boss.d - 2.5), this.crimson, 24, 5); }
     else if (e.t === 'bossDown') { if (this.bossV) this.bossV.down = 0; this.slow = .22; }
   }
@@ -517,35 +589,41 @@ export class World {
     return { grp, body, arms, mat, sc, t: 0, act: null, actT: 9, strikeT: 9, struck: null, flash: 0, down: -1, zone: null, y: 14, vy: 0, kind: b.kind };
   }
   stepBoss(game, dt) {
-    const V = this.bossV, b = game && game.boss; if (!V || !b) { if (this.zone) this.zone.visible = false; return; }
+    const V = this.bossV, b = game && game.boss; if (!V || !b) { for (const z of this.zoneM || []) z.visible = false; return; }
     V.t += dt; V.actT += dt; V.strikeT += dt; V.flash = V.flash > 0 ? Math.max(-.6, V.flash - dt * 8) - (V.flash - dt * 8 <= 0 ? .6 : 0) : Math.min(0, V.flash + dt * 3); V.mat.emissiveIntensity = Math.max(0, V.flash) * .22;
     const g = V.grp, breathe = Math.sin(V.t * 2.4) * .03;
     // drops in at the start
     if (V.y > 0 || V.vy !== 0) { V.vy -= 40 * dt; V.y += V.vy * dt; if (V.y <= 0) { V.y = 0; if (V.vy < -6) { this.shake = Math.max(this.shake, .9); V.land = 1; for (let i = 0; i < 24; i++) this.burst(b.x + (Math.random() - .5) * 5, .2, -b.d + (Math.random() - .5) * 4, this.crimson, 1, 5); } V.vy = 0; } }
     V.land = Math.max(0, (V.land || 0) - dt * 3);
-    let sy = 1 + breathe - V.land * .25, sxz = 1 - breathe * .5 + V.land * .18, y = V.y, rz = 0, up = [Math.sin(V.t * 2) * .12 - .25, Math.sin(V.t * 2 + 1) * .12 - .25], swing = [0, 0], reach = [1, 1];
+    let sy = 1 + breathe - V.land * .25, sxz = 1 - breathe * .5 + V.land * .18, y = V.y, rz = 0, up = [Math.sin(V.t * 2) * .12 - .25, Math.sin(V.t * 2 + 1) * .12 - .25], swing = [0, 0], reach = [1, 1], rx = 0, ry = 0, dz = 0;
     const side = V.zone && V.zone.a < -HALF ? 0 : 1;        // which arm sweeps: 0 is the one on the left of the screen
     if (V.down >= 0) {      // beaten: wobble, sink into a puddle
       V.down += dt; const u = clamp(V.down / 1.6, 0, 1);
       rz = Math.sin(V.down * 14) * .25 * (1 - u); sy *= 1 - .93 * ease(u); sxz *= 1 + .7 * ease(u); up[0] = up[1] = 1.2 * (1 - u);
       if (Math.random() < dt * 60 * (1 - u)) { this.burst(b.x + (Math.random() - .5) * 4, 1 + Math.random() * 3, -b.d + 1, Math.random() < .5 ? this.teamCol : this.crimson, 3, 5); this.splat(b.x + (Math.random() - .5) * 7, -b.d + (Math.random() - .5) * 6, this.teamCol, 1 + Math.random() * 1.4); }
-    } else if (b.st === 'warn' && V.act === 'stomp') { const u = clamp(V.actT / (b.stT + V.actT + .001), 0, 1); y += Math.sin(u * Math.PI * .5) * 5.5; sy *= 1.12; up[0] = up[1] = 1.1; }
+    } else if (b.st === 'warn' && (V.act === 'stomp' || V.act === 'flood')) { const u = clamp(V.actT / (b.stT + V.actT + .001), 0, 1); y += Math.sin(u * Math.PI * .5) * 5.5; sy *= 1.12; up[0] = up[1] = 1.1; }
     else if (b.st === 'warn' && V.act === 'sweep') { const u = ease(clamp(V.actT / .5, 0, 1)); swing[side] = -.8 * u; up[side] = -.3; reach[side] = 1 + .5 * u; rz = (side ? -1 : 1) * .14 * u; }
+    else if (b.st === 'warn' && V.act === 'clap') { const u = ease(clamp(V.actT / .5, 0, 1)); swing[0] = swing[1] = -.9 * u; up[0] = up[1] = -.2; reach[0] = reach[1] = 1 + .5 * u; }
+    else if (b.st === 'warn' && V.act === 'needles') { ry = V.actT * 14; up[0] = up[1] = .9; sxz *= 1 + Math.sin(V.actT * 40) * .04; }
+    else if (b.st === 'warn' && V.act === 'steam') { sy *= 1 - .16 * Math.abs(Math.sin(V.actT * 12)); sxz *= 1.1; rx = .28; up[0] = up[1] = .7; }
+    else if (b.st === 'warn' && V.act === 'dive') { const u = ease(clamp(V.actT / .6, 0, 1)); y += 4.5 * u; rx = .55 * u; up[0] = up[1] = .9; }
     else if (b.st === 'call') { sy *= 1 + Math.sin(V.actT * 30) * .06; up[0] = up[1] = 1.3; }
     if (V.strikeT < .55 && V.down < 0) {
       const u = V.strikeT / .55;
-      if (V.struck === 'stomp') { sy *= 1 - .3 * (1 - u); sxz *= 1 + .22 * (1 - u); }
+      if (V.struck === 'stomp' || V.struck === 'flood' || V.struck === 'steam') { sy *= 1 - .3 * (1 - u); sxz *= 1 + .22 * (1 - u); }
+      else if (V.struck === 'clap') { swing[0] = swing[1] = lerp(-.9, 1.45, ease(clamp(u * 2, 0, 1))); up[0] = up[1] = -.2; reach[0] = reach[1] = 1.5; }
+      else if (V.struck === 'dive') { const k = Math.sin(u * Math.PI); dz = k * (BOSS_GAP - 3); y += 1.5 * (1 - k); rx = .9 * k; up[0] = up[1] = 1.2; }
       else if (V.struck === 'sweep') { swing[side] = lerp(-.8, 2.5, ease(clamp(u * 1.8, 0, 1))); up[side] = -.3; reach[side] = 1.5; }
     }
-    g.position.set(b.x, y, -b.d); g.scale.set(V.sc * sxz, V.sc * sy, V.sc * sxz); g.rotation.z = rz;
+    g.position.set(b.x, y, -b.d + dz); g.scale.set(V.sc * sxz, V.sc * sy, V.sc * sxz); g.rotation.set(rx, ry, rz);
     V.arms[0].rotation.set(0, swing[0], -up[0]); V.arms[1].rotation.set(0, -swing[1], up[1]); V.arms[0].scale.setScalar(reach[0]); V.arms[1].scale.setScalar(reach[1]);
     // the warning strip on the floor
-    const Z = this.zone, zn = b.zone;
-    if (zn && b.st === 'warn') {
+    const warn = b.zones && b.st === 'warn', flash = !warn && V.strikeT < .3 && V.zonesHit && V.down < 0, list = warn ? b.zones : flash ? V.zonesHit : [];
+    this.zoneM.forEach((Z, i) => {
+      const zn = list[i]; if (!zn) { Z.visible = false; return; }
       Z.visible = true; const d0 = game.d - 6, d1 = b.d - 2; Z.scale.set(zn.b - zn.a, 1, d1 - d0); Z.position.set((zn.a + zn.b) / 2, .04, -(d0 + d1) / 2);
-      Z.material.opacity = .22 + .2 * Math.abs(Math.sin(V.actT * 9)); Z.material.color.set(0xff3355);
-    } else if (V.strikeT < .3 && V.zone && V.struck && V.down < 0) { Z.visible = true; Z.material.opacity = .8 * (1 - V.strikeT / .3); Z.material.color.set(0xffffff); }
-    else Z.visible = false;
+      if (warn) { Z.material.opacity = .24 + .22 * Math.abs(Math.sin(V.actT * 9)); Z.material.color.set(0xff3355); } else { Z.material.opacity = .8 * (1 - V.strikeT / .3); Z.material.color.set(0xffffff); }
+    });
   }
 
   /* ---------------------------------------------------------------- cameras and light */
@@ -577,7 +655,7 @@ export class World {
     this.mode = 'stairs'; this.faceCam = false;
     const S = this.st = { res, t: 0, phase: 'gather', step: 0, left: 0, total: res.steps, dur: clamp(2.6 + res.steps * .022, 3.2, 11), climbT: 0, done: false, endT: 0, count: res.count, fast: false, pos: 0 };
     for (const p of this.dabs) { p.gx = p.x; p.gz = p.z; }
-    this.towerX = 0; this.towerZ = this.stairZ0 + 1.6; this.towerY = 0; this.towerZnow = this.towerZ; if (this.zone) this.zone.visible = false;
+    this.towerX = 0; this.towerZ = this.stairZ0 + 1.6; this.towerY = 0; this.towerZnow = this.towerZ; for (const z of this.zoneM) z.visible = false;
     return S;
   }
   // Returns the events of this frame: {t:'tower'}, {t:'step', n}, {t:'landing', n, k}, {t:'top'} or {t:'stop'}, {t:'end'}.
@@ -614,7 +692,7 @@ export class World {
       for (let k = 0; k < th; k++) { const wob = Math.sin(this.t * 6 + k * .7) * .05 * k, sq = 1 + Math.sin(this.t * 14 + k) * .06; pool.put(this.towerX + wob + (S.phase === 'end' && S.res.top ? -2.1 : 0), ty + hopY + k * .58, tz, S.phase === 'end' ? 0 : Math.PI, 1.45, 1.45 * sq, 1.45); }
       this.towerY = ty; this.towerZnow = tz;
     }
-    pool.end(); for (const pl of [this.poolRiv, this.poolHelm, this.poolPel]) { pl.begin(); pl.end(); }
+    pool.end(); for (const pl of [this.poolRiv, this.poolHelm, this.poolPel, this.poolPelOut, this.poolTail]) { pl.begin(); pl.end(); }
     this.stepFx(dt);
     // camera: pulls back and to the side, and follows the tower up
     const ty = this.towerY, tz = this.towerZnow, P = this.portrait;
@@ -646,7 +724,7 @@ export class World {
     for (const p of this.titleDabs) { const hop = Math.pow(Math.max(0, Math.sin(t * 4 + p.ph)), 2); pool.put(p.x, hop * .5, p.z, Math.sin(t * .8 + p.ph) * .5, 1, 1 + .2 * (hop - .3), 1); }
     pool.end();
     const pr = this.poolRiv; pr.begin(); for (const [x, z] of this.titleRiv) { const hop = Math.abs(Math.sin(t * 3 + x)); pr.put(x, hop * .1, z, x < 0 ? .6 : -.6, 1, 1, 1); } pr.end();
-    for (const pl of [this.poolHelm, this.poolPel]) { pl.begin(); pl.end(); } this.stepFx(dt);
+    for (const pl of [this.poolHelm, this.poolPel, this.poolPelOut, this.poolTail]) { pl.begin(); pl.end(); } this.stepFx(dt);
     const P = this.portrait, a = Math.sin(t * .25) * .35, dist = P ? 15 : 10.5;
     this.camPos.set(Math.sin(a) * dist, P ? 6.4 : 4.4, Math.cos(a) * dist); this.camAt.set(0, P ? -1.4 : -.6, 0); this.placeCamera(dt); this.light(0, 0, 18);
   }

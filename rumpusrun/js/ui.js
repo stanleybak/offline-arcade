@@ -138,7 +138,7 @@ export function initUI(app) {
   /* ---------------------------------------------------------------- HUD */
   let shownCount = -1, coinsShown = -1;
   ui.startHud = (lv, tutor) => {
-    shownCount = -1; coinsShown = -1; $('bossbar').classList.add('hide'); $('stairs').classList.add('hide'); $('count').classList.remove('hide');
+    shownCount = -1; coinsShown = -1; $('weapon').classList.add('hide'); $('bossbar').classList.add('hide'); $('stairs').classList.add('hide'); $('count').classList.remove('hide');
     $('tutor').classList.toggle('hide', !tutor); $('floats').innerHTML = ''; $('prog').style.visibility = ''; $('b-pause').style.visibility = ''; $('banner').className = '';
   };
   ui.hud = (game, sp, coins) => {
@@ -151,6 +151,8 @@ export function initUI(app) {
   };
   ui.bossBar = name => { $('boss-name').textContent = name; $('bossbar').classList.remove('hide'); $('boss-fill').style.width = '100%'; };
   ui.tutorOff = () => $('tutor').classList.add('hide');
+  // The weapon held, shown beside the head count: its picture and a pip for each tier.
+  ui.weapon = (key, tier, img) => { const w = $('weapon'); w.classList.toggle('hide', !key || key === 'flick'); if (key && key !== 'flick') { $('weapon-img').src = img; $('weapon-tier').textContent = tier > 1 ? '\u00d7' + tier : ''; w.classList.remove('got'); void w.offsetWidth; w.classList.add('got'); } };
   ui.banner = t => { const b = $('banner'); b.textContent = t; b.className = ''; void b.offsetWidth; b.className = 'show'; };
   ui.floater = (text, x, y, cls) => {
     const box = $('floats'); if (box.childElementCount > 26) box.firstChild.remove();

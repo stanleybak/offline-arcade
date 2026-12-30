@@ -38,6 +38,7 @@
     "boss_prickle_arm": {"group": "boss", "size": [2.2, 2.57, 1.12], "min": [0.0, -0.56, -0.56], "tris": 158},
     "boss_coo": {"group": "boss", "size": [4.2, 5.08, 5.64], "min": [-2.1, 0.0, -2.82], "tris": 970, "arm": [1.7, 2.5, 0.2], "crown": [0, 5.0, 0.7, 1.25]},
     "boss_coo_arm": {"group": "boss", "size": [2.65, 2.13, 0.3], "min": [-0.05, -1.76, -0.15], "tris": 132},
+    "canister": {"group": "prop", "size": [1.82, 1.92, 1.82], "min": [-0.91, 0.0, -0.91], "tris": 404},
     "paint_tube": {"group": "scenery", "size": [5.87, 1.6, 2.94], "min": [-2.94, 0.0, -1.47], "tris": 300, "world": "studio"},
     "brush_jar": {"group": "scenery", "size": [3.62, 6.79, 2.78], "min": [-1.81, 0.0, -1.39], "tris": 290, "world": "studio"},
     "easel": {"group": "scenery", "size": [3.7, 6.64, 2.96], "min": [-1.85, 0.0, -1.48], "tris": 164, "world": "studio"},

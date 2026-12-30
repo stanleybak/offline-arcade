@@ -1,31 +1,38 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Rumpus Run: balance table</title>
+<html lang="en"><head><meta charset="utf-8"><title>Rumpus Run: balance table</title><link rel="icon" href="../../icon-192.png">
 <style>body{font:14px/1.4 system-ui,sans-serif;margin:16px;background:#fff6e2;color:#3b3152}table{border-collapse:collapse}td,th{padding:3px 8px;border-bottom:1px solid #e4d6b8;text-align:right}td:nth-child(2),th:nth-child(2){text-align:left}.bad{color:#c9304a;font-weight:700}input{width:4em}</style></head>
-<body><h2>Rumpus Run: the bot on every level</h2>
-<p>Upgrades (level of each): start <input id="u0" value="0"> fire <input id="u1" value="0"> power <input id="u2" value="0"> levels <input id="n" value="40"> <button id="go">Run</button></p>
+<body><h2>Rumpus Run: two bots on every level</h2>
+<p>The careful bot reads every label exactly; the ordinary bot misreads, decides late and misses some warnings (8 runs each).
+Boost level of each: start <input id="u0" value="0"> fire <input id="u1" value="0"> power <input id="u2" value="0"> levels <input id="n" value="40"> <button id="go">Run</button></p>
 <table id="t"></table>
 <script type="module">
 import { level, UPGRADES, DESIGNED } from '../js/levels.js';
-import { Game, botSteer } from '../js/game.js';
-// One bot run without drawing. Returns what happened, with the head count after each gate row.
+import { Game, botSteer, CAREFUL, ORDINARY } from '../js/game.js';
+// One bot run without drawing. opt.bot: 'careful' (default), 'ordinary' or 'still'; opt.seed varies the ordinary bot's luck.
 export function run(i, up = [0, 0, 0], opt = {}) {
   const lv = level(i), g = new Game(lv, { start: UPGRADES[0].value(up[0]), fire: UPGRADES[1].value(up[1]), power: UPGRADES[2].value(up[2]) });
-  const trace = []; let tBoss = 0, atBossT = 0; const dt = 1 / 60;
-  for (let s = 0; s < 60 * 400 && g.phase !== 'won' && g.phase !== 'lost'; s++) {
-    g.step(dt, opt.still ? 0 : botSteer(g));
-    for (const e of g.ev) { if (e.t === 'gate') trace.push(e.after); else if (e.t === 'bossIn') atBossT = g.t; }
+  const S = opt.bot === 'ordinary' ? ORDINARY : CAREFUL; g.botSeed = opt.seed || 0; g.wBias = opt.wBias || 0;
+  const trace = []; let atBossT = 0; const dt = 1 / 60, weapons = [];
+  for (let s = 0; s < 60 * 500 && g.phase !== 'won' && g.phase !== 'lost'; s++) {
+    g.step(dt, opt.bot === 'still' ? 0 : botSteer(g, S, dt));
+    for (const e of g.ev) { if (e.t === 'gate') trace.push(e.after); else if (e.t === 'bossIn') atBossT = g.t; else if (e.t === 'weapon') weapons.push(e.key + e.tier); }
     g.ev.length = 0;
   }
   const r = g.result(1);
-  return { i, name: lv.name, len: lv.len, phase: g.phase, arrive: g.arrive, count: g.count, peak: g.peak, lost: g.lost, bossT: +(g.t - atBossT).toFixed(1), bossHp: lv.boss.hp, hpLeft: g.boss ? Math.round(g.boss.hp) : -1,
-    steps: r.steps, stairs: lv.stairs, par: lv.par, stars: r.stars.map(b => b ? 1 : 0).join(''), nStars: r.nStars, coins: r.coins, freed: g.freed + '/' + g.cages.length, gold: g.goldGot, t: +g.t.toFixed(1), trace };
+  return { i, name: lv.name, len: lv.len, phase: g.phase, won: g.phase === 'won', arrive: g.arrive, count: g.count, peak: g.peak, lost: g.lost, bossT: +(g.t - atBossT).toFixed(1), bossHp: lv.boss.hp, hpLeft: g.boss ? Math.round(g.boss.hp) : -1,
+    steps: r.steps, stairs: lv.stairs, par: lv.par, stars: r.stars.map(b => b ? 1 : 0).join(''), nStars: g.phase === 'won' ? r.nStars : 0, coins: r.coins, freed: g.freed + '/' + g.cages.length, gold: g.goldGot, t: +g.t.toFixed(1), trace, weapons, at: Math.round(g.d) };
 }
-window.__sim = { run, all(up, n = DESIGNED, from = 0) { const a = []; for (let i = from; i < n; i++) a.push(run(i, up)); return a; }, level };
+// Several ordinary runs of one level: win rate and mean stars (a lost run counts as no stars).
+export function many(i, up, bot = 'ordinary', n = 8) {
+  let w = 0, st = 0, arr = 0; for (let s = 0; s < n; s++) { const r = run(i, up, { bot, seed: s + 1 }); if (r.won) { w++; st += r.nStars; arr += r.arrive; } }
+  return { i, win: w / n, stars: st / n, arrive: w ? Math.round(arr / w) : 0 };
+}
+window.__sim = { run, many, all(up, n = DESIGNED, from = 0, opt) { const a = []; for (let i = from; i < n; i++) a.push(run(i, up, opt)); return a; }, level };
 const $ = id => document.getElementById(id);
 function table() {
-  const up = [+$('u0').value, +$('u1').value, +$('u2').value], rows = window.__sim.all(up, +$('n').value);
-  $('t').innerHTML = '<tr><th>#</th><th>Level</th><th>len</th><th>result</th><th>at boss</th><th>par</th><th>end</th><th>stairs</th><th>boss s</th><th>stars</th><th>cages</th><th>coins</th><th>s</th></tr>' +
-    rows.map(r => `<tr class="${r.phase === 'won' ? '' : 'bad'}"><td>${r.i + 1}</td><td>${r.name}</td><td>${r.len}</td><td>${r.phase}</td><td>${r.arrive}</td><td>${r.par}</td><td>${r.count}</td><td>${r.steps}/${r.stairs}</td><td>${r.bossT}</td><td>${r.stars}</td><td>${r.freed}</td><td>${r.coins}</td><td>${r.t}</td></tr>`).join('');
+  const up = [+$('u0').value, +$('u1').value, +$('u2').value], n = +$('n').value; let h = '<tr><th>#</th><th>Level</th><th>careful</th><th>at boss / par</th><th>steps / stairs</th><th>boss s</th><th>stars</th><th>weapons</th><th>ordinary wins</th><th>ordinary stars</th></tr>';
+  for (let i = 0; i < n; i++) { const r = run(i, up), o = many(i, up); h += `<tr class="${r.won ? '' : 'bad'}"><td>${i + 1}</td><td>${r.name}</td><td>${r.phase}</td><td>${r.arrive} / ${r.par}</td><td>${r.steps} / ${r.stairs}</td><td>${r.bossT}</td><td>${r.won ? r.stars : '-'}</td><td>${r.weapons.join(' ')}</td><td>${Math.round(o.win * 100)}%</td><td>${o.stars.toFixed(1)}</td></tr>`; }
+  $('t').innerHTML = h;
 }
-$('go').onclick = table; table();
+$('go').onclick = table; if (!/[?&]quiet/.test(location.search)) table();
 </script></body></html>
