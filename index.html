@@ -80,6 +80,7 @@ button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3
 #update.busy i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(180deg,#ffd98a,#f2b04d);transition:width .15s linear}
 #update.busy span{position:relative;font-variant-numeric:tabular-nums;mix-blend-mode:difference}
 #ihelp{display:none;width:100%;font-size:14px;line-height:1.4;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;text-align:center}
+#off .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #off{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;opacity:.6;min-height:16px}
 #off svg{width:14px;height:14px;fill:none;stroke:#7be0a1;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:700px){#games{grid-template-columns:repeat(3,1fr);max-width:820px;gap:18px}#menu{max-width:820px}}
@@ -139,7 +140,7 @@ function build(){
 build();addEventListener('pageshow',e=>{if(e.persisted)build()});
 // Every few seconds one tile, picked in turn, plays its scene.
 let fxI=0;setInterval(()=>{if(document.hidden||document.body.classList.contains('leaving'))return;const ts=document.querySelectorAll('.game');if(!ts.length)return;const t=ts[(fxI=(fxI+3)%ts.length)];t.classList.remove('show');void t.offsetWidth;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)},3200);
-const VERSION='26'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='27'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -155,10 +156,14 @@ $('fs').onclick=()=>{try{if(fsOn())(document.exitFullscreen||document.webkitExit
 for(const n of['fullscreenchange','webkitfullscreenchange'])addEventListener(n,()=>{$('fs').classList.toggle('on',!!fsOn());$('fs').setAttribute('aria-label',fsOn()?'Leave full screen':'Full screen')});
 // offline cache
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'||location.hostname==='localhost')){
-  navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.ready.then(()=>{$('off').innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.500"/></svg>Offline ready · v'+VERSION}).catch(()=>{})}
+  navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.ready.then(()=>{offReady=true;if(!$('off').dataset.s)status('idle')}).catch(()=>{})}
 // Updates. The app starts from its saved copy; this asks the server for the newest index.html and compares VERSION.
 // If you have not touched anything yet the new version is fetched and shown by itself; otherwise a button appears.
-const CACHE='offline-arcade-1';let touched=false,serverV=null;
+const CACHE='offline-arcade-1';let touched=false,serverV=null,offReady=false;
+// The line under the buttons: checking (spinner), up to date (tick), new version found, no connection, or just the saved copy.
+const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.500"/></svg>';
+function status(s){const o=$('off');o.dataset.s=s;o.innerHTML=s==='check'?'<svg class="spin" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8"/></svg>Checking for updates':
+  s==='ok'?TICK+'Up to date · v'+VERSION:s==='new'?'New version v'+serverV:s==='off'?(offReady?TICK:'')+'No connection · v'+VERSION:(offReady?TICK+'Offline ready · v':'v')+VERSION}
 for(const k of['pointerdown','keydown'])addEventListener(k,()=>touched=true,{once:true,capture:true});
 async function applyUpdate(){const b=$('update');b.style.display='flex';b.classList.add('busy');b.innerHTML='<i></i><span>0%</span>';b.disabled=true;let done=0;
   try{const q='?fresh='+Date.now(),files=await(await fetch('files.json'+q,{cache:'no-store'})).json();
@@ -168,9 +173,10 @@ async function applyUpdate(){const b=$('update');b.style.display='flex';b.classL
     const c=await caches.open(CACHE);for(const[f,r]of got)await c.put(f,r);   // only after every file arrived, so a half update never happens
     try{sessionStorage.setItem('arcadeTried',serverV||'')}catch(e){}
     location.reload()}catch(e){b.classList.remove('busy');b.textContent='Retry update';b.disabled=false}}
-async function checkUpdate(){try{const r=await fetch('index.html?fresh='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VERSION='([^']+)'/);
-  if(!m||m[1]===VERSION)return;serverV=m[1];let tried=null;try{tried=sessionStorage.getItem('arcadeTried')}catch(e){}
-  if(!touched&&tried!==serverV&&'caches'in window)applyUpdate();else $('update').style.display='flex'}catch(e){}}
+async function checkUpdate(){if(serverV){status('new');return}status('check');const t0=Date.now(),show=async s=>{await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-t0))));status(s)};   // the spinner stays long enough to be seen
+  try{const r=await fetch('index.html?fresh='+Date.now(),{cache:'no-store'});if(!r.ok){show('off');return}const m=(await r.text()).match(/const VERSION='([^']+)'/);
+  if(!m){show('off');return}if(m[1]===VERSION){show('ok');return}serverV=m[1];status('new');let tried=null;try{tried=sessionStorage.getItem('arcadeTried')}catch(e){}
+  if(!touched&&tried!==serverV&&'caches'in window)applyUpdate();else $('update').style.display='flex'}catch(e){show('off')}}
 $('update').onclick=applyUpdate;
 checkUpdate();setInterval(checkUpdate,10*60*1000);addEventListener('online',checkUpdate);addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 window.__h={check:checkUpdate,version:VERSION,build};
