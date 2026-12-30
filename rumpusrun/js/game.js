@@ -194,7 +194,7 @@ export class Game {
       }
       if (!hit && this.boss && this.boss.hp > 0 && this.boss.st !== 'intro' && p.last !== this.boss) {
         const b = this.boss;
-        if (p.d >= b.d - 1.3 && Math.abs(p.x - b.x) < b.hw) { this.hitBoss(p.dmg, p.x, p.w); hit = true; what = b; }
+        if (p.d >= b.d - 1.3 && Math.abs(p.x - b.x) < b.hw) { this.hitBoss(p.dmg, p.x, p.w); if (this.phase === 'won') { P.length = 0; return; } hit = true; what = b; }   // the boss fell: hitBoss emptied the list, so stop here
       }
       if (!hit) for (const c of this.cages) {
         if (c.open || was > c.d || p.d < c.d - .6 || Math.abs(p.x - c.x) > 1 || p.last === c) continue;
