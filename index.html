@@ -57,6 +57,7 @@ h1 span.sp{width:.28em}
 .a-pour{stroke-dasharray:70;stroke-dashoffset:70}.game.show .a-pour{animation:fxpour 1.6s ease-in-out forwards}
 .game.show .a-fling{animation:fxfling 1.7s cubic-bezier(.3,.1,.6,1) forwards}.a-fling{transform:translate(-12px,80px)}
 .game.show .a-fall{transform-origin:50px 27px;animation:fxfall 1.3s cubic-bezier(.5,0,.8,.4) forwards}.game.show .a-gulp{transform-origin:50px 70px;animation:fxgulp .5s 1.150s ease-out}
+.a-bloom{transform-origin:50px 52px;transform:scale(0)}.game.show .a-bloom{animation:fxbloom 1.1s cubic-bezier(.2,1.5,.4,1) forwards}@keyframes fxbloom{0%{transform:scale(0) rotate(-20deg)}70%{transform:scale(1.1) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
 .a-stack{opacity:0}.game.show .a-stack{animation:fxstack .5s cubic-bezier(.2,1.6,.4,1) forwards}.game.show .a-stack.s2{animation-delay:.35s}.game.show .a-stack.s3{animation-delay:.7s}
 .a-sew{stroke-dashoffset:260;stroke-dasharray:260}.game.show .a-sew{animation:fxsew 2s ease-in-out forwards}
 @keyframes fxdrop{from{transform:translateY(-40px)}to{transform:translateY(52px)}}@keyframes fxburst{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(2.6)}}
@@ -110,11 +111,13 @@ const GAMES=[
  {id:'nibbleton',name:'Nibbleton',g:'linear-gradient(135deg,#2fb8a6,#e8806a)',pg:()=>{const o=rd('nibbleton.v1');let n=0;for(const s of(o&&o.stars)||[])n+=+s||0;return n?n+(n===1?' star':' stars'):''}},
  {id:'bushelby',name:'Bushelby',g:'linear-gradient(135deg,#5cc267,#2fa69a)',pg:()=>{const o=rd('bushelby.save.v1');return o&&(o.earned||o.coins)?(o.coins||0)+' coins':''}},
  {id:'needlewend',name:'Needlewend',g:'linear-gradient(135deg,#2e2a6b,#ea7a6c)',pg:()=>{const o=rd('needlewend.save.v1');return o&&o.done?'Quilt '+(o.done+1):''}},
- {id:'rumpusrun',name:'Rumpus Run',g:'linear-gradient(135deg,#17a597,#f2b35c)',pg:()=>{const o=rd('rumpusrun.save');return o&&o.reached?'Level '+(o.reached+1):''}}];
+ {id:'rumpusrun',name:'Rumpus Run',g:'linear-gradient(135deg,#17a597,#f2b35c)',pg:()=>{const o=rd('rumpusrun.save');return o&&o.reached?'Level '+(o.reached+1):''}},
+ {id:'sproutabout',name:'Sproutabout',g:'linear-gradient(135deg,#bfe9a8,#4fb64a)',pg:()=>{const o=rd('sproutabout.save');return o&&o.reached?'Level '+(o.reached+1):''}}];
 function rd(k){try{const o=JSON.parse(localStorage.getItem(k)||'null');return o&&typeof o==='object'?o:null}catch(e){return null}}
 function lastPlayed(id){let t=0;try{t=+(rd('arcade.last')||{})[id]||0;const m=rd('arcade.saves.'+id);for(const s of(m&&m.slots)||[])t=Math.max(t,+s.t||0)}catch(e){}return t}
 // One small drawn scene per game, played over its tile.
 const FX={
+ sproutabout:'<svg viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="26" ry="5" fill="#2f4a2c" opacity=".25"/><g class="a-bloom"><path d="M50 52V34" stroke="#3f9a48" stroke-width="5" stroke-linecap="round"/><path d="M50 44C38 44 30 36 30 28c10-2 20 4 20 16zM50 40c0-12 8-20 20-20 2 10-6 20-20 20z" fill="#6fcf5a" stroke="#2f8a3a" stroke-width="2.5" stroke-linejoin="round"/><g fill="#ff6fa3" stroke="#d9457f" stroke-width="1.5"><circle cx="50" cy="13" r="6"/><circle cx="41" cy="20" r="6"/><circle cx="59" cy="20" r="6"/><circle cx="44" cy="30" r="6"/><circle cx="56" cy="30" r="6"/></g><circle cx="50" cy="22" r="5.5" fill="#ffc533" stroke="#d9941a" stroke-width="1.5"/></g><path d="M28 54h44l-6 32H34z" fill="#d9744a" stroke="#8a3f1f" stroke-width="3" stroke-linejoin="round"/><rect x="24" y="48" width="52" height="10" rx="5" fill="#f0a27c" stroke="#8a3f1f" stroke-width="3"/><rect x="38" y="64" width="24" height="15" rx="6" fill="#fff6dc" stroke="#8a3f1f" stroke-width="2"/></svg>',
  crumblejar:'<svg viewBox="0 0 100 100"><g class="a-drop"><circle cx="50" cy="18" r="11" fill="#d9a15c" stroke="#8a5a2b" stroke-width="2.500"/><circle cx="46" cy="15" r="2" fill="#5a3418"/><circle cx="54" cy="20" r="2" fill="#5a3418"/><circle cx="49" cy="23" r="1.600" fill="#5a3418"/></g><g class="a-burst" fill="#ffe08a"><circle cx="50" cy="72" r="3"/><circle cx="36" cy="66" r="2.400"/><circle cx="64" cy="66" r="2.400"/><circle cx="42" cy="80" r="2"/><circle cx="58" cy="80" r="2"/></g></svg>',
  appletown:'<svg viewBox="0 0 100 100"><g class="a-hop"><circle cx="50" cy="52" r="13" fill="#e5483f" stroke="#8f1f24" stroke-width="2.500"/><path d="M50 40c0-6 3-9 7-10" fill="none" stroke="#6b4a22" stroke-width="3" stroke-linecap="round"/><path d="M52 37c6-5 12-3 13 0-5 4-10 4-13 0z" fill="#59b04a"/><circle cx="45" cy="47" r="3" fill="#fff" opacity=".55"/></g></svg>',
  pantrypour:'<svg viewBox="0 0 100 100"><path class="a-pour" d="M50 10v62" fill="none" stroke="#e0457b" stroke-width="7" stroke-linecap="round"/><g class="a-burst" fill="#ff9ab8"><circle cx="50" cy="76" r="4"/><circle cx="38" cy="72" r="2.500"/><circle cx="62" cy="72" r="2.500"/></g></svg>',
@@ -140,7 +143,7 @@ function build(){
 build();addEventListener('pageshow',e=>{if(e.persisted)build()});
 // Every few seconds one tile, picked in turn, plays its scene.
 let fxI=0;setInterval(()=>{if(document.hidden||document.body.classList.contains('leaving'))return;const ts=document.querySelectorAll('.game');if(!ts.length)return;const t=ts[(fxI=(fxI+3)%ts.length)];t.classList.remove('show');void t.offsetWidth;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)},3200);
-const VERSION='28'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='29'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

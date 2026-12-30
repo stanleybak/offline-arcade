@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>audio: idle</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 12px; background: #f4faef; color: #243024; }
+  button { font: inherit; margin: 2px; padding: 6px 10px; border-radius: 8px; border: 1px solid #8a8; background: #fff; }
+  h4 { margin: 10px 0 2px; }
+  pre { font: 11px/1.35 ui-monospace, monospace; white-space: pre-wrap; }
+  .bad { color: #b00020; font-weight: 600; }
+  #status { font-weight: 700; padding: 4px 8px; border-radius: 6px; display: inline-block; }
+  #status.ok { background: #cfeec4; } #status.fail { background: #b00020; color: #fff; }
+</style>
+</head>
+<body>
+<h3>Sproutabout audio (dev)</h3>
+<p>Buttons play live (the first press unlocks the sound). "Auto test" renders every effect and tune offline and measures it; <code>?auto=1</code> runs it on load.</p>
+<p><label>n = <input id="n" type="range" min="0" max="16" step="0.5" value="1"> <b id="nv">1</b></label>
+   <label><input id="usen" type="checkbox" checked> send n</label>
+   <button id="mute">mute: off</button> <button id="auto">auto test</button> <span id="status"></span></p>
+<div id="btn"></div>
+<pre id="out"></pre>
+<script type="module">
+import { audio } from '../js/audio.js';
+
+const SFX = ['merge', 'pmerge', 'grow', 'collect', 'packet', 'gate_good', 'gate_bad', 'water', 'bump', 'snip', 'splash', 'slime', 'snail', 'bee',
+  'shield', 'block', 'swap', 'wind', 'hop', 'plant', 'root', 'tick', 'throw', 'hit', 'miss', 'pest_in', 'pest_laugh', 'pest_down', 'gate_open',
+  'rung', 'top', 'star', 'win', 'lose', 'ui', 'buy', 'deny', 'unlock'];
+const TUNES = ['title', 'beds', 'glass', 'pond', 'hedge', 'roof', 'finale', 'trellis'];
+const LOOP = { title: [40, 70], beds: [40, 70], glass: [40, 70], pond: [40, 70], hedge: [40, 70], roof: [40, 70], finale: [20, 30], trellis: [16, 24] };
+const DEFAULT_N = { merge: 4, pmerge: 4, grow: 3, gate_good: 0.5, root: 3, hit: 2, rung: 5, star: 1 };
+const res = { throws: [], problems: [], sfx: {}, variants: {}, bursts: {}, tunes: {}, notes: [], duck: null, live: null, liveSkipped: null, fallback: {}, pre: null, storageCalls: 0, ok: null };
+window.__audioTest = res;
+const out = document.getElementById('out'), statusEl = document.getElementById('status');
+const r3 = (x) => Math.round(x * 1000) / 1000;
+
+/* the module must leave localStorage alone */
+for (const k of ['getItem', 'setItem', 'removeItem']) { const f = Storage.prototype[k]; Storage.prototype[k] = function () { res.storageCalls++; return f.apply(this, arguments); }; }
+function attempt(label, fn) { try { fn(); } catch (e) { res.throws.push(label + ': ' + e); } }
+
+/* ---- buttons for a person to listen with */
+const box = document.getElementById('btn'), nEl = document.getElementById('n');
+nEl.oninput = () => { document.getElementById('nv').textContent = nEl.value; };
+const opts = () => (document.getElementById('usen').checked ? { n: parseFloat(nEl.value) } : undefined);
+function head(text) { const h = document.createElement('h4'); h.textContent = text; box.appendChild(h); }
+function button(label, fn) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { window.__unlocked = true; audio.unlock(); fn(); }; box.appendChild(b); }
+const every = (n, ms, fn) => { for (let i = 0; i < n; i++) setTimeout(() => fn(i), i * ms); };
+head('Music');
+for (const k of TUNES) button('tune: ' + k, () => audio.music(k));
+button('music off', () => audio.music(null));
+head('Effects (the slider sends n)');
+for (const n of SFX) button(n, () => audio.sfx(n, opts()));
+head('Sequences');
+button('merge chain 1..16', () => every(16, 160, (i) => audio.sfx('merge', { n: i + 1 })));
+button('merge chain 1..8 fast', () => every(8, 90, (i) => audio.sfx('merge', { n: i + 1 })));
+button('pmerge 1..8', () => every(8, 120, (i) => audio.sfx('pmerge', { n: i + 1 })));
+button('grow 1..6', () => every(6, 1200, (i) => audio.sfx('grow', { n: i + 1 })));
+button('rung 1..10 then top', () => { every(10, 170, (i) => audio.sfx('rung', { n: i + 1 })); setTimeout(() => audio.sfx('top'), 1800); });
+button('plant, root 0..8', () => { audio.sfx('plant'); every(9, 110, (i) => setTimeout(() => audio.sfx('root', { n: i }), 700)); });
+button('hop 3/s for 4 s', () => every(12, 333, () => audio.sfx('hop')));
+button('tick x30', () => every(30, 45, () => audio.sfx('tick')));
+button('packet x10', () => every(10, 110, () => audio.sfx('packet')));
+button('throw, hit 1 / 2 / 3', () => every(3, 900, (i) => { audio.sfx('throw'); setTimeout(() => audio.sfx('hit', { n: i + 1 }), 380); }));
+button('stars 0 1 2, win', () => { every(3, 380, (i) => audio.sfx('star', { n: i })); setTimeout(() => audio.sfx('win'), 1300); });
+button('duel: pest_in, throws, pest_down, gate_open', () => {
+  audio.music('finale'); audio.sfx('pest_in');
+  every(4, 1100, (i) => setTimeout(() => { audio.sfx('throw'); setTimeout(() => audio.sfx(i === 1 ? 'miss' : 'hit', { n: i === 3 ? 3 : 2 }), 380); }, 1200));
+  setTimeout(() => audio.sfx('pest_down'), 6300); setTimeout(() => { audio.sfx('gate_open'); audio.music('trellis'); }, 8200);
+});
+const muteBtn = document.getElementById('mute');
+muteBtn.onclick = () => { window.__unlocked = true; audio.unlock(); audio.setMuted(!audio.muted); muteBtn.textContent = 'mute: ' + (audio.muted ? 'ON' : 'off'); };
+(function loop() { audio.tick(1 / 60); requestAnimationFrame(loop); })();
+
+/* ---- the auto test */
+function hammer(tag) {
+  const odd = [undefined, null, 0, -1, 1e9, NaN, 'x', {}, [], { n: 'big' }, { n: -5 }, { n: 1e9 }, { n: NaN }, { n: Infinity }, { n: null }, () => 1];
+  attempt(tag + ' tick', () => { audio.tick(0.016); audio.tick(); audio.tick(NaN); audio.tick(-1); audio.tick(1e6); audio.tick('x'); });
+  attempt(tag + ' music', () => { for (const k of [...TUNES, null, undefined, 'nowhere', 5, {}, [], 'constructor', '__proto__', 'title']) audio.music(k); });
+  attempt(tag + ' sfx', () => { for (const n of [...SFX, 'nope', undefined, null, 7, {}, 'constructor', '__proto__', 'toString']) for (const o of odd) audio.sfx(n, o); });
+  attempt(tag + ' muted', () => { const m = audio.muted; audio.setMuted(true); if (audio.muted !== true) throw new Error('muted not true'); audio.setMuted(); audio.setMuted('yes'); audio.setMuted(0); audio.setMuted(m); if (audio.muted !== m) throw new Error('muted not restored'); });
+  attempt(tag + ' mix', () => { audio.music(null); audio.sfx('win'); audio.tick(0.1); audio.music('finale'); audio.music('finale'); audio.music('pond'); audio.tick(0.1); audio.music(null); audio.music(null); });
+}
+
+function check(label, s, quietOk) {
+  if (s.error) { res.problems.push(label + ': render failed: ' + s.error); return false; }
+  if (!(s.peak > (quietOk || 0.01))) res.problems.push(label + ': silent (peak ' + r3(s.peak) + ')');
+  if (!(s.peak < 1)) res.problems.push(label + ': clips (peak ' + r3(s.peak) + ')');
+  if (s.nan) res.problems.push(label + ': NaN samples');
+  return true;
+}
+/* the share of the signal's energy above about 300 Hz (a one-pole high-pass): what a phone speaker can play */
+function midShare(d, rate) {
+  const a = Math.exp(-2 * Math.PI * 300 / rate);
+  let lp = 0, hi = 0, all = 0;
+  for (let i = 0; i < d.length; i++) { lp = a * lp + (1 - a) * d[i]; const h = d[i] - lp; hi += h * h; all += d[i] * d[i]; }
+  return all ? hi / all : 0;
+}
+function bandRms(d, rate, t0, t1) {
+  let sum = 0, n = 0;
+  for (let i = Math.floor(t0 * rate); i < t1 * rate && i < d.length; i++) { sum += d[i] * d[i]; n++; }
+  return Math.sqrt(sum / Math.max(1, n));
+}
+const slim = (r) => (r.error ? r : { peak: r3(r.peak), rms: r3(r.rms), dur: r3(r.dur), sources: r.maxLive, played: r.played, seconds: r3(r.seconds) });
+const NN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const nn = (m) => NN[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+
+async function run() {
+  document.title = 'audio: running';
+  hammer('before unlock');
+  res.pre = audio._state();
+  if (res.pre.context && !window.__unlocked) res.problems.push('an AudioContext exists before unlock()');
+
+  const names = audio._names;
+  for (const n of SFX) if (!names.sfx.includes(n)) res.problems.push('effect missing from the module: ' + n);
+  for (const n of names.sfx) if (!SFX.includes(n)) res.problems.push('effect not in the brief: ' + n);
+  for (const n of TUNES) if (!names.music.includes(n)) res.problems.push('tune missing from the module: ' + n);
+  for (const n of names.music) if (!TUNES.includes(n)) res.problems.push('tune not in the brief: ' + n);
+
+  /* 1. each effect alone, 3 s */
+  for (const name of SFX) {
+    const o = name in DEFAULT_N ? { n: DEFAULT_N[name] } : undefined;
+    const r = await audio._render({ sfx: [{ name, opts: o, t: 0 }], seconds: 3 });
+    res.sfx[name] = slim(r);
+    if (check(name, r, 0.004) && r.played !== 1) res.problems.push(name + ': not played');
+  }
+  /* 2. the ends of each n range, and junk */
+  const variants = [];
+  for (const n of [1, 8, 16]) variants.push(['merge', n], ['pmerge', n]);
+  for (const n of [1, 6]) variants.push(['grow', n]);
+  for (const n of [0, 1]) variants.push(['gate_good', n]);
+  for (const n of [0, 8]) variants.push(['root', n]);
+  for (const n of [1, 3]) variants.push(['hit', n]);
+  for (const n of [1, 10]) variants.push(['rung', n]);
+  for (const n of [0, 2]) variants.push(['star', n]);
+  variants.push(['merge', 'x'], ['merge', -3], ['merge', 1e9], ['rung', NaN], ['grow', Infinity]);
+  for (const [name, n] of variants) {
+    const r = await audio._render({ sfx: [{ name, opts: { n }, t: 0 }], seconds: 2.5 });
+    res.variants[name + ' n=' + n] = slim(r); check(name + ' n=' + n, r, 0.004);
+  }
+  {
+    const r = await audio._render({ sfx: [{ name: 'nope', t: 0 }, { name: 'constructor', t: 0 }, { name: undefined, t: 0 }], seconds: 0.5 });
+    if (r.error || r.played !== 0 || r.peak > 0) res.problems.push('an unknown effect made sound or failed: ' + JSON.stringify(slim(r)));
+  }
+  /* 3. many at once */
+  const rep = (name, n, gap, f) => Array.from({ length: n }, (_, i) => ({ name, opts: f ? f(i) : undefined, t: i * gap }));
+  const bursts = {
+    'merge 1..16, 8 a second, over beds': { sfx: rep('merge', 16, 0.125, (i) => ({ n: i + 1 })).map((e) => ({ ...e, t: e.t + 1 })), music: 'beds', seconds: 4.5 },
+    'merge asked 40/s for 1 s': { sfx: rep('merge', 40, 0.025, (i) => ({ n: 1 + (i % 16) })), seconds: 2.5 },
+    'hop asked 30/s for 1 s': { sfx: rep('hop', 30, 1 / 30), seconds: 2 },
+    'tick asked 60/s for 1 s': { sfx: rep('tick', 60, 1 / 60), seconds: 2 },
+    'packet asked 40/s for 1 s': { sfx: rep('packet', 40, 0.025), seconds: 2 },
+    'rung 1..10 asked 30/s': { sfx: rep('rung', 10, 1 / 30, (i) => ({ n: i + 1 })), seconds: 2 },
+    'root 0..8 asked 12/s': { sfx: rep('root', 9, 1 / 12, (i) => ({ n: i })), seconds: 2 },
+    'hit 3 + top + win at once over trellis': { sfx: [{ name: 'hit', opts: { n: 3 }, t: 1 }, { name: 'top', t: 1 }, { name: 'win', t: 1 }], music: 'trellis', seconds: 4 },
+    'every effect at the same instant over finale': { sfx: SFX.map((name) => ({ name, opts: { n: 3 }, t: 1 })), music: 'finale', seconds: 4 },
+    'every effect 25 ms apart over hedge': { sfx: SFX.map((name, i) => ({ name, opts: { n: 3 }, t: 1 + i * 0.025 })), music: 'hedge', seconds: 5 },
+  };
+  for (const label in bursts) {
+    const r = await audio._render(bursts[label]);
+    const s = slim(r); s.asked = bursts[label].sfx.length; res.bursts[label] = s; check(label, r);
+    if (!r.error && r.maxLive > 34) res.problems.push(label + ': ' + r.maxLive + ' sources at once');
+    if (/^merge 1\.\.16/.test(label) && r.played !== 16) res.problems.push(label + ': only ' + r.played + ' of 16 merges played');
+  }
+  /* 4. each tune: 8 bars, the whole loop, each layer alone, and the written notes */
+  for (const k of TUNES) {
+    const info = audio._info(k);
+    if (info.error) { res.problems.push(k + ': ' + info.error); continue; }
+    for (const p of info.problems) res.problems.push(k + ': ' + p);
+    const a = await audio._render({ music: k, bars: 8 });
+    const b = await audio._render({ music: k, bars: info.bars });
+    check(k + ' 8 bars', a); check(k + ' whole loop', b);
+    const layers = {};
+    for (const only of ['lead', 'ctr', 'bass', 'harmony', 'drums']) { const r = await audio._render({ music: k, bars: info.bars, only }); layers[only] = r.error ? 'ERR' : r3(r.rms); if (r.error) res.problems.push(k + ' ' + only + ': ' + r.error); }
+    const mid = b.error ? 0 : midShare(b.data, b.rate);
+    if (!b.error && !(b.rms >= 0.03 && b.rms <= 0.06)) res.problems.push(k + ': loudness (rms ' + r3(b.rms) + ') is outside 0.03..0.06');
+    if (!(mid > 0.4)) res.problems.push(k + ': only ' + r3(mid) + ' of its energy is above 300 Hz');
+    const lim = LOOP[k];
+    if (!(info.loop >= lim[0] && info.loop <= lim[1])) res.problems.push(k + ': loop of ' + r3(info.loop) + ' s is outside ' + lim.join('..') + ' s');
+    if (!b.error && b.maxLive >= 22) res.problems.push(k + ': ' + b.maxLive + ' sources at once (the tune alone must stay under its cap of 22, or notes are dropped)');
+    for (const L of ['lead', 'bass', 'harmony', 'drums']) if (!(layers[L] > 0.001)) res.problems.push(k + ': no ' + L);
+    let count = 0, outScale = 0, outChord = 0, lo = 999, hi = 0, leap = 0, jump = 0, prev = null;
+    const lines = [];
+    for (const bar of info.melody) {
+      bar.notes.forEach((e, j) => { count++; if (!e.inScale) outScale++; if (!e.inChord) outChord++; lo = Math.min(lo, e.m); hi = Math.max(hi, e.m); if (prev !== null) { if (j) leap = Math.max(leap, Math.abs(e.m - prev)); else jump = Math.max(jump, Math.abs(e.m - prev)); } prev = e.m; });
+      lines.push('    ' + String(bar.bar).padStart(2) + ' [' + bar.chords.join(',').padEnd(8) + '] ' + bar.notes.map((e) => nn(e.m) + (e.inScale ? '' : '!') + (e.l !== 1 ? ':' + e.l : '')).join(' ')
+        + (bar.ctr ? '   | ' + bar.ctr.map((e) => nn(e.m) + (e.l !== 1 ? ':' + e.l : '')).join(' ') : ''));
+    }
+    if (outScale / count > 0.15) res.problems.push(k + ': ' + outScale + ' of ' + count + ' melody notes are outside the scale');
+    if (outChord / count > 0.5) res.problems.push(k + ': more than half the melody notes are outside their chord');
+    if (leap > 12) res.problems.push(k + ': a leap of ' + leap + ' semitones inside a bar');
+    if (jump > 19) res.problems.push(k + ': a jump of ' + jump + ' semitones between bars');
+    res.tunes[k] = { bpm: info.bpm, swing: info.swing, bars: info.bars, loop: r3(info.loop), eight: slim(a), whole: slim(b), layers, root: info.root, mid: r3(mid) };
+    res.notes.push(k + ': tonic ' + nn(info.tonic) + ', ' + count + ' melody notes, ' + outScale + ' outside the scale (marked !), ' + outChord + ' not chord notes, range ' + nn(lo) + '..' + nn(hi) + ', largest leap inside a bar ' + leap + ' and between bars ' + jump + ' semitones\n' + lines.join('\n'));
+  }
+  /* 5. the tune is held down under a big effect: its level in a window where the splash itself has died away but
+     the hold has not yet let go */
+  {
+    const spec = { name: 'splash', t: 2 };
+    const plain = await audio._render({ music: 'pond', seconds: 3.6 });
+    const both = await audio._render({ music: 'pond', sfx: [spec], seconds: 3.6 });
+    const only = await audio._render({ sfx: [spec], seconds: 3.6 });
+    if (plain.error || both.error || only.error) res.problems.push('duck test failed to render');
+    else {
+      const w = [2.57, 2.67], a = bandRms(plain.data, plain.rate, w[0], w[1]), b = bandRms(both.data, both.rate, w[0], w[1]), e = bandRms(only.data, only.rate, w[0], w[1]);
+      res.duck = { window: w, musicAlone: r3(a), musicUnderEffect: r3(b), effectAlone: r3(e), ratio: r3(b / a) };
+      if (!(b / a < 0.92)) res.problems.push('the tune is not held down under a big effect: ratio ' + r3(b / a));
+    }
+  }
+  /* 6. live: unlock, everything again, a few seconds of ticks */
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  {
+    const before = audio.muted;
+    attempt('music before unlock', () => audio.music('title'));
+    attempt('unlock', () => { audio.unlock(); audio.unlock(); audio.unlock(); });
+    window.__unlocked = true;
+    await wait(400);
+    const st0 = audio._state();
+    if (st0.state === 'running') {
+      let heard = 0, heardMuted = 0, heardAfter = 0, heardTimer = 0;
+      audio._peak();
+      await wait(500);
+      const stA = audio._state();
+      for (let i = 0; i < 10; i++) { await wait(50); heard = Math.max(heard, audio._peak()); }
+      if (stA.players !== 1 || !(heard > 0.005)) res.problems.push('a key given before unlock() did not start playing: ' + JSON.stringify(stA) + ' peak ' + heard);
+      hammer('after unlock');
+      attempt('live play', () => { audio.setMuted(false); audio.music('beds'); for (const n of SFX) audio.sfx(n, { n: 2 }); });
+      for (let i = 0; i < 30; i++) { attempt('tick', () => audio.tick(0.05)); await wait(50); heard = Math.max(heard, audio._peak()); }
+      const st1 = audio._state();
+      attempt('same key again', () => { audio.music('beds'); audio.tick(0.016); });
+      const st1b = audio._state();
+      attempt('mute live', () => audio.setMuted(true));
+      await wait(300);
+      for (let i = 0; i < 8; i++) { attempt('tick', () => audio.tick(0.05)); await wait(50); heardMuted = Math.max(heardMuted, audio._peak()); }
+      attempt('unmute live', () => audio.setMuted(false));
+      await wait(100);
+      attempt('switch', () => { audio.music('roof'); audio.tick(0.016); });
+      await wait(400);
+      const st2 = audio._state();
+      attempt('fade', () => { audio.music(null); });
+      await wait(2600);
+      attempt('tick', () => audio.tick(0.05));
+      const st3 = audio._state();
+      for (let i = 0; i < 8; i++) { attempt('tick', () => audio.tick(0.05)); await wait(50); heardAfter = Math.max(heardAfter, audio._peak()); }
+      /* hidden page → suspended; shown again → running and the tune goes on */
+      attempt('tune for hide', () => audio.music('glass'));
+      await wait(400);
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await wait(300);
+      const h = audio._state().state;
+      attempt('calls while hidden', () => { audio.unlock(); audio.sfx('ui'); audio.tick(0.016); });
+      await wait(200);
+      const h2 = audio._state().state;
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await wait(700);
+      for (let i = 0; i < 16; i++) { await wait(50); heardTimer = Math.max(heardTimer, audio._peak()); }
+      const vis = { hidden: h, hiddenAfterCalls: h2, shown: audio._state().state, peakAfterShow: r3(heardTimer) };
+      if (h !== 'suspended' || h2 !== 'suspended' || vis.shown !== 'running' || !(heardTimer > 0.003)) res.problems.push('hide/show: ' + JSON.stringify(vis));
+      attempt('off', () => audio.music(null));
+      attempt('mute restore', () => { audio.setMuted(before); });
+      res.live = { peakPlaying: r3(heard), peakMuted: r3(heardMuted), peakAfterFade: r3(heardAfter), visibility: vis,
+        playersWhilePlaying: st1.players, playersAfterSameKey: st1b.players, playersDuringCrossfade: st2.players, playersAfterFade: st3.players };
+      if (!(heard > 0.02 && heard < 1)) res.problems.push('live output peak while playing: ' + heard);
+      if (heardMuted > 0.001) res.problems.push('live output while muted: ' + heardMuted);
+      if (heardAfter > 0.002) res.problems.push('live output after music(null): ' + heardAfter);
+      if (st1.players < 1 || st1.players > 2) res.problems.push('players while a tune plays: ' + st1.players);
+      if (st1b.players !== st1.players) res.problems.push('the same key again started another player');
+      if (st2.players !== 2) res.problems.push('expected 2 players during a cross-fade, got ' + st2.players);
+      if (st3.players !== 0) res.problems.push('expected 0 players after the fade, got ' + st3.players);
+    } else { res.liveSkipped = 'the AudioContext is ' + st0.state + ' after unlock() (no user gesture): live part not checked'; attempt('off', () => audio.music(null)); }
+  }
+  /* 7. no WebAudio, or a constructor that throws: fresh copies of the module must stay silent no-ops */
+  {
+    const AC0 = window.AudioContext, WK0 = window.webkitAudioContext;
+    const modes = {
+      'no AudioContext': () => { window.AudioContext = undefined; window.webkitAudioContext = undefined; },
+      'AudioContext constructor throws': () => { window.AudioContext = function () { throw new Error('refused'); }; },
+    };
+    for (const m in modes) {
+      try {
+        modes[m]();
+        const mod = await import('../js/audio.js?case=' + encodeURIComponent(m));
+        const a = mod.audio;
+        a.tick(0.1); a.sfx('pest_down', { n: 1 }); a.music('finale'); a.unlock(); a.unlock(); a.setMuted(true); a.sfx('win'); a.music(null); a.tick();
+        const wasMuted = a.muted; a.setMuted(false); a.sfx('ui'); a.music('title'); a.tick(0.016);
+        res.fallback[m] = 'no throw; ' + JSON.stringify(a._state());
+        if (wasMuted !== true) res.problems.push(m + ': muted not kept');
+        if (a._state().context) res.problems.push(m + ': a context exists');
+      } catch (e) { res.fallback[m] = 'THREW ' + e; res.problems.push(m + ': ' + e); }
+      window.AudioContext = AC0; window.webkitAudioContext = WK0;
+    }
+  }
+  if (res.storageCalls) res.problems.push('localStorage was touched ' + res.storageCalls + ' times');
+  if (res.throws.length) res.problems.push(res.throws.length + ' calls threw: ' + res.throws.join(' | '));
+  res.ok = res.problems.length === 0;
+  show();
+}
+
+function show() {
+  const L = [];
+  const row = (k, s, w) => '  ' + k.padEnd(w) + (s.error ? 'ERROR ' + s.error : String(s.peak).padEnd(7) + String(s.rms).padEnd(7) + String(s.dur).padEnd(7) + s.sources);
+  L.push(res.ok ? 'ALL CHECKS PASS' : 'PROBLEMS:\n  ' + res.problems.join('\n  '));
+  L.push('before unlock: ' + JSON.stringify(res.pre) + '   localStorage calls: ' + res.storageCalls);
+  L.push('\nEFFECT        peak   rms    seconds sources     (rms over a 3 s render)');
+  for (const k in res.sfx) L.push(row(k, res.sfx[k], 12));
+  L.push('\nVARIANT             peak   rms    seconds sources');
+  for (const k in res.variants) L.push(row(k, res.variants[k], 18));
+  L.push('\nBURST                                             peak   rms    played/asked  most sources at once');
+  for (const k in res.bursts) { const s = res.bursts[k]; L.push('  ' + k.padEnd(48) + (s.error ? 'ERROR ' + s.error : String(s.peak).padEnd(7) + String(s.rms).padEnd(7) + s.played + '/' + s.asked + '  ' + s.sources)); }
+  L.push('\nTUNE     bpm  bars loop s | 8 bars: peak rms seconds | whole loop: peak rms sources, share of energy above 300 Hz | rms of each layer alone');
+  for (const k in res.tunes) { const t = res.tunes[k]; L.push('  ' + k.padEnd(8) + String(t.bpm).padEnd(5) + String(t.bars).padEnd(5) + String(t.loop).padEnd(7) + '| ' + [t.eight.peak, t.eight.rms, t.eight.seconds].join(' ') + ' | ' + [t.whole.peak, t.whole.rms, t.whole.sources, t.mid].join(' ') + ' | ' + JSON.stringify(t.layers)); }
+  L.push('\nmusic level just after a splash (over pond): ' + JSON.stringify(res.duck));
+  L.push('live: ' + (res.liveSkipped ? 'SKIPPED, ' + res.liveSkipped : JSON.stringify(res.live)));
+  L.push('fallbacks: ' + JSON.stringify(res.fallback));
+  L.push('\nNOTES AS WRITTEN (bar [chords] melody | second line)');
+  L.push(res.notes.join('\n'));
+  out.textContent = L.join('\n');
+  out.className = res.ok ? '' : 'bad';
+  window.__audioText = out.textContent;
+  statusEl.textContent = res.ok ? 'audio ok' : 'audio FAIL';
+  statusEl.className = res.ok ? 'ok' : 'fail';
+  document.title = res.ok ? 'audio ok' : 'audio FAIL: ' + res.problems.slice(0, 3).join('; ');
+  if (!res.ok) console.error('audio FAIL: ' + res.problems.join('; '));
+}
+
+let busy = false;
+function start() {
+  if (busy) return;
+  busy = true;
+  Object.assign(res, { throws: [], problems: [], sfx: {}, variants: {}, bursts: {}, tunes: {}, notes: [], ok: null });
+  out.textContent = 'running...'; statusEl.textContent = ''; statusEl.className = '';
+  run().catch((e) => { res.ok = false; res.problems.push('test crashed: ' + e); show(); }).then(() => { busy = false; });
+}
+document.getElementById('auto').onclick = start;
+if (/[?&]auto=1/.test(location.search)) start();
+</script>
+</body>
+</html>

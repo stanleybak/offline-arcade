@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#bfe9a8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<title>Sproutabout</title>
+<link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-packet" viewBox="0 0 24 24"><path d="M5.500 3.500h13a1.500 1.500 0 0 1 1.500 1.500v14a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19V5a1.500 1.500 0 0 1 1.500-1.500z" fill="#fff6dc" stroke="#7a5a2a" stroke-width="1.600"/><path d="M4 5a1.500 1.500 0 0 1 1.500-1.500h13A1.500 1.500 0 0 1 20 5v2.500H4z" fill="#3fb8a0" stroke="#7a5a2a" stroke-width="1.600"/><g fill="#f27aa5"><circle cx="12" cy="10.400" r="1.900"/><circle cx="9.200" cy="12.800" r="1.900"/><circle cx="14.800" cy="12.800" r="1.900"/><circle cx="10.300" cy="16" r="1.900"/><circle cx="13.700" cy="16" r="1.900"/></g><circle cx="12" cy="13.600" r="1.900" fill="#ffc533"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.600l2.800 6 6.500.800-4.800 4.500 1.300 6.500L12 17.200l-5.800 3.200 1.300-6.500L2.700 9.400l6.500-.800z" stroke-linejoin="round" stroke-width="1.600"/></symbol>
+  <symbol id="i-seed" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="6.500" ry="7.500" fill="#8a5a36" stroke="#4e3222" stroke-width="1.600"/><path d="M12 6.500c-3-4 1-5 0 0c3-4 5 0 0 0" fill="#6fcf5a" stroke="#3f9a48" stroke-width="1.200"/><path d="M9 12c1-2 3-3 5-2.500" fill="none" stroke="#c99a6a" stroke-width="1.500" stroke-linecap="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19.500 12h-14M11 6l-6 6 6 6" fill="none"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path class="f" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="wave" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none"/><path class="slash" d="M15.500 9.500l5 5M20.500 9.500l-5 5" fill="none"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21v-7M5 4.500h11l3.500 3-3.500 3H5zM8 10.500h11v0M8 14h8l-2 0" fill="none"/><circle cx="12" cy="21" r=".6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4.500v3h3" fill="none"/></symbol>
+</defs></svg>
+<div id="ui">
+  <div id="floats"></div>
+
+  <div id="hud" class="hide">
+    <div class="hud-top">
+      <div id="prog"><i id="prog-fill"></i><span id="prog-me"></span><span id="prog-pest"></span></div>
+      <div class="pill"><svg class="ic"><use href="#i-packet"/></svg><b id="coins-run">0</b></div>
+      <button id="b-pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.200 5.500v13M15.800 5.500v13"/></svg></button>
+    </div>
+    <div id="pestbar" class="hide"><b id="pest-name"></b><div class="bar"><i id="pest-fill"></i><em id="pest-hp"></em></div><div id="seeds"><svg><use href="#i-seed"/></svg><svg><use href="#i-seed"/></svg><svg><use href="#i-seed"/></svg></div></div>
+    <div id="count"><b id="count-n">2</b></div>
+    <div id="tutor" class="hide"><svg viewBox="0 0 120 60"><path class="arr" d="M14 30h92M14 30l12-10M14 30l12 10M106 30l-12-10M106 30l-12 10"/><g class="hand"><circle cx="60" cy="30" r="13"/><circle cx="60" cy="30" r="6" class="dot"/></g></svg></div>
+    <div id="rungs" class="hide"><i id="rung-fill"></i></div>
+    <div id="banner"></div>
+  </div>
+
+  <section id="title" class="screen">
+    <div class="title-box">
+      <h1 class="logo" aria-label="Sproutabout"><span>Sprout</span><span>about</span><svg class="leaf" viewBox="0 0 60 40"><path d="M30 38C30 20 14 14 4 16c2 12 12 20 26 22zM30 38c0-20 14-30 26-30 0 14-10 26-26 30z" fill="#6fcf5a" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/></svg></h1>
+      <div class="title-btns">
+        <button id="b-play" class="btn pri"><svg class="bi"><use href="#i-play"/></svg><span id="play-n">1</span></button>
+        <div class="row">
+          <button id="b-map" class="btn sq" aria-label="Levels"><svg class="bi"><use href="#i-map"/></svg></button>
+          <button id="b-shop" class="btn sq" aria-label="Boosts"><svg class="bi" viewBox="0 0 24 24"><path d="M12 20V7M6.500 12L12 6.500l5.500 5.500M5 20h14" fill="none"/></svg></button>
+          <button id="b-coll" class="btn sq" aria-label="Pots and flowers"><svg class="bi" viewBox="0 0 24 24"><path d="M6 12h12l-1.500 8h-9zM5 9.500h14V12H5z" fill="none"/><path d="M12 9.500V6c-3 0-4-2-4-3 2 0 4 1 4 3 0-2 2-4 4.500-3.500 0 2-2 3.500-4.500 3.500" fill="none"/></svg></button>
+          <button id="b-saves" class="btn sq" aria-label="Saved games" onclick="window.ArcadeSaves&&ArcadeSaves.open()"><svg class="bi" viewBox="0 0 24 24"><path d="M5 4.500h11l3 3v12H5zM8 4.500v5h7v-5M8 19.500v-6h8v6" fill="none"/></svg></button>
+        </div>
+        <div class="row">
+          <button id="b-sound" class="round snd" aria-label="Sound"><svg><use href="#i-snd"/></svg></button>
+          <button id="b-full" class="round" aria-label="Full screen"><svg><use href="#i-full"/></svg></button>
+        </div>
+      </div>
+      <div id="loadnote"></div>
+    </div>
+  </section>
+
+  <section id="map" class="screen page hide">
+    <header class="head"><button class="round b-back" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Garden</h2><div class="pill"><svg class="ic star on"><use href="#i-star"/></svg><b id="star-total">0</b></div><div class="pill"><svg class="ic"><use href="#i-packet"/></svg><b class="coins-all">0</b></div></header>
+    <div id="worlds" class="scroll"></div>
+  </section>
+
+  <section id="shop" class="screen page hide">
+    <header class="head"><button class="round b-back" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Boosts</h2><div class="pill"><svg class="ic"><use href="#i-packet"/></svg><b class="coins-all">0</b></div></header>
+    <div id="ups" class="scroll"></div>
+  </section>
+
+  <section id="coll" class="screen page hide">
+    <header class="head"><button class="round b-back" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>Potting Shed</h2><div class="pill"><svg class="ic"><use href="#i-packet"/></svg><b class="coins-all">0</b></div></header>
+    <div class="scroll"><div id="coll-me"></div><h3>Pots</h3><div id="pots" class="grid"></div><h3>Flowers</h3><div id="blooms" class="grid"></div><h3>Pests sent packing</h3><div id="trophies" class="grid shelf"></div></div>
+  </section>
+
+  <section id="pause" class="overlay hide"><div class="panel">
+    <button id="b-resume" class="btn pri" aria-label="Carry on"><svg class="bi"><use href="#i-play"/></svg></button>
+    <div class="row"><button id="b-retry-p" class="btn sq" aria-label="Start again"><svg class="bi"><use href="#i-again"/></svg></button><button id="b-quit" class="btn sq" aria-label="Levels"><svg class="bi"><use href="#i-map"/></svg></button>
+    <button id="b-sound-p" class="round snd" aria-label="Sound"><svg><use href="#i-snd"/></svg></button><button id="b-full-p" class="round" aria-label="Full screen"><svg><use href="#i-full"/></svg></button></div>
+  </div></section>
+
+  <section id="lost" class="overlay hide"><div class="panel">
+    <img id="lost-img" alt=""><h2 id="lost-name"></h2>
+    <div class="row"><button id="b-lost-map" class="btn sq" aria-label="Levels"><svg class="bi"><use href="#i-map"/></svg></button><button id="b-lost-retry" class="btn pri" aria-label="Try again"><svg class="bi"><use href="#i-again"/></svg></button></div>
+  </div></section>
+
+  <section id="result" class="overlay hide"><div class="panel">
+    <small id="res-world"></small><h2 id="res-title"></h2>
+    <div id="res-stars"><svg class="star"><use href="#i-star"/></svg><svg class="star"><use href="#i-star"/></svg><svg class="star"><use href="#i-star"/></svg></div>
+    <div id="res-coins" class="pill big"><svg class="ic"><use href="#i-packet"/></svg><b id="res-c">0</b></div>
+    <div id="res-prize" class="hide"><img id="prize-img" alt=""><div><small>New!</small><b id="prize-name"></b></div></div>
+    <div class="row"><button id="b-res-map" class="btn sq" aria-label="Levels"><svg class="bi"><use href="#i-map"/></svg></button><button id="b-res-retry" class="btn sq" aria-label="Again"><svg class="bi"><use href="#i-again"/></svg></button><button id="b-res-next" class="btn pri" aria-label="Next"><svg class="bi"><use href="#i-play"/></svg></button></div>
+  </div></section>
+</div>
+<script>window.ARCADE_SAVES={game:'sproutabout',prefixes:['sproutabout.'],carry:['sproutabout.settings'],accent:'#3fa45a',label:function(g){try{var o=JSON.parse(g('sproutabout.save')||'null');if(!o||!o.reached)return '';var n=0;(o.stars||[]).forEach(function(s){n+=s|0});return 'Level '+(o.reached+1)+' \u00b7 '+n+(n===1?' star':' stars')}catch(e){return ''}}}</script>
+<script src="../shared/saves.js"></script>
+<script>window.ARCADE_HOME={back:function(){return window.__sp&&__sp.back?__sp.back():false}}</script>
+<script src="../shared/home.js"></script>
+<script type="module" src="js/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('../sw.js').catch(function () {});
+  /* A first visit straight to this page loads its files before the arcade's worker is in charge; once it is, ask for each file again so that it is kept. */
+  var FILES = ['./', 'css/ui.css', 'js/main.js', 'js/game.js', 'js/world.js', 'js/levels.js', 'js/ui.js', 'js/audio.js',
+               'vendor/three.module.js', 'vendor/GLTFLoader.js', 'vendor/BufferGeometryUtils.js', 'models/models.json', 'models/sproutabout.glb'];
+  var kept = false;
+  var keep = function () { if (kept || !navigator.serviceWorker.controller) return; kept = true; FILES.forEach(function (f) { try { fetch(f).catch(function () {}); } catch (e) {} }); };
+  navigator.serviceWorker.addEventListener('controllerchange', keep);
+  navigator.serviceWorker.ready.then(keep).catch(function () {});
+}
+</script>
+</body>
+</html>

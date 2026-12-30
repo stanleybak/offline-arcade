@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sproutabout: balance table</title><link rel="icon" href="../../icon-192.png">
+<style>body{font:13px/1.4 system-ui,sans-serif;margin:16px;background:#f4fbe8;color:#2f3a2a}table{border-collapse:collapse}td,th{padding:2px 7px;border-bottom:1px solid #cfe0b8;text-align:right}td:nth-child(2),th:nth-child(2){text-align:left}.bad{color:#c9304a;font-weight:700}</style></head>
+<body><h2>Sproutabout: the test players on every level</h2>
+<p>Careful reads every number and aims true; ordinary looks late, misreads and aims by eye (n runs); still never touches the screen. No boosts.
+levels <input id="n" value="40" size="3"> runs <input id="k" value="12" size="3"> <button id="go">Run</button></p>
+<table id="t"></table>
+<script type="module">
+import { level, DESIGNED, TOPK, PHRASES, build } from '../js/levels.js';
+import { Game, botSteer, simulate, CAREFUL, ORDINARY, STILL, virtualPar, best, resolveRow, power } from '../js/game.js';
+const lg = v => Math.log2(Math.max(1, v));
+// Rows where the well-played Sprout's choices leave a pond's pads or change hedge corridor (the level text should mark or avoid these).
+function check(lv) {
+  const T = { L: lv.start, posy: [] }, bad = []; const zc = lv.zones.filter(z => z.k === 'water' || z.k === 'hedge'), at = new Map();
+  lv.rows.forEach((r, i) => {
+    const row = { things: r.things.map(th => th.k === 'gate' ? { ...th, cells: th.cells.map(c => ({ ...c })) } : { ...th }) }; resolveRow(row, T.L);
+    const b = best(T, row, -9, 9, true), z = zc.find(z => r.d >= z.d && r.d <= z.d1);
+    if (b) { T.L = b.T.L; T.posy = b.T.posy; }
+    if (z) { const x = b && !(b.th.bee || b.th.k === 'can') ? b.x : null; if (x != null) { const c = z.cors.findIndex(c => x >= c[0] && x <= c[1]); if (c < 0) bad.push(i + ':water'); else if (at.has(z) && at.get(z) !== c) bad.push(i + ':cross'); at.set(z, c); } }
+  });
+  return bad;
+}
+function one(i, S, seed) { const g = simulate(level(i), S, seed), r = g.result(); return { won: r.won, P: g.P, total: g.total, rungs: r.rungs, stars: r.nStars, shots: r.shots.join(''), t: g.t, bumps: g.bumps, coins: r.coins, hp: r.hp }; }
+function row(i, k = 12) {
+  const lv = level(i), c = one(i, CAREFUL, 0), st = one(i, STILL, 0); let w = 0, stars = 0, rat = [];
+  for (let s = 1; s <= k; s++) { const o = one(i, ORDINARY, s + 100); if (o.won) { w++; stars += o.stars; } rat.push(lg(c.P) - lg(o.P)); }
+  rat.sort((a, b) => a - b);
+  return { i: i + 1, name: lv.name, rows: lv.rows.length, len: Math.round(lv.len), secs: Math.round(c.t), vpar: virtualPar({ ...lv }), par: lv.par, hp: lv.pest.hp, cP: c.P, cTot: c.total, cWon: c.won, cRungs: c.rungs, cShots: c.shots, cBumps: c.bumps, coins: c.coins,
+    oWin: +(w / k).toFixed(2), oStars: +(stars / k).toFixed(1), behind: rat.map(v => +v.toFixed(1)), still: st.won, check: check(lv) };
+}
+// The share of PAR at which the ordinary player's win rate is `want`: from n ordinary runs' total damage.
+function hpk(i, want, n = 30) { const c = one(i, CAREFUL, 0); const tot = []; let par = c.P; for (let s = 1; s <= n; s++) { const o = one(i, ORDINARY, s); tot.push(o.total); par = Math.max(par, o.P); } tot.sort((a, b) => b - a); const q = tot[Math.min(n - 1, Math.max(0, Math.round(want * n) - 1))]; return { par, k: +Math.min(1.1, Math.max(.03, q / par)).toFixed(3), cTot: c.total }; }
+window.__sim = { calib(n = 30, from = 0, to = DESIGNED) { const par = [], hk = []; for (let i = from; i < to; i++) { const want = .93 - .43 * i / 39, r = hpk(i, want, n); par.push(r.par); hk.push(r.k); } return 'PAR ' + par.join(', ') + '\nHPK ' + hk.join(', '); }, phrases() { const o = []; for (const k in PHRASES) { if (!/^[~#]/.test(PHRASES[k])) continue; const b = build('m1 m1 a1 ' + k), lv = { start: 2, rows: b.rows, zones: b.zones }; const c = check(lv); if (c.length) o.push(k + ' ' + c.join(',')); } return o.join('\n') || 'all phrases keep to one corridor'; }, row, one, hpk, check, level, trace(i, S = CAREFUL, seed = 0) { const g = new Game(level(i)); g.botSeed = seed; const out = []; for (let n = 0; n < 36000 && g.phase === 'run'; n++) { g.step(1 / 60, botSteer(g, S, 1 / 60), false); for (const e of g.ev) if (['bump', 'snip', 'splash', 'snail', 'gate', 'can'].includes(e.t) || (e.t === 'take' && e.how === 'merge')) out.push(e.t + '@' + Math.round(g.d) + ' x' + g.x.toFixed(1) + ' L' + g.T.L + (e.before ? ' from ' + e.before : '') + ' row' + g.rows.findIndex(r => Math.abs(r.d - g.d) < 2)); g.ev.length = 0; } return out.join('\n'); }, tab(to = DESIGNED, k = 8, from = 0) { return this.all(to, k, from).map(r => [r.i, r.rows, r.secs + 's', '2^' + lg(r.cP).toFixed(1), 'v' + lg(r.vpar).toFixed(1), 'hp' + r.hp, 'rungs' + r.cRungs, r.cShots, 'b' + r.cBumps, 'c' + r.coins, 'win' + r.oWin, r.behind.join(','), r.still ? 'STILLWON' : '', r.check.join(' ')].join(' | ')).join('\n'); }, all(n = DESIGNED, k = 12, from = 0) { const a = []; for (let i = from; i < n; i++) a.push(row(i, k)); return a; } };
+const $ = id => document.getElementById(id);
+function table() {
+  let h = '<tr><th>#</th><th>Level</th><th>rows</th><th>secs</th><th>par 2^</th><th>pest</th><th>careful</th><th>rungs</th><th>throws</th><th>ordinary wins</th><th>stars</th><th>still</th><th>check</th></tr>';
+  for (let i = 0; i < +$('n').value; i++) { const r = row(i, +$('k').value); h += `<tr class="${r.cWon ? '' : 'bad'}"><td>${r.i}</td><td>${r.name}</td><td>${r.rows}</td><td>${r.secs}</td><td>${lg(r.cP).toFixed(1)}</td><td>${r.hp}</td><td>${r.cP}</td><td>${r.cRungs}</td><td>${r.cShots}</td><td>${Math.round(r.oWin * 100)}%</td><td>${r.oStars}</td><td>${r.still ? 'WON' : 'lost'}</td><td>${r.check.join(' ')}</td></tr>`; }
+  $('t').innerHTML = h;
+}
+$('go').onclick = table; if (!/[?&]quiet/.test(location.search)) setTimeout(table, 50);
+</script></body></html>
