@@ -76,6 +76,9 @@ button:active{background:rgba(255,255,255,.24);transform:scale(.94)}
 button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 #fs{width:48px;padding:0;justify-content:center}#fs .in{display:none}#fs.on .in{display:block}#fs.on .out{display:none}
 #update{display:none;width:100%;justify-content:center;background:linear-gradient(180deg,#ffd98a,#f2b04d);color:#1d1b3a;animation:pulse 1.8s ease-in-out infinite}
+#update.busy{animation:none;opacity:1;position:relative;overflow:hidden;background:#3a3566;color:#fff}
+#update.busy i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(180deg,#ffd98a,#f2b04d);transition:width .15s linear}
+#update.busy span{position:relative;font-variant-numeric:tabular-nums;mix-blend-mode:difference}
 #ihelp{display:none;width:100%;font-size:14px;line-height:1.4;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;text-align:center}
 #off{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;opacity:.6;min-height:16px}
 #off svg{width:14px;height:14px;fill:none;stroke:#7be0a1;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -136,7 +139,7 @@ function build(){
 build();addEventListener('pageshow',e=>{if(e.persisted)build()});
 // Every few seconds one tile, picked in turn, plays its scene.
 let fxI=0;setInterval(()=>{if(document.hidden||document.body.classList.contains('leaving'))return;const ts=document.querySelectorAll('.game');if(!ts.length)return;const t=ts[(fxI=(fxI+3)%ts.length)];t.classList.remove('show');void t.offsetWidth;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)},3200);
-const VERSION='25'; // raise this on every release: the update check compares it with the copy on the server
+const VERSION='26'; // raise this on every release: the update check compares it with the copy on the server
 const $=id=>document.getElementById(id);
 // install as an app
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -157,12 +160,14 @@ if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname
 // If you have not touched anything yet the new version is fetched and shown by itself; otherwise a button appears.
 const CACHE='offline-arcade-1';let touched=false,serverV=null;
 for(const k of['pointerdown','keydown'])addEventListener(k,()=>touched=true,{once:true,capture:true});
-async function applyUpdate(){const b=$('update');b.style.display='flex';b.textContent='Updating…';b.disabled=true;
+async function applyUpdate(){const b=$('update');b.style.display='flex';b.classList.add('busy');b.innerHTML='<i></i><span>0%</span>';b.disabled=true;let done=0;
   try{const q='?fresh='+Date.now(),files=await(await fetch('files.json'+q,{cache:'no-store'})).json();
-    const got=await Promise.all(files.map(async f=>{const r=await fetch(f+q,{cache:'no-store'});if(!r.ok)throw new Error(f);return[f,r]}));
+    const got=await Promise.all(files.map(async f=>{const r=await fetch(f+q,{cache:'no-store'});if(!r.ok)throw new Error(f);const blob=await r.blob();   // the whole file has arrived before it counts
+      done++;const p=Math.round(done/files.length*100);b.firstChild.style.width=p+'%';b.lastChild.textContent=p+'%';
+      return[f,new Response(blob,{status:r.status,statusText:r.statusText,headers:r.headers})]}));
     const c=await caches.open(CACHE);for(const[f,r]of got)await c.put(f,r);   // only after every file arrived, so a half update never happens
     try{sessionStorage.setItem('arcadeTried',serverV||'')}catch(e){}
-    location.reload()}catch(e){b.textContent='Retry update';b.disabled=false}}
+    location.reload()}catch(e){b.classList.remove('busy');b.textContent='Retry update';b.disabled=false}}
 async function checkUpdate(){try{const r=await fetch('index.html?fresh='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VERSION='([^']+)'/);
   if(!m||m[1]===VERSION)return;serverV=m[1];let tried=null;try{tried=sessionStorage.getItem('arcadeTried')}catch(e){}
   if(!touched&&tried!==serverV&&'caches'in window)applyUpdate();else $('update').style.display='flex'}catch(e){}}
