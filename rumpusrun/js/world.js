@@ -1,7 +1,7 @@
 // Rumpus Run: everything drawn in 3D. The run's state comes from game.js; this file only shows it.
 // World x is the game's x, world z is minus the distance along the track, y is up. The track's top is y = 0.
 import * as THREE from '../vendor/three.module.js';
-import { HALF, slot, troopR, ROUTE_X, ROUTE_HALF, ROUTE_RAMP, BOSS_GAP, REVEAL, gateLines, WEAPONS } from './game.js';
+import { HALF, slot, troopR, ROUTE_X, ROUTE_HALF, ROUTE_RAMP, BOSS_GAP, gateLines, WEAPONS, tierOf } from './game.js';
 import { COLOURS } from './levels.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -183,7 +183,7 @@ export class World {
   clearLevel() {
     const kill = o => { if (o.geometry && o.userData.own) o.geometry.dispose(); if (o.material && o.userData.ownMat) { if (o.material.map && o.userData.ownMap) o.material.map.dispose(); o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); };
     this.level.traverse(kill); this.level.clear(); this.fx.traverse(kill); this.fx.clear();
-    this.gates = []; this.cages = []; this.hazV = []; this.bossV = null; this.goldMesh = null; this.zoneM = []; this.stairs = null; this.chest = null; this.st = null;
+    this.slickTexs = null; this.gates = []; this.cages = []; this.hazV = []; this.bossV = null; this.goldMesh = null; this.zoneM = []; this.stairs = null; this.chest = null; this.st = null;
     this.parts.length = 0; this.splats.length = 0; this.conf.length = 0; this.dabs.length = 0; this.faceCam = false;
   }
   setLook(key) {
@@ -270,6 +270,19 @@ export class World {
       m.position.set(s * (HALF + .5), .35, -(r.d0 + r.d1) / 2); m.castShadow = true; m.receiveShadow = true; this.level.add(this.own(m, true));
     }
     this.zoneM = []; for (let i = 0; i < 6; i++) { const z = this.own(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3355, transparent: true, opacity: .4, depthWrite: false })), true); z.visible = false; z.position.y = .04; this.fx.add(z); this.zoneM.push(z); }
+    // slicks of wet paint: a bright strip with arrows that run ahead
+    this.slickTex = null;
+    if (lv.slicks && lv.slicks.length) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
+      x.fillStyle = 'rgba(255,255,255,.34)'; x.fillRect(0, 0, 128, 64); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 9; x.lineJoin = 'round'; x.lineCap = 'round';
+      for (const cx of [32, 96]) { x.beginPath(); x.moveTo(cx - 20, 46); x.lineTo(cx, 18); x.lineTo(cx + 20, 46); x.stroke(); }
+      const tex = this.slickTex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+      for (const z of lv.slicks) {
+        const len = z.d1 - z.d0, t = tex.clone(); t.needsUpdate = true; t.repeat.set(2, len / 5); (this.slickTexs || (this.slickTexs = [])).push(t);
+        const m = this.own(new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF, len).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, color: this.teamLight, transparent: true, depthWrite: false })), true);
+        m.position.set(0, .035, -(z.d0 + z.d1) / 2); this.level.add(m);
+      }
+    }
     this.dabs.length = 0; this.syncTroop(game, 0, true);
     this.camSnap = true; this.pulse = 9;
   }
@@ -340,18 +353,25 @@ export class World {
   // A lane's colour says nothing about what its gate does: levels.js deals the three colours out at random.
   laneColour(r, gi) { return LANE[r.cols ? r.cols[gi % 3] : gi % 3]; }
   // The little picture of a weapon: its pellets as they fly.
-  glyph(x, key, cx, cy, s) {
-    const W = WEAPONS[key], col = W.col || '#5fe6d4', dot = (px, py, r) => { x.beginPath(); x.arc(cx + px * s, cy + py * s, r * s, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(cx + px * s, cy + py * s, r * s * .68, 0, TAU); x.fillStyle = col; x.fill(); };
-    if (key === 'twin') { dot(-.42, 0, .4); dot(.42, 0, .4); }
-    else if (key === 'spray') { dot(-.62, .2, .32); dot(0, -.3, .32); dot(.62, .2, .32); }
-    else if (key === 'blob') dot(0, 0, .82);
-    else if (key === 'drizzle') { for (const [a, b] of [[-.6, -.4], [.1, -.55], [.6, -.05], [-.25, .15], [.3, .55], [-.6, .55]]) dot(a, b, .24); }
-    else if (key === 'streak') { x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = .62 * s; x.beginPath(); x.moveTo(cx - .55 * s, cy + .6 * s); x.lineTo(cx + .55 * s, cy - .6 * s); x.stroke(); x.strokeStyle = col; x.lineWidth = .36 * s; x.stroke(); }
+  // tier: the picture shows what the weapon fires at that tier (one more pellet, a bigger blob, a denser drizzle).
+  glyph(x, key, cx, cy, s, tier = 1) {
+    const W = WEAPONS[key], T = tierOf(key, tier), col = W.col || '#5fe6d4', dot = (px, py, r) => { x.beginPath(); x.arc(cx + px * s, cy + py * s, r * s, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(cx + px * s, cy + py * s, r * s * .68, 0, TAU); x.fillStyle = col; x.fill(); };
+    const line = (x0, y0, x1, y1, w) => { x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = w * s; x.beginPath(); x.moveTo(cx + x0 * s, cy + y0 * s); x.lineTo(cx + x1 * s, cy + y1 * s); x.stroke(); x.strokeStyle = col; x.lineWidth = w * .58 * s; x.stroke(); };
+    if (key === 'twin') { const n = T.n, r = n > 3 ? .26 : n > 2 ? .31 : .4; for (let k = 0; k < n; k++) dot((k - (n - 1) / 2) * r * 2.1, 0, r); }
+    else if (key === 'spray') { const n = T.n, r = n > 3 ? .25 : .32; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; dot(u * .68, .25 - (1 - u * u) * .55, r); } }
+    else if (key === 'blob') dot(0, 0, Math.min(.98, .6 + .18 * tier));
+    else if (key === 'drizzle') { const pts = [[-.6, -.4], [.1, -.55], [.6, -.05], [-.25, .15], [.3, .55], [-.6, .55], [.65, -.6], [-.05, -.15], [-.1, .7], [.7, .5], [-.7, .1], [.35, .1]]; for (const [a, b] of pts.slice(0, 2 + tier * 3)) dot(a, b, .22); }
+    else if (key === 'streak') { const n = T.n; for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * .5; line(-.5 + o, .6, .5 + o, -.6, n > 1 ? .44 : .62); } }
+    else if (key === 'braid') { const n = T.n; for (let k = 0; k < n; k++) { const sg = k % 2 ? -1 : 1, a = .34 + .18 * Math.floor(k / 2); x.lineCap = 'round'; for (const [c, w] of [[INK, .3], [col, .16]]) { x.strokeStyle = c; x.lineWidth = w * s; x.beginPath(); for (let q = 0; q <= 16; q++) { const v = q / 16, px = cx + sg * a * Math.sin(v * TAU) * s, py = cy + (.78 - v * 1.56) * s; if (q) x.lineTo(px, py); else x.moveTo(px, py); } x.stroke(); } } }
+    else if (key === 'burst') { const n = T.shards; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; dot(u * .7, -.5 + u * u * .22, .17); } dot(0, .28, .46); }
     else dot(0, 0, .5);
   }
-  weaponIcon(key) {
-    this.wIcons = this.wIcons || {}; if (this.wIcons[key]) return this.wIcons[key];
-    const c = document.createElement('canvas'); c.width = c.height = 64; this.glyph(c.getContext('2d'), key, 32, 32, 28); return (this.wIcons[key] = c.toDataURL());
+  // The badge beside the head count: the weapon as it fires at this tier, with a pip for each tier under it.
+  weaponIcon(key, tier = 1) {
+    this.wIcons = this.wIcons || {}; const id = key + tier; if (this.wIcons[id]) return this.wIcons[id];
+    const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); this.glyph(x, key, 48, 38, 34, tier);
+    for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(48 + (k - 1) * 20, 86, 7, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(48 + (k - 1) * 20, 86, 4.6, 0, TAU); x.fillStyle = k < tier ? '#ffc82e' : '#fff'; x.fill(); }
+    return (this.wIcons[id] = c.toDataURL());
   }
   // Draws a lane's label. lines: the text of each step; icons: for each line 'f', 'p', 'r' or nothing.
   drawLabel(v, g, hidden) {
@@ -404,7 +424,7 @@ export class World {
       const r = G.r, gap = r.d - game.d;
       if (gap > 125 || (r.done && G.out > .7)) { G.grp.visible = false; continue; }
       G.grp.visible = true;
-      const hidden = r.hide && gap >= REVEAL && !r.done;
+      const hidden = r.hide && !game.revealed(r) && !r.done;
       const e = ease(r.swapT);
       if (r.done) G.out += dt;
       G.views.forEach((v, gi) => {
@@ -442,19 +462,31 @@ export class World {
       D[bi] = D[D.length - 1]; D.length--;
     }
   }
+  // A boss's strike: the drawn Dabs whose places are inside the strips go, each with a splat where it stood.
+  cutTroop(game, zones, before) {
+    const D = this.dabs, step = before > D.length && D.length ? before / D.length : 1; let w = 0;
+    for (let i = 0; i < D.length; i++) {
+      const p = D[i], x = game.dabX(Math.floor(i * step), before); let hit = false; for (const z of zones) if (x >= z.a && x <= z.b) { hit = true; break; }
+      if (hit) { this.burst(p.x, .3, p.z, this.teamCol, 3, 2.6); if (i % 2 === 0) this.splat(p.x, p.z, this.teamCol, .5 + Math.random() * .3); } else D[w++] = p;
+    }
+    this._lastCut = D.length - w; D.length = w;      // how many drawn Dabs the last strike took (read by the test)
+  }
   stepTroop(game, dt) {
     const D = this.dabs, cx = game.x, cz = -game.d, on = game.onRoute, r = game.route();
     let lo = -HALF + .25, hi = HALF - .25;
     if (r) { const s = r.side, edge = ROUTE_X + ROUTE_HALF - .25; if (game.d < r.d0 + ROUTE_RAMP || game.d > r.d1 - ROUTE_RAMP) { if (s > 0) hi = edge; else lo = -edge; } else if (on) { if (s > 0) { lo = ROUTE_X - ROUTE_HALF + .25; hi = edge; } else { hi = -(ROUTE_X - ROUTE_HALF + .25); lo = -edge; } } }
-    const R = troopR(D.length), width = hi - lo, sq = Math.min(1, width / (2 * R + .01)), stretch = 1 / Math.max(.45, sq);
+    const R = troopR(Math.max(D.length, game.count)), width = hi - lo, sq = Math.min(1, width / (2 * R + .01)), stretch = 1 / Math.max(.45, sq);
     const pool = this.poolDab, t = this.t, run = this.mode === 'run' && game.phase !== 'lost';
     const hiLod = D.length <= 150; if (hiLod !== this.lodHi) { this.lodHi = hiLod; pool.setGeo(hiLod ? this.dabHi : this.dabLo); }
     const pulse = this.pulse;
+    // With more heads than drawn Dabs, the drawn ones stand in for every few places of the real formation, so the troop is
+    // drawn as wide as it is. In a boss fight each Dab keeps close to its place, so a strike is seen to take those in the strip.
+    const step = game.count > D.length && D.length ? game.count / D.length : 1, tight = game.boss ? 3 : 1;
     for (let i = 0; i < D.length; i++) {
-      const p = D[i]; slot(i, _o);
+      const p = D[i]; slot(Math.floor(i * step), _o);
       let tx = cx + _o.x * sq, tz = cz - _o.z * stretch;
       if (tx < lo) tx = lo + (i % 5) * .03; else if (tx > hi) tx = hi - (i % 5) * .03;
-      p.x += (tx - p.x) * Math.min(1, p.k * dt); p.z += (tz - p.z) * Math.min(1, (p.k + 6) * dt);
+      p.x += (tx - p.x) * Math.min(1, p.k * tight * dt); p.z += (tz - p.z) * Math.min(1, (p.k + 6) * dt);
       p.s += (1 - p.s) * Math.min(1, 9 * dt);
       const hop = run ? Math.abs(Math.sin(t * 9 + p.ph)) : Math.max(0, Math.sin(t * 5 + p.ph)) * .6;
       const dist = Math.sqrt(_o.x * _o.x + _o.z * _o.z), w = pulse * 9 - dist, bump = w > 0 && w < 1.6 ? Math.sin(w / 1.6 * Math.PI) : 0;
@@ -489,6 +521,7 @@ export class World {
   // ev: the game's events of this frame (main.js also reads them for sound and the HUD).
   update(game, dt, ev) {
     this.t += dt; this.pulse += dt;
+    if (this.slickTexs) for (const t of this.slickTexs) t.offset.y += dt * (game.slick ? 3.2 : 1.2);
     for (const e of ev) this.onEvent(game, e);
     this.syncTroop(game, dt);
     this.poolDab.begin(); this.stepTroop(game, dt);
@@ -531,12 +564,13 @@ export class World {
 
   // Each weapon's shots have their own colour, size and shape.
   pelletShape(key, out) {
-    const s = WEAPONS[key].size; out.w = s; out.l = key === 'streak' ? 9 : key === 'blob' ? s * 1.15 : key === 'drizzle' ? s * 2.6 : s * 2; out.tail = key === 'streak' ? 0 : key === 'blob' ? 1.6 : key === 'drizzle' ? .9 : 1.5; return out;
+    const s = WEAPONS[key].size; out.w = s; out.l = key === 'streak' ? 9 : key === 'blob' || key === 'burst' ? s * 1.15 : key === 'drizzle' ? s * 2.6 : key === 'braid' ? s * 1.5 : s * 2; out.tail = key === 'streak' ? 0 : key === 'blob' ? 1.6 : key === 'drizzle' ? .9 : key === 'braid' ? 2.4 : key === 'burst' ? .8 : 1.5; return out;
   }
   drawPellets(game) {
     const pp = this.poolPel, po = this.poolPelOut, pt = this.poolTail, sh = this._sh || (this._sh = {}); pp.begin(); po.begin(); pt.begin();
     for (const p of game.pel) {
-      this.pelletShape(p.w, sh); const col = this.wCol[p.w] || this.flickCol, yaw = Math.atan2(-p.vx, p.speed), wob = p.w === 'blob' ? 1 + Math.sin(this.t * 22 + p.d0) * .12 : 1;
+      this.pelletShape(p.w, sh); if (p.sz && p.sz !== 1) { sh.w *= p.sz; if (p.w !== 'streak') sh.l *= p.sz; }
+      const col = this.wCol[p.w] || this.flickCol, yaw = Math.atan2(-p.vx, p.speed), wob = p.w === 'blob' || p.w === 'burst' ? 1 + Math.sin(this.t * 22 + p.d0) * .12 : 1;
       po.put(p.x, .58, -p.d, yaw, sh.w * 1.36 * wob, sh.w * 1.36 / wob, sh.l + sh.w * .36);
       const k = pp.put(p.x, .58, -p.d, yaw, sh.w * wob, sh.w / wob, sh.l); if (k >= 0) pp.tint(k, col);
       if (sh.tail) { const j = pt.put(p.x, .58, -p.d + sh.l * .1, yaw, sh.w, sh.w, sh.tail * Math.min(1, (p.d - p.d0) / 2 + .2)); if (j >= 0) pt.tint(j, col); }
@@ -556,10 +590,13 @@ export class World {
   onEvent(game, e) {
     const z = e.d != null ? -e.d : -game.d;
     if (e.t === 'gate') { this.pulse = 0; this.pulseSign = e.after >= e.before ? 1 : -1; if (e.after < e.before) this.dropNear(Math.min(this.dabs.length - Math.min(e.after, this.cap), 60), game.x, -game.d + 9); this.burst(e.x, 1.6, z, e.stat ? this.gold : this.teamLight, 14, 5); }
+    else if (e.t === 'lose' && e.cut) { this.cutTroop(game, e.cut, e.before); this.shake = Math.max(this.shake, .35); }
     else if (e.t === 'lose') { const vis = Math.min(game.count, this.cap), drop = this.dabs.length - vis; if (drop > 0) this.dropNear(drop, e.x, z); else this.burst(e.x, .4, z, this.teamCol, Math.min(e.n, 10), 3); if (e.why !== 'gap') this.shake = Math.max(this.shake, .35); else for (let i = 0; i < Math.min(e.n, 8); i++) this.parts.push({ x: e.x + (Math.random() - .5) * 2, y: 0, z: z + Math.random() * 2, vx: 0, vy: -1, vz: -6, life: .5, s: 3.5, c: this.teamCol, fall: true }); }
     else if (e.t === 'clash') { const drop = this.dabs.length - Math.min(game.count, this.cap); if (drop > 0) this.dropNear(drop, e.x, z); this.burst(e.x, .4, z - .3, this.crimson, 3, 2.5); this.burst(e.x, .4, z, this.teamCol, 2, 2.5); if (Math.random() < .4) this.splat(e.x + (Math.random() - .5), z - Math.random(), Math.random() < .5 ? this.crimson : this.teamCol, .6 + Math.random() * .5); this.shake = Math.max(this.shake, .12); }
     else if (e.t === 'rhit') { const wc = this.wCol[e.w] || this.flickCol; this.burst(e.x, .45, z, e.k ? this.crimson : wc, e.k ? 5 : 2, 2.4); this.burst(e.x, .6, z, wc, e.w === 'blob' ? 8 : 2, e.w === 'blob' ? 5 : 2.5); if (e.k && Math.random() < .5) this.splat(e.x, z, this.teamCol, .45 + Math.random() * .4); }
     else if (e.t === 'chit') this.burst(e.x, 1, z, this.teamLight, 3, 2);
+    else if (e.t === 'pop') this.burst(e.x, .6, z, this.wCol[e.w] || this.flickCol, 6, 4);
+    else if (e.t === 'slick') { if (e.on) { this.burst(game.x, .5, -game.d, this.teamLight, 18, 6); this.shake = Math.max(this.shake, .15); } }
     else if (e.t === 'canhit') this.burst(e.x, 1.2, z + .9, this.wCol[e.w] || this.flickCol, 3, 3);
     else if (e.t === 'canbreak') { this.burst(e.x, 1.2, z + .9, hex('#cfd8e2'), 22, 6); this.burst(e.x, 1.4, z + .9, this.wCol[e.g.weapon] || this.gold, 18, 5); this.shake = Math.max(this.shake, .3); }
     else if (e.t === 'weapon') { this.pulse = 0; this.pulseSign = 1; this.burst(e.x, 1.4, z, this.wCol[e.key] || this.gold, 30, 6); }

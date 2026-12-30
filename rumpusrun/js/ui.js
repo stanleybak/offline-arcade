@@ -151,8 +151,8 @@ export function initUI(app) {
   };
   ui.bossBar = name => { $('boss-name').textContent = name; $('bossbar').classList.remove('hide'); $('boss-fill').style.width = '100%'; };
   ui.tutorOff = () => $('tutor').classList.add('hide');
-  // The weapon held, shown beside the head count: its picture and a pip for each tier.
-  ui.weapon = (key, tier, img) => { const w = $('weapon'); w.classList.toggle('hide', !key || key === 'flick'); if (key && key !== 'flick') { $('weapon-img').src = img; $('weapon-tier').textContent = tier > 1 ? '\u00d7' + tier : ''; w.classList.remove('got'); void w.offsetWidth; w.classList.add('got'); } };
+  // The weapon held, shown beside the head count: a picture of what it fires at its tier, with a lit pip for each tier (drawn by the view).
+  ui.weapon = (key, tier, img) => { const w = $('weapon'); w.classList.toggle('hide', !key || key === 'flick'); if (key && key !== 'flick') { $('weapon-img').src = img; $('weapon-tier').textContent = ''; w.classList.remove('got'); void w.offsetWidth; w.classList.add('got'); } };
   ui.banner = t => { const b = $('banner'); b.textContent = t; b.className = ''; void b.offsetWidth; b.className = 'show'; };
   ui.floater = (text, x, y, cls) => {
     const box = $('floats'); if (box.childElementCount > 26) box.firstChild.remove();

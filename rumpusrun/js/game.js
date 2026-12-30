@@ -9,6 +9,7 @@ export const ROUTE_X = 7.5, ROUTE_HALF = 1.5, ROUTE_RAMP = 7;   // a side route:
 export const PEL_SPEED = 30, PEL_RANGE = 24;
 export const MAX_COUNT = 999;
 export const BOSS_GAP = 20;       // the boss stands this far beyond the line where the troop stops
+export const SLICK = 1.4;          // on a slick of wet paint the troop runs this many times faster
 export const REVEAL = 13;         // a late-reveal row shows its labels when the troop is this close
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -23,17 +24,27 @@ export const troopR = n => Math.min(4.4, SP * Math.sqrt(Math.max(n, 1)) + .15);
 const discLeft = u => { u = clamp(u, -1, 1); return (u * Math.sqrt(1 - u * u) + Math.asin(u)) / Math.PI + .5; };
 
 /* Weapons. A canister broken and then run through gives its weapon for the rest of the run. A different weapon replaces
-   the one held (at tier 1); the same weapon again raises its tier (to 3 at most), each tier adding three tenths to its damage.
+   the one held (at tier 1); the same weapon again raises its tier (to 3 at most), and each tier shows: one more pellet a
+   shot (tierN), a bigger and harder pellet (tierDmg, tierSize), or a faster stream (tierRate).
    rate and dmg multiply the troop's own fire rate and pellet power; n pellets leave per shot, fanned by `fan` m/s sideways
-   or set `gap` metres apart; `pierce` more things can be hit after the first; `block` multiplies damage to rival blocks. */
+   or set `gap` metres apart; `pierce` more things can be hit after the first; `block` multiplies damage to rival blocks.
+   weave: the pellets of a shot swing from side to side (metres), crossing each other.  shards: what a pellet hits it
+   bursts on, and that many small pellets fly on past it, fanned out. */
 export const WEAPONS = {
   flick: { name: 'Flick', rate: 1, dmg: 1, n: 1, speed: 30, range: 0, col: null, size: 1 },
-  twin: { name: 'Twin flick', rate: 1, dmg: .85, n: 2, gap: .7, speed: 30, range: 0, col: '#4db8ff', size: .9 },
-  spray: { name: 'Wide spray', rate: 1, dmg: .72, n: 3, fan: 6, speed: 28, range: -2, col: '#c58cff', size: .85 },
-  blob: { name: 'Heavy blob', rate: .4, dmg: 4.6, n: 1, speed: 19, range: 0, col: '#ff9a2e', size: 2.1 },
-  streak: { name: 'Streak', rate: .8, dmg: 2, n: 1, speed: 46, range: 10, pierce: 2, block: 1.5, col: '#ffe14a', size: .8 },
-  drizzle: { name: 'Drizzle', rate: 2.6, dmg: .68, n: 1, speed: 34, range: -7, col: '#e8fbff', size: .62 },
+  twin: { name: 'Twin flick', rate: 1, dmg: .85, n: 2, gap: .7, tierN: 1, speed: 30, range: 0, col: '#4db8ff', size: 1 },
+  spray: { name: 'Wide spray', rate: 1, dmg: .72, n: 3, fan: 6, tierN: 1, speed: 28, range: -2, col: '#c58cff', size: .9 },
+  blob: { name: 'Heavy blob', rate: .4, dmg: 4.6, n: 1, tierDmg: .55, tierSize: .3, speed: 19, range: 0, col: '#ff9a2e', size: 2.1 },
+  streak: { name: 'Streak', rate: .8, dmg: 2, n: 1, gap: .9, tierN: 1, speed: 46, range: 10, pierce: 2, block: 1.5, col: '#ffe14a', size: .8 },
+  drizzle: { name: 'Drizzle', rate: 2.6, dmg: .68, n: 1, tierRate: .45, speed: 34, range: -4, col: '#e8fbff', size: .62 },
+  braid: { name: 'Braid', rate: .9, dmg: 1.05, n: 2, weave: 1.5, tierN: 1, speed: 27, range: 2, pierce: 1, col: '#ff6fb5', size: .95 },
+  burst: { name: 'Burst', rate: .7, dmg: 1.9, n: 1, shards: 3, tierShards: 2, speed: 26, range: 0, col: '#7ee06a', size: 1.5 },
 };
+// What a weapon does at a tier: pellets a shot, and what its damage, rate and size are multiplied by.
+export function tierOf(key, tier) {
+  const W = WEAPONS[key], t = Math.max(0, (tier || 1) - 1);
+  return { n: W.n + (W.tierN || 0) * t, dmg: 1 + (W.tierDmg || 0) * t, rate: 1 + (W.tierRate || 0) * t, size: 1 + (W.tierSize || 0) * t, shards: (W.shards || 0) + (W.tierShards || 0) * t };
+}
 export const WEAPON_KEYS = Object.keys(WEAPONS);
 
 /* What each boss family does, in order, over and over. Each family has one attack of its own:
@@ -72,6 +83,7 @@ export function applyGate(g, c) {
   return clamp(r, 1, MAX_COUNT);
 }
 const G = (...steps) => ({ steps: steps.map(([op, n]) => ({ op, n })) });
+const SHAPES = [1.7, 3.2, 1, 1.7, 2.4, .7];      // columns of a block = sqrt(heads x this)
 export const MYSTERY = [G(['+', 40]), G(['x', 2]), G(['+', 25]), G(['%', 50]), G(['-', 15]), G(['/', 2]), G(['f', 40]), G(['+', 60]), G(['%', -30]), G(['p', 40])];
 
 export class Game {
@@ -81,11 +93,13 @@ export class Game {
     this.x = 0; this.tx = 0; this.d = 0; this.t = 0;
     this.count = Math.max(1, o.start || 5); this.fire = o.fire || 1; this.power = o.power || 1;
     this.fireMul = 1; this.powMul = 1; this.rangeAdd = 0; this.weapon = { key: 'flick', tier: 1 };
-    this.speed = lv.speed || SPEED;
+    this.speed = lv.speed || SPEED; this.pace = this.speed / SPEED;      // pace: how much sooner things must show on a faster level
+    this.slicks = lv.slicks || []; this.slick = false;
     this.phase = 'run';                               // run, boss, won, lost
     this.rows = lv.rows.map(r => ({ ...r, gates: r.gates.map(g => g.can ? { ...g, hp: g.hp0, broken: false } : { ...g, steps: g.steps.map(s => ({ ...s })), hits: 0 }), order: r.gates.map((_, i) => i), from: r.gates.map((_, i) => i), swaps: 0, swapT: 1, done: false, picked: -1 }));
     const rm = lv.rm || 1;
-    this.rivals = lv.rivals.map(r => this.block(Math.max(1, Math.round(r.n * rm)), r.x, r.d, r));
+    // Blocks come in different shapes: broad and shallow, square, or narrow and deep.
+    this.rivals = lv.rivals.map((r, k) => this.block(Math.max(1, Math.round(r.n * rm)), r.x, r.d, { ...r, shape: SHAPES[(k + (lv.index || 0)) % SHAPES.length] }));
     this.haz = lv.haz.map(h => ({ ...h, done: false, d0: h.d }));
     this.cages = lv.cages.map(c => ({ ...c, hp: 4, open: false }));
     this.gold = lv.gold ? { d: lv.gold.d, x: 0, ph: this.rng() * 6, st: 'idle', run: 0 } : null;
@@ -97,13 +111,13 @@ export class Game {
 
   // o.helm: bucket heads (3 hits each). o.brute: big ones (8 hits each, and each takes 3 Dabs with it).
   block(n, x, d, o = {}) {
-    const hpEach = o.brute ? 8 : o.helm ? 3 : 1, sp = o.brute ? .9 : .52, cols = clamp(Math.round(Math.sqrt(n * 1.7)), o.brute ? 1 : 2, o.brute ? 8 : 13);
+    const hpEach = o.brute ? 8 : o.helm ? 3 : 1, sp = o.brute ? .9 : .52, cols = clamp(Math.round(Math.sqrt(n * (o.brute ? 1.7 : o.shape || 1.7))), o.brute ? 1 : 2, o.brute ? 8 : 13);
     return { n, n0: n, hp: n * hpEach, hpEach, x, d, cols, sp, w: cols * sp, helm: !!o.helm, brute: !!o.brute, takes: o.brute ? 3 : 1, hunt: !!o.hunt, speed: o.speed || 2.6, awake: !!o.awake, gone: false, clash: false, id: (this.bid = (this.bid || 0) + 1) };
   }
 
   hw() { const r = troopR(this.count); return this.onRoute ? Math.min(r, ROUTE_HALF) : r; }
   route() { for (const r of this.routes) if (this.d >= r.d0 - 1 && this.d <= r.d1 + 1) return r; return null; }
-  revealed(r) { return !r.hide || r.d - this.d < REVEAL; }
+  revealed(r) { return !r.hide || r.d - this.d < REVEAL * this.pace; }
 
   // Where the middle of the troop may be.
   limits(out) {
@@ -122,6 +136,14 @@ export class Game {
     out.lo = lo; out.hi = hi; return out;
   }
 
+  // Where Dab i of the troop stands across the track when it is in formation (the view draws it there). Off the side routes.
+  dabX(i, n = this.count) {
+    const R = troopR(n), sq = Math.min(1, (2 * HALF - .5) / (2 * R + .01)), r = SP * Math.sqrt(i + .4);
+    return clamp(this.x + Math.cos(i * GOLDEN) * r * sq, -HALF + .25, HALF - .25);
+  }
+  // The Dabs (their numbers) that stand inside any of the strips.
+  dabsIn(zones) { const out = []; for (let i = 0; i < this.count; i++) { const x = this.dabX(i); for (const z of zones) if (x >= z.a && x <= z.b) { out.push(i); break; } } return out; }
+
   // Share of the troop standing between x = a and x = b.
   share(a, b) { const h = this.hw(); return discLeft((b - this.x) / h) - discLeft((a - this.x) / h); }
   shareAll(zones) { let f = 0; for (const z of zones) f += this.share(z.a, z.b); return Math.min(1, f); }
@@ -132,11 +154,11 @@ export class Game {
   }
 
   range() { return Math.max(10, PEL_RANGE + this.rangeAdd + WEAPONS[this.weapon.key].range); }
-  dmg() { return this.power * this.powMul * WEAPONS[this.weapon.key].dmg * (1 + .3 * (this.weapon.tier - 1)); }
+  dmg() { return this.power * this.powMul * WEAPONS[this.weapon.key].dmg * tierOf(this.weapon.key, this.weapon.tier).dmg; }
   // Shots a second (a shot may be several pellets).
-  fireRate() { return 2.1 * this.fire * this.fireMul * WEAPONS[this.weapon.key].rate * Math.sqrt(Math.min(this.count, 400)); }
+  fireRate() { return 2.1 * this.fire * this.fireMul * WEAPONS[this.weapon.key].rate * tierOf(this.weapon.key, this.weapon.tier).rate * Math.sqrt(Math.min(this.count, 400)); }
   // Damage a second if every pellet lands on one thing.
-  dps() { const W = WEAPONS[this.weapon.key]; return this.fireRate() * W.n * this.dmg(); }
+  dps() { return this.fireRate() * tierOf(this.weapon.key, this.weapon.tier).n * this.dmg(); }
 
   hasTarget() {
     const far = this.d + this.range() + 6;
@@ -155,7 +177,9 @@ export class Game {
     this.tx = clamp(this.tx, L.lo, L.hi);
     this.x += clamp(this.tx - this.x, -16 * dt, 16 * dt); this.x = clamp(this.x, L.lo, L.hi);
     if (this.phase === 'run') {
-      this.d += this.speed * dt;
+      let on = false; for (const z of this.slicks) if (this.d >= z.d0 && this.d < z.d1) { on = true; break; }
+      if (on !== this.slick) { this.slick = on; this.ev.push({ t: 'slick', on }); }
+      this.d += this.speed * (on ? SLICK : 1) * dt;
       if (this.d >= this.lv.len) { this.phase = 'boss'; this.arrive = this.count; this.startBoss(); }
     } else if (this.d < this.lv.len + 6) this.d = Math.min(this.lv.len + 6, this.d + this.speed * dt * clamp((this.lv.len + 6.4 - this.d) / 4, .1, 1));
     this.stepFire(dt); this.stepPellets(dt); this.stepRows(); this.stepRivals(dt); this.stepHaz(dt); this.stepCages(); this.stepGold(dt);
@@ -167,13 +191,15 @@ export class Game {
   stepFire(dt) {
     if (!this.hasTarget()) { this.fireAcc = Math.min(this.fireAcc, .5); return; }
     this.fireAcc += this.fireRate() * dt;
-    const h = this.hw(), W = WEAPONS[this.weapon.key], key = this.weapon.key, dmg = this.dmg(), rg = this.range();
+    const h = this.hw(), W = WEAPONS[this.weapon.key], key = this.weapon.key, dmg = this.dmg(), rg = this.range(), T = tierOf(key, this.weapon.tier);
     while (this.fireAcc >= 1) {
       this.fireAcc -= 1;
       const a = this.rng() * 6.283, r = Math.sqrt(this.rng()) * h * .9, x = this.x + Math.cos(a) * r, d = this.d + Math.abs(Math.sin(a)) * r * .8;
-      for (let k = 0; k < W.n; k++) {
-        const u = W.n > 1 ? k / (W.n - 1) * 2 - 1 : 0;
-        this.pel.push({ x: x + u * (W.gap || 0) / 2, d, d0: d, vx: u * (W.fan || 0), w: key, dmg, speed: W.speed, range: rg, pierce: W.pierce || 0, last: null });
+      for (let k = 0; k < T.n; k++) {
+        const u = T.n > 1 ? k / (T.n - 1) * 2 - 1 : 0, x1 = x + u * (W.gap || 0) * (T.n - 1) / 2;
+        const p = { x: x1, d, d0: d, vx: u * (W.fan || 0), w: key, dmg, speed: W.speed, range: rg, pierce: W.pierce || 0, last: null, sz: T.size, shards: T.shards };
+        if (W.weave) { p.x0 = x; p.wv = W.weave * (k % 2 ? -1 : 1) * (1 + .35 * Math.floor(k / 2)); }
+        this.pel.push(p);
       }
       this.shots++; this.muzzle = { x, d };
     }
@@ -182,7 +208,8 @@ export class Game {
   stepPellets(dt) {
     const P = this.pel; let w = 0;
     for (let i = 0; i < P.length; i++) {
-      const p = P[i], was = p.d; p.d += p.speed * dt; p.x += p.vx * dt;
+      const p = P[i], was = p.d; p.d += p.speed * dt;
+      if (p.wv) { const q = (p.d - p.d0) * .42; p.x = p.x0 + p.wv * Math.sin(q); p.vx = p.wv * .42 * p.speed * Math.cos(q); } else p.x += p.vx * dt;
       let hit = false, what = null;
       for (const b of this.rivals) {
         if (b.gone || b.n <= 0 || p.last === b) continue;
@@ -210,6 +237,10 @@ export class Game {
         } else if (g.grow && this.revealed(r)) { if (g.steps[0].n < g.max) { g.steps[0].n = Math.min(g.max, g.steps[0].n + g.grow); g.hits++; this.ev.push({ t: 'grow', row: r, g, x: p.x, d: r.d }); } hit = true; what = r; }
         break;
       }
+      if (hit && p.shards) {                       // a burst: small pellets fly on past what was hit, fanned out
+        for (let k = 0; k < p.shards; k++) { const u = p.shards > 1 ? k / (p.shards - 1) * 2 - 1 : 0; P.push({ x: p.x, d: p.d, d0: p.d, vx: u * 9, w: p.w, dmg: p.dmg * .4, speed: p.speed, range: 11, pierce: 0, last: what, sz: .45, shards: 0 }); }
+        this.ev.push({ t: 'pop', x: p.x, d: p.d, w: p.w });
+      }
       if (hit) { if (p.pierce > 0) { p.pierce--; p.last = what; hit = false; } }
       if (!hit && p.d - p.d0 < p.range && Math.abs(p.x) < 11) P[w++] = p;
     }
@@ -221,7 +252,7 @@ export class Game {
       if (r.done) continue;
       const gap = r.d - this.d;
       if (r.swapT < 1) r.swapT = Math.min(1, r.swapT + 1 / 36);
-      if (r.swap > r.swaps && gap < (r.swaps === 0 ? (r.swap > 1 ? 24 : 17) : 11) && gap > 0) {
+      if (r.swap > r.swaps && gap < (r.swaps === 0 ? (r.swap > 1 ? 24 : 17) : 11) * this.pace && gap > 0) {
         r.swaps++; r.from = r.order.slice(); r.order = r.order.length === 2 ? [r.order[1], r.order[0]] : [r.order[1], r.order[2], r.order[0]]; r.swapT = 0;
         this.ev.push({ t: 'swap', row: r });
       }
@@ -262,7 +293,7 @@ export class Game {
       if (b.gone) continue;
       if (b.n <= 0) { b.gone = true; continue; }
       const depth = Math.ceil(b.n / b.cols) * b.sp, gap = b.d - depth - this.d;
-      if (!b.awake && gap < 46) b.awake = true;
+      if (!b.awake && gap < 46 * this.pace) b.awake = true;
       b.clash = false;
       if (b.awake) {
         b.d -= b.speed * dt;
@@ -290,7 +321,7 @@ export class Game {
     for (const h of this.haz) {
       if (h.done) { if (h.type === 'pin') h.d -= h.v * dt; continue; }
       let a, b, at;
-      if (h.type === 'pin') { if (h.d - this.d < 42) h.d -= h.v * dt; a = h.x - h.hw; b = h.x + h.hw; at = h.d; }
+      if (h.type === 'pin') { if (h.d - this.d < 42 * this.pace) h.d -= h.v * dt; a = h.x - h.hw; b = h.x + h.hw; at = h.d; }
       else if (h.type === 'brush') { const x = this.hazX(h); a = x - h.hw; b = x + h.hw; at = h.d; }
       else { a = h.a; b = h.b; at = h.d + h.len / 2; }
       if (this.d < at) continue;
@@ -330,7 +361,7 @@ export class Game {
   startBoss() {
     const B = this.lv.boss, F = FAMILY[B.kind];
     this.boss = { kind: B.kind, grand: !!B.grand, hp: B.hp, hpMax: B.hp, x: 0, d: this.lv.len + 6 + BOSS_GAP, hw: B.grand ? 2.7 : 2.3, t: 0, st: 'intro', stT: 1.6,
-      zone: null, zones: null, next: null, second: false, atk: null, pi: 0, pat: F.pat, sway: F.sway, tempo: B.tempo || 1, sum: B.sum || 8, hitT: 0, swayT: 0, bite: B.bite || 1 };
+      zone: null, zones: null, next: null, second: false, atk: null, queue: F.pat.map((_, j) => F.pat[(j + (this.lv.index || 0)) % F.pat.length]), last: null, pat: F.pat, sway: F.sway, tempo: B.tempo || 1, sum: B.sum || 8, hitT: 0, swayT: 0, bite: B.bite || 1 };
     this.ev.push({ t: 'bossIn' });
   }
 
@@ -339,16 +370,28 @@ export class Game {
     if (b.hp <= 0) { b.hp = 0; b.st = 'down'; b.zones = b.zone = null; this.phase = 'won'; this.pel.length = 0; for (const r of this.rivals) r.gone = true; this.ev.push({ t: 'bossDown' }); }
   }
 
-  // The strips an attack covers, from where the troop stands now.
+  // The boss's next attack. The first round of a fight goes through the family's list from a place that differs by
+  // level; every round after that is the same list shuffled, never the same attack twice running.
+  nextAttack(b) {
+    if (!b.queue.length) {
+      const q = b.pat.slice(); for (let j = q.length - 1; j > 0; j--) { const k = Math.floor(this.rng() * (j + 1)); [q[j], q[k]] = [q[k], q[j]]; }
+      for (let j = 0; j < q.length; j++) { const prev = j ? q[j - 1] : b.last; if (q[j] === prev) for (let k = j + 1; k < q.length; k++) if (q[k] !== prev) { [q[j], q[k]] = [q[k], q[j]]; break; } }
+      b.queue = q;
+    }
+    return (b.last = b.queue.shift());
+  }
+
+  // The strips an attack covers, from where the troop stands now. A strike takes every Dab that stands in a strip and no
+  // other, so the strips are narrow enough to get out of; `bite` makes them wider.
   zonesFor(a, b) {
-    const x = this.x, E = HALF + .3;
-    if (a === 'stomp') { const w = b.grand ? 2.2 : 1.9, c = clamp(x, -HALF + w, HALF - w); return [{ a: c - w, b: c + w }]; }
-    if (a === 'sweep') return [x < 0 ? { a: -E, b: 1 } : { a: -1, b: E }];
-    if (a === 'flood') { const c = x < 0 ? 3.1 : -3.1; return [{ a: -E, b: c - 1.7 }, { a: c + 1.7, b: E }]; }        // one dry lane, on the far side
-    if (a === 'clap') return [{ a: -E, b: -1.9 }, { a: 1.9, b: E }];
-    if (a === 'needles') { const o = this.rng() * 2.6, z = []; for (let c = -HALF - 1 + o; c < HALF + 1; c += 2.6) z.push({ a: c - .42, b: c + .42 }); return z; }
-    if (a === 'dive') { const c = clamp(x, -HALF + 2.4, HALF - 2.4); return [{ a: c - 2.4, b: c + 2.4 }]; }
-    const c = clamp(x, -HALF + 1.7, HALF - 1.7); return [{ a: c - 1.7, b: c + 1.7 }];                             // steam
+    const x = this.x, E = HALF + .3, k = b.bite || 1, strip = (c, w) => { c = clamp(c, -HALF + w, HALF - w); return [{ a: c - w, b: c + w }]; };
+    if (a === 'stomp') return strip(x, (b.grand ? 1.3 : 1.1) * k);
+    if (a === 'sweep') return [x < 0 ? { a: -E, b: .5 } : { a: -.5, b: E }];
+    if (a === 'flood') { const w = (b.grand ? 1.9 : 2.4) / k, s = x < 0 ? 1 : -1; return [s > 0 ? { a: -E, b: HALF - 2 * w } : { a: -HALF + 2 * w, b: E }]; }   // one dry lane, against the far wall
+    if (a === 'clap') return [{ a: -1.6 * k, b: 1.6 * k }];                                                       // the arms meet in the middle
+    if (a === 'needles') { const o = this.rng() * 2.6, z = []; for (let c = -HALF - 1 + o; c < HALF + 1; c += 2.6) z.push({ a: c - .2 * k, b: c + .2 * k }); return z; }
+    if (a === 'dive') return strip(x, 1.6 * k);
+    return strip(x, 1 * k);                                                                                        // steam
   }
 
   stepBoss(dt) {
@@ -359,7 +402,7 @@ export class Game {
     if (b.stT > 0) return;
     if (b.st === 'intro') { b.st = 'idle'; b.stT = 1.1 / tempo; }
     else if (b.st === 'idle') {
-      const second = !!b.next, a = b.next || b.pat[b.pi++ % b.pat.length]; b.atk = a; b.next = null;
+      const second = !!b.next, a = b.next || this.nextAttack(b); b.atk = a; b.next = null;
       if (a === 'summon') { b.zones = b.zone = null; b.st = 'call'; b.stT = .8; }
       else {
         b.zones = this.zonesFor(a, b); b.zone = b.zones[0]; b.st = 'warn';
@@ -368,9 +411,9 @@ export class Game {
       }
       this.ev.push({ t: 'warn', atk: a, zones: b.zones, zone: b.zone });
     } else if (b.st === 'warn') {
-      const f = this.shareAll(b.zones), z = b.zone, a = b.atk;
-      let n = 0; const k = (a === 'sweep' || a === 'dive' ? .3 : a === 'needles' ? .3 : a === 'flood' || a === 'clap' ? .28 : .26) * b.bite;
-      if (f > .03) n = this.lose(clamp(Math.round(f * this.count * k), 1, Math.max(3, Math.round(this.count * .34))), a, clamp(this.x, z.a, z.b), this.d);
+      // Every Dab standing in a marked strip is lost, and no other.
+      const z = b.zone, a = b.atk, hit = this.dabsIn(b.zones), n = hit.length, before = this.count;
+      if (n) { this.count -= n; this.lost += n; this.ev.push({ t: 'lose', n, why: a, x: clamp(this.x, z.a, z.b), d: this.d, cut: b.zones, before }); }
       this.ev.push({ t: 'strike', atk: a, zones: b.zones, zone: z, n });
       if (a === 'steam' && !b.second) { b.second = true; b.next = 'steam'; b.st = 'idle'; b.stT = .12; }        // the second jet follows at once
       else { b.second = false; b.st = 'strike'; b.stT = .55; }
@@ -411,12 +454,12 @@ function laneWorth(g, q, gap) {
   const c = g.count;
   if (q.can) {
     if (!q.broken && q.hp > g.dps() * Math.max(0, Math.min(gap, g.range()) - 1) / g.speed * .9) return c * .96;
-    const W = g.weapon, gain = (g.wBias || 0) + (W.key === q.weapon ? (W.tier < 3 ? .25 : 0) : W.key === 'flick' ? .6 : W.tier > 1 ? -.1 : .12);
+    const W = g.weapon, gain = (g.wBias || 0) + (W.key === q.weapon ? (W.tier < 3 ? .3 : 0) : W.key === 'flick' ? .6 : W.tier > 1 ? -.1 : .12);
     return c * (1 + gain) + 6;
   }
   if (q.steps[0].op === '?') return c * 1.1 + 6;
   let v = applyGate(q, c), f = 0;
-  if (q.grow) v = applyGate({ steps: [{ op: '+', n: Math.min(q.max, q.steps[0].n + g.fireRate() * WEAPONS[g.weapon.key].n * Math.max(0, gap - 4) / g.speed * .8 * q.grow) }] }, c);
+  if (q.grow) v = applyGate({ steps: [{ op: '+', n: Math.min(q.max, q.steps[0].n + g.fireRate() * tierOf(g.weapon.key, g.weapon.tier).n * Math.max(0, gap - 4) / g.speed * .8 * q.grow) }] }, c);
   for (const s of q.steps) { if (s.op === 'f' || s.op === 'p') f += s.n / 100 * .55; else if (s.op === 'r') f += s.n * .012; }
   return v * (1 + f) + (f > 0 ? 4 : 0);
 }
@@ -438,7 +481,7 @@ export function botSteer(g, S = CAREFUL, dt = 1 / 60) {
 }
 
 function botWant(g, S, B) {
-  const h = g.hw(), L = g.limits({}), c = g.count;
+  const h = g.hw(), L = g.limits({}), c = g.count, pc = g.pace || 1;
   let tx = g.tx, why = '';
   if (g.phase === 'boss' && g.boss) {
     const b = g.boss; tx = clamp(b.x, -3.6, 3.6);
@@ -455,7 +498,7 @@ function botWant(g, S, B) {
   for (const r of g.rows) { if (r.done || r.d <= g.d) continue; if ((r.side || 0) === on) { row = r; break; } }
   const rowGap = row ? row.d - g.d : 1e9;
   const early = row && g.revealed(row) && row.gates.some(q => (q.grow && q.steps[0].n < q.max) || (q.can && !q.broken));
-  if (row && row.gates.length > 1 && g.revealed(row) && (rowGap < S.see || (early && rowGap < S.far) || (row.swap && rowGap < S.see + 11))) {
+  if (row && row.gates.length > 1 && g.revealed(row) && (rowGap < S.see * pc || (early && rowGap < S.far * pc) || (row.swap && rowGap < (S.see + 11) * pc))) {
     let order = row.order;
     if (S.noise === 0) for (let s = row.swaps; s < row.swap; s++) order = order.length === 2 ? [order[1], order[0]] : [order[1], order[2], order[0]];
     const k = row.gates.length;
@@ -487,7 +530,7 @@ function botWant(g, S, B) {
       if (z.type === 'pin') { gap = (z.d - g.d) * g.speed / (g.speed + z.v); a = z.x - z.hw; b = z.x + z.hw; }
       else if (z.type === 'brush') { gap = z.d - g.d; const x = z.cx + z.amp * Math.sin(z.w * (g.t + gap / g.speed) + z.ph); a = x - z.hw; b = x + z.hw; }
       else { gap = z.d - g.d; a = z.a; b = z.b; }
-      if (gap < -1 || gap > (z.type === 'brush' ? 7 : S.noise ? 9 : 12)) continue;
+      if (gap < -1 || gap > (z.type === 'brush' ? 7 : S.noise ? 9 : 12) * pc) continue;
       let seen = B.haz.get(z); if (seen === undefined) { seen = B.rng() >= S.blind; B.haz.set(z, seen); }
       if (!seen) break;
       const m = h * .85;

@@ -23,7 +23,7 @@ const canvas = document.getElementById('c');
 const world = new World(canvas);
 let ready = false, game = null, mode = 'title';      // title, map, shop, coll, run, down (boss beaten), stairs, result, lost
 let levelIndex = 0, paused = false, auto = false, res = null, info = null, downT = 0, coinsRun = 0, starT = 0, starK = 0, coinT = 0, lostT = 0;
-let steer = null, tutorMove = 0, shots = 0, autoSkill = CAREFUL;
+let steer = null, tutorMove = 0, shots = 0, autoSkill = CAREFUL, canHint = 0;      // canHint: where the first canister of the first level stands, until its hint has shown
 const ptr = { down: false, id: -1, x0: 0, tx0: 0 }, keys = new Set(), sp = { x: 0, y: 0 };
 
 const app = {
@@ -93,6 +93,7 @@ function startLevel(i, force) {
   game = new Game(lv, { start: U.start, fire: U.fire, power: U.power });
   world.setSkin(store.data.colour, store.data.hat); world.build(game);
   mode = 'run'; ui.setScreen('game'); ui.startHud(lv, lv.tutor && !store.data.stars[0]); ui.banner(lv.name);
+  const can = lv.tutor && lv.rows.find(r => r.gates.some(g => g.can)); canHint = can ? can.d : 0;
   A.music(lv.worldKey); last = performance.now();
 }
 
@@ -139,12 +140,14 @@ function handle(ev) {
       case 'canhit': A.sfx('hit'); break;
       case 'canbreak': A.sfx('cage'); break;
       case 'clonk': A.sfx('deny'); break;
-      case 'weapon': A.sfx('equip'); A.sfx('rate'); ui.weapon(e.key, e.tier, world.weaponIcon(e.key)); ui.banner(WEAPONS[e.key].name + (e.tier > 1 ? ' \u00d7' + e.tier : '')); break;
+      case 'weapon': A.sfx('equip'); A.sfx('rate'); ui.weapon(e.key, e.tier, world.weaponIcon(e.key, e.tier)); ui.banner(WEAPONS[e.key].name + (e.tier > 1 ? ' \u00d7' + e.tier : '')); break;
       case 'lose': floatAt('\u2212' + e.n, e.x, 1.6, e.d, 'bad'); A.sfx(e.why === 'gap' ? 'fall' : e.why === 'stomp' || e.why === 'sweep' ? 'ouch' : 'ouch'); break;
       case 'clash': A.sfx('clash'); break;
       case 'rhit': A.sfx('hit'); break;
       case 'grow': A.sfx('gate_grow'); break;
       case 'swap': A.sfx('swap'); break;
+      case 'slick': if (e.on) A.sfx('rate'); break;
+      case 'pop': A.sfx('hit'); break;
       case 'join': floatAt('+' + e.n, e.x, 2.6, e.d, 'big join'); A.sfx('cage'); A.sfx('join', { n: e.n }); break;
       case 'gold': { const pay = Math.round(goldPay_(game.lv) * store.upgrades().coin); coinsRun += pay; floatAt('+' + pay, e.x, 2.2, e.d, 'big gold'); A.sfx('gold'); break; }
       case 'bossIn': ui.bossBar(game.lv.boss.name); ui.banner(game.lv.boss.name); A.music('boss'); break;
@@ -180,6 +183,7 @@ function frame(now) {
       const ev = game.ev; handle(ev); world.update(game, gdt, ev); ev.length = 0;
       if (game.shots !== shots) { shots = game.shots; A.sfx('shoot'); }
       if (tutorMove > 60) { tutorMove = -1e9; ui.tutorOff(); }
+      if (canHint && game.d > canHint - 34) { canHint = 0; ui.banner('Shoot the can!'); }
       world.screenOf(game.x, 1.25 + troopR(Math.min(game.count, world.cap)) * .32, -game.d, sp); ui.hud(game, sp, coinsRun);
       if (mode === 'down') { downT += dt; world.slow = downT < .9 ? .22 : Math.min(1, .22 + (downT - .9) * 2); if (downT > 2.3) { world.slow = 1; beginStairs(); } }
       else if (mode === 'lost') { lostT -= dt; if (lostT <= 0 && ui.overlay !== 'lost') ui.lost(); }
@@ -241,7 +245,7 @@ window.__rr = {
   // Beats the boss now with n Dabs and starts the staircase show.
   toStairs(n) { if (!game) return; if (game.phase === 'run') { this.toBoss(n); game.step(.4, null); } if (n) game.count = n; world.update(game, 0, game.ev.splice(0)); game.hitBoss(1e9, 0); handle(game.ev); world.update(game, 0, game.ev.splice(0)); downT = 2; return this.state(); },
   set(o) { if (!game) return; if (o.count != null) game.count = o.count; if (o.x != null) { game.x = game.tx = o.x; if (game._bot) game._bot.out = o.x; } if (o.d != null) { game.d = o.d; for (const r of game.rows) if (r.d < o.d) r.done = true; for (const r of game.rivals) if (r.d < o.d + 4) r.gone = true; for (const h of game.haz) if (h.d < o.d + 14) h.done = true; for (const c of game.cages) if (c.d < o.d) c.open = true; } world.dabs.length = 0; world.syncTroop(game, 0, true); world.camSnap = true; return this.state(); },
-  weapon(key, tier) { if (!game || !WEAPONS[key]) return; game.weapon = { key, tier: tier || 1 }; ui.weapon(key, tier || 1, world.weaponIcon(key)); return this.state().weapon; },
+  weapon(key, tier) { if (!game || !WEAPONS[key]) return; game.weapon = { key, tier: tier || 1 }; ui.weapon(key, tier || 1, world.weaponIcon(key, tier || 1)); return this.state().weapon; },
   pelletPx(key) { return game ? world.pelletPx(game, key) : null; },
   give(coins) { store.data.coins += coins; store.save(); ui.coins(); return store.data.coins; },
   unlock(n) { store.data.reached = Math.max(store.data.reached, n); store.save(); return store.data.reached; },
